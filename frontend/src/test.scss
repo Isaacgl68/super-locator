@@ -1,0 +1,57 @@
+// SCSS Variables
+$primary-color: #646cff;
+$secondary-color: #61dafb;
+$padding-base: 10px;
+
+// SCSS Mixin
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// SCSS Nesting
+.test-container {
+  width: 100%;
+  padding: $padding-base;
+  background-color: lighten($primary-color, 30%);
+  
+  // Nested selector
+  .test-header {
+    font-size: 1.5em;
+    color: $primary-color;
+    margin-bottom: $padding-base * 2;
+    
+    // Nested pseudo-class
+    &:hover {
+      color: darken($primary-color, 10%);
+    }
+  }
+  
+  // Using the mixin
+  .test-content {
+    @include flex-center;
+    padding: $padding-base;
+    
+    p {
+      color: $secondary-color;
+      
+      // Nested with parent reference
+      &.highlight {
+        font-weight: bold;
+        background-color: lighten($secondary-color, 40%);
+      }
+    }
+  }
+}
+
+// SCSS Function
+@function calculate-width($base-width, $multiplier) {
+  @return $base-width * $multiplier;
+}
+
+.test-footer {
+  width: calculate-width(100px, 2);
+  border-top: 1px solid $primary-color;
+  padding-top: $padding-base;
+}

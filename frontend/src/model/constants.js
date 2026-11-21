@@ -1,0 +1,1 @@
+export const GRID_UNIT_SIZE = 50;

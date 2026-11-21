@@ -1,0 +1,252 @@
+{
+  "2000": {
+    "id": "2000",
+    "name": "shelf unit",
+    "color": "#F44336"
+  },
+  "2001": {
+    "id": "2001",
+    "name": "refrigerated display",
+    "color": "#2196F3"
+  },
+  "2002": {
+    "id": "2002",
+    "name": "freezer chest",
+    "color": "#00BCD4"
+  },
+  "2003": {
+    "id": "2003",
+    "name": "checkout counter",
+    "color": "#FFC107"
+  },
+  "2004": {
+    "id": "2004",
+    "name": "island shelf",
+    "color": "#4CAF50"
+  },
+  "2005": {
+    "id": "2005",
+    "name": "endcap display",
+    "color": "#9C27B0"
+  },
+  "2006": {
+    "id": "2006",
+    "name": "produce table",
+    "color": "#8BC34A"
+  },
+  "2007": {
+    "id": "2007",
+    "name": "bakery case",
+    "color": "#FF9800"
+  },
+  "2008": {
+    "id": "2008",
+    "name": "meat counter",
+    "color": "#E91E63"
+  },
+  "2009": {
+    "id": "2009",
+    "name": "seafood counter",
+    "color": "#03A9F4"
+  },
+  "2010": {
+    "id": "2010",
+    "name": "deli station",
+    "color": "#795548"
+  },
+  "2011": {
+    "id": "2011",
+    "name": "hot food bar",
+    "color": "#FF5722"
+  },
+  "2012": {
+    "id": "2012",
+    "name": "salad bar",
+    "color": "#CDDC39"
+  },
+  "2013": {
+    "id": "2013",
+    "name": "beverage cooler",
+    "color": "#3F51B5"
+  },
+  "2014": {
+    "id": "2014",
+    "name": "wine rack",
+    "color": "#6D4C41"
+  },
+  "2015": {
+    "id": "2015",
+    "name": "beer fridge",
+    "color": "#B3E5FC"
+  },
+  "2016": {
+    "id": "2016",
+    "name": "magazine rack",
+    "color": "#9E9E9E"
+  },
+  "2017": {
+    "id": "2017",
+    "name": "pharmacy cabinet",
+    "color": "#F06292"
+  },
+  "2018": {
+    "id": "2018",
+    "name": "cosmetics display",
+    "color": "#BA68C8"
+  },
+  "2019": {
+    "id": "2019",
+    "name": "baby care shelf",
+    "color": "#AED581"
+  },
+  "2020": {
+    "id": "2020",
+    "name": "pet supply rack",
+    "color": "#FFA726"
+  },
+  "2021": {
+    "id": "2021",
+    "name": "cleaning supply shelf",
+    "color": "#90A4AE"
+  },
+  "2022": {
+    "id": "2022",
+    "name": "laundry station",
+    "color": "#C5E1A5"
+  },
+  "2023": {
+    "id": "2023",
+    "name": "paper goods shelf",
+    "color": "#FFF176"
+  },
+  "2024": {
+    "id": "2024",
+    "name": "hardware pegboard",
+    "color": "#AEEA00"
+  },
+  "2025": {
+    "id": "2025",
+    "name": "seasonal display stand",
+    "color": "#D4E157"
+  },
+  "2026": {
+    "id": "2026",
+    "name": "gift card kiosk",
+    "color": "#CE93D8"
+  },
+  "2027": {
+    "id": "2027",
+    "name": "flower stand",
+    "color": "#E91E63"
+  },
+  "2028": {
+    "id": "2028",
+    "name": "customer service desk",
+    "color": "#AB47BC"
+  },
+  "2029": {
+    "id": "2029",
+    "name": "entrance gate",
+    "color": "#00ACC1"
+  },
+  "2030": {
+    "id": "2030",
+    "name": "exit gate",
+    "color": "#FF1744"
+  },
+  "2031": {
+    "id": "2031",
+    "name": "security sensor",
+    "color": "#9FA8DA"
+  },
+  "2032": {
+    "id": "2032",
+    "name": "restroom door",
+    "color": "#BDBDBD"
+  },
+  "2033": {
+    "id": "2033",
+    "name": "storage cabinet",
+    "color": "#C0CA33"
+  },
+  "2034": {
+    "id": "2034",
+    "name": "employee locker",
+    "color": "#607D8B"
+  },
+  "2035": {
+    "id": "2035",
+    "name": "break room table",
+    "color": "#F4786A"
+  },
+  "2036": {
+    "id": "2036",
+    "name": "shopping cart bay",
+    "color": "#1B1B2F"
+  },
+  "2037": {
+    "id": "2037",
+    "name": "basket stand",
+    "color": "#FFB74D"
+  },
+  "2038": {
+    "id": "2038",
+    "name": "digital signage",
+    "color": "#00E676"
+  },
+  "2039": {
+    "id": "2039",
+    "name": "price scanner",
+    "color": "#FF8A65"
+  },
+  "2040": {
+    "id": "2040",
+    "name": "self-checkout kiosk",
+    "color": "#66BB6A"
+  },
+  "2041": {
+    "id": "2041",
+    "name": "ATM machine",
+    "color": "#29B6F6"
+  },
+  "2042": {
+    "id": "2042",
+    "name": "information board",
+    "color": "#8D6E63"
+  },
+  "2043": {
+    "id": "2043",
+    "name": "promotional stand",
+    "color": "#FF7043"
+  },
+  "2044": {
+    "id": "2044",
+    "name": "sampling station",
+    "color": "#5D4037"
+  },
+  "2045": {
+    "id": "2045",
+    "name": "queue divider",
+    "color": "#B2DFDB"
+  },
+  "2046": {
+    "id": "2046",
+    "name": "floor signage",
+    "color": "#FF5252"
+  },
+  "2047": {
+    "id": "2047",
+    "name": "ceiling banner",
+    "color": "#A1887F"
+  },
+  "2048": {
+    "id": "2048",
+    "name": "hanging rack",
+    "color": "#FDD835"
+  },
+  "2049": {
+    "id": "2049",
+    "name": "corner shelf",
+    "color": "#C2185B"
+  }
+}
