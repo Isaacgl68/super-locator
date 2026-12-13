@@ -6,6 +6,8 @@ import { GRID_UNIT_SIZE as U } from '../model/constants';
 import { center, fromCenter, normalizeAngle, snapCenter } from '../model/geometry';
 
 const FALLBACK_COLOR = '#90A4AE';
+const LABEL_SCREEN_PX = 13; // label font size on screen, at any zoom
+const MIN_LABEL_SCREEN_PX = 8; // below this the box is too small: hide the label
 
 /**
  * One plan item. The Konva Group sits at the item's center (offset = half size),
@@ -54,8 +56,23 @@ const PlanItemShape = observer(({ item }) => {
     store.updatePlanItem(item.id, { ...fromCenter(s.x, s.y, width, height), rotation });
   };
 
+  // Hover tooltip (rendered as HTML over the canvas by FloorTooltip).
+  const showHover = (e) => {
+    if (e.target.getStage()?.isDragging?.() || e.evt?.buttons) return;
+    const p = e.target.getStage()?.getPointerPosition();
+    if (p) store.setHover({ id: item.id, x: p.x, y: p.y });
+  };
+  const hideHover = () => store.setHover(null);
+
+  // Label: one line, "…" when too long, font sized for the screen (not the
+  // floor) so it stays readable at any zoom, but never taller than the box.
+  const zoom = store.zoomLevel;
   const label = item.name || type?.name || '';
-  const fontSize = Math.max(8, Math.min(16, Math.min(w, h) * 0.35));
+  const fontSize = Math.min(LABEL_SCREEN_PX / zoom, h * 0.6);
+  const showLabel = label && fontSize * zoom >= MIN_LABEL_SCREEN_PX && w * zoom >= 24;
+  const padding = Math.min(4 / zoom, w * 0.1);
+  // Keep text readable: flip it when the item is upside down.
+  const flipText = item.rotation > 90 && item.rotation <= 270;
 
   return (
     <Group
@@ -68,12 +85,14 @@ const PlanItemShape = observer(({ item }) => {
       draggable
       onMouseDown={select}
       onTap={select}
-      onDragStart={select}
+      onDragStart={() => { select(); hideHover(); }}
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
+      onTransformStart={hideHover}
       onTransformEnd={onTransformEnd}
-      onMouseEnter={(e) => setCursor(e, 'move')}
-      onMouseLeave={(e) => setCursor(e, '')}
+      onMouseEnter={(e) => { setCursor(e, 'move'); showHover(e); }}
+      onMouseMove={showHover}
+      onMouseLeave={(e) => { setCursor(e, ''); hideHover(); }}
     >
       <Rect
         width={w}
@@ -87,17 +106,27 @@ const PlanItemShape = observer(({ item }) => {
         shadowOpacity={selected ? 0.3 : 0}
         shadowBlur={8}
       />
-      {label && (
+      {showLabel && (
         <Text
           text={label}
+          x={w / 2}
+          y={h / 2}
+          offsetX={w / 2}
+          offsetY={h / 2}
+          rotation={flipText ? 180 : 0}
           width={w}
           height={h}
-          padding={4}
+          padding={padding}
           align="center"
           verticalAlign="middle"
           fontSize={fontSize}
+          fontFamily="Segoe UI, system-ui, sans-serif"
+          fontStyle="600"
           fill="white"
-          wrap="word"
+          shadowColor="black"
+          shadowOpacity={0.35}
+          shadowBlur={2 / zoom}
+          wrap="none"
           ellipsis
           listening={false}
         />

@@ -4,6 +4,7 @@ import { observer } from 'mobx-react';
 import { store } from '../model';
 import { GRID_UNIT_SIZE } from '../model/constants';
 import FloorCanvas from '../components/FloorCanvas';
+import FloorTooltip from '../components/FloorTooltip';
 
 const MainPanel = () => {
   const containerRef = useRef(null);
@@ -37,7 +38,8 @@ const MainPanel = () => {
 
   return (
     <div className="main-panel" ref={containerRef}>
-      <FloorCanvas />
+      <div className="floor-canvas"><FloorCanvas /></div>
+      <FloorTooltip />
     </div>
   );
 };

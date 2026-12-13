@@ -16,6 +16,8 @@ class Store {
   viewSize = { width: 0, height: 0 };
   // Re-fit the floor when the panel resizes, until the user zooms or pans.
   autoFit = true;
+  // Item under the mouse, for the tooltip: { id, x, y } (x/y = px inside the canvas).
+  hover = null;
 
   constructor() {
     makeObservable(this, {
@@ -40,7 +42,13 @@ class Store {
       setStagePos: action,
       setViewSize: action,
       fitFloor: action,
+      hover: observable.ref,
+      setHover: action,
     });
+  }
+
+  setHover(hover) {
+    this.hover = hover;
   }
 
   init() {

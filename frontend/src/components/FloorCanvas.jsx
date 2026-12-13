@@ -69,6 +69,7 @@ const FloorCanvas = observer(() => {
 
   const onWheel = (e) => {
     e.evt.preventDefault();
+    store.setHover(null);
     const stage = e.target.getStage();
     const factor = e.evt.deltaY > 0 ? 1 / WHEEL_ZOOM_STEP : WHEEL_ZOOM_STEP;
     store.zoomTo(store.zoomLevel * factor, stage.getPointerPosition());
@@ -96,6 +97,7 @@ const FloorCanvas = observer(() => {
       y={stagePos.y}
       draggable
       onWheel={onWheel}
+      onDragStart={() => store.setHover(null)}
       onDragEnd={onStageDragEnd}
       onMouseDown={onBackgroundDown}
       onTouchStart={onBackgroundDown}

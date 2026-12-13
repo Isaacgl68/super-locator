@@ -7,7 +7,7 @@
   background-color: #f3f3f3;
 
   // Konva's container must not set the panel's size, only follow it.
-  > div {
+  > .floor-canvas {
     position: absolute;
     inset: 0;
   }
