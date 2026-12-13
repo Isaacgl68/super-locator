@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Tooltip, makeStyles, tokens } from '@fluentui/react-components';
-import { ZoomInRegular, ZoomOutRegular } from '@fluentui/react-icons';
+import { ZoomInRegular, ZoomOutRegular, ZoomFitRegular } from '@fluentui/react-icons';
+import { GRID_UNIT_SIZE } from '../model/constants';
 import { store } from '../model';
 import { observer } from 'mobx-react';
 
@@ -41,14 +42,21 @@ const ToolbarPanel = () => {
           <Button
             appearance="subtle"
             icon={<ZoomInRegular />}
-            onClick={() => store.setZoomLevel(store.zoomLevel + 0.1)}
+            onClick={() => store.zoomTo(store.zoomLevel * 1.2)}
           />
         </Tooltip>
         <Tooltip content="Zoom out" relationship="label">
           <Button
             appearance="subtle"
             icon={<ZoomOutRegular />}
-            onClick={() => store.setZoomLevel(store.zoomLevel - 0.1)}
+            onClick={() => store.zoomTo(store.zoomLevel / 1.2)}
+          />
+        </Tooltip>
+        <Tooltip content="Fit floor" relationship="label">
+          <Button
+            appearance="subtle"
+            icon={<ZoomFitRegular />}
+            onClick={() => store.fitFloor(GRID_UNIT_SIZE)}
           />
         </Tooltip>
       </div>

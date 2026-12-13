@@ -18,6 +18,9 @@ function App() {
      }).catch(error => {
        console.error('API error:', error);
      })
+     Api.getFloorItemTypes()
+       .then(types => store.setFloorItemTypes(types))
+       .catch(error => console.error('API error:', error))
  },[])
 
   return (

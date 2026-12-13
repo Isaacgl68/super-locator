@@ -1,36 +1,43 @@
-import React, {useMemo, useRef} from 'react';
+import React, { useEffect, useRef } from 'react';
 import './MainPanel.scss';
-import {Scrollable, Scalable} from 'webrix/components';
 import { observer } from 'mobx-react';
 import { store } from '../model';
 import { GRID_UNIT_SIZE } from '../model/constants';
-import FloorItems from '../components/FloorItems';
+import FloorCanvas from '../components/FloorCanvas';
 
 const MainPanel = () => {
-  const { floorData } = store;
-  const floorRef = useRef()
+  const containerRef = useRef(null);
+  const fittedFloorId = useRef(null);
 
-  const sizes = useMemo(() => {
-    const widthUnits = floorData?.width ?? 0;
-    const heightUnits = floorData?.height ?? 0;
-    const width = widthUnits * GRID_UNIT_SIZE;
-    const height = heightUnits * GRID_UNIT_SIZE;
-    console.log('Floor dimensions:', { widthUnits, heightUnits, width, height, floorData });
-    return { width, height };
-  }, [floorData?.width, floorData?.height]);
+  // Keep the canvas the size of the panel.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      store.setViewSize({ width: Math.floor(width), height: Math.floor(height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Fit the whole floor when a floor is loaded, and again whenever the panel or
+  // floor size changes, until the user zooms or pans (store.autoFit).
+  const floorId = store.floorData?.id;
+  const { width: floorW, height: floorH } = store.floorData ?? {};
+  const { width: viewW, height: viewH } = store.viewSize;
+  const { autoFit } = store;
+  useEffect(() => {
+    if (!floorW || !viewW) return;
+    if (autoFit || fittedFloorId.current !== floorId) {
+      fittedFloorId.current = floorId;
+      store.fitFloor(GRID_UNIT_SIZE);
+    }
+  }, [floorId, floorW, floorH, viewW, viewH, autoFit]);
 
   return (
-    <div className="main-panel">
-      <Scrollable>
-        <Scalable scalex={store.zoomLevel} scaley={store.zoomLevel}>
-        <div className="floor" style={{ width: sizes.width, height: sizes.height }} >
-          <div className="floor-grid" style={{ width: sizes.width, height: sizes.height }} ref={floorRef}>
-            <FloorItems floorRef={floorRef} />
-          </div>
-
-        </div>
-        </Scalable>
-      </Scrollable>
+    <div className="main-panel" ref={containerRef}>
+      <FloorCanvas />
     </div>
   );
 };

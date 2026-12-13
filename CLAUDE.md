@@ -10,7 +10,7 @@ First stage is demo app so it not include login (only end points to admin and en
 
 Two independent npm projects (no root package.json, no workspace tooling). Run npm commands from inside each directory:
 
-- `frontend/` — React 18 + Vite 7 floor-plan editor (Fluent UI v9 `@fluentui/react-components` + `@fluentui/react-icons`, MobX, `webrix` for scroll/scale, Sass).
+- `frontend/` — React 18 + Vite 7 floor-plan editor (Fluent UI v9 `@fluentui/react-components` + `@fluentui/react-icons`, MobX, `konva` + `react-konva` (canvas) for the floor plan, Sass).
 - `backend/` — Fastify 5 + SQLite via the built-in `node:sqlite` (needs Node >= 22.13; no native build). ESM, no build step.
 
 for dev and same of production configurations we want 2 servers running but for simple deployment we may want the frontend distrbution to be served from the same server as the backend. 
@@ -37,9 +37,9 @@ Backend (`cd backend`):
 
 ### Frontend
 - `App.jsx` fetches store `1000` via `model/api.js` on mount and pushes the result into the MobX singleton in `model/Store.js` (`setFloorData`, `setPlanItems`). Components read from this singleton directly (wrapped in `observer`) rather than receiving props or using context.
-- Layout is four panels in `src/layout/` (Header, Toolbar, Main, Properties). `MainPanel` renders the floor sized as `floor.width/height * GRID_UNIT_SIZE` (50px, `model/constants.js`) inside webrix `Scrollable`/`Scalable`, with scale driven by `store.zoomLevel` (clamped 0.4–4).
-- UI/styling: `main.jsx` wraps the app in `FluentProvider` (`webLightTheme`). Header/Toolbar/Properties panels use Fluent components and Griffel `makeStyles` with `tokens` (no Sass); `MainPanel.scss` (floor grid, item selection) and `App.scss` (root/layout) remain Sass. Don't add global `button`/element CSS to `index.css`, it would override Fluent styling.
-- Plan items (`components/FloorItems.jsx` → `ResizableMovableItem.jsx`) use grid units for `x`, `y`, `width`, `height`, with a boolean `rotation`; `type` ids refer to the floor item types metadata.
+- Layout is four panels in `src/layout/` (Header, Toolbar, Main, Properties). `MainPanel` sizes a Konva `Stage` to the panel (`components/FloorCanvas.jsx`); 1 grid unit = `GRID_UNIT_SIZE` (50px, `model/constants.js`) in stage coordinates. Viewport lives in the store: `zoomLevel` (0.2–4), `stagePos`, `viewSize`; `zoomTo(level, point)` zooms around a screen point (wheel, toolbar), dragging empty space pans, `fitFloor()` fits (and `autoFit` re-fits on resize until the user zooms/pans).
+- UI/styling: `main.jsx` wraps the app in `FluentProvider` (`webLightTheme`). Header/Toolbar/Properties panels use Fluent components and Griffel `makeStyles` with `tokens` (no Sass); `MainPanel.scss` (canvas container) and `App.scss` (root/layout) remain Sass. Don't add global `button`/element CSS to `index.css`, it would override Fluent styling.
+- Plan items (`components/PlanItemShape.jsx`, one Konva `Group` each) are, in grid units, a `width` x `height` rect with unrotated top-left `x`, `y`, rotated `rotation` degrees around its center (group positioned at the center with offset = half size). The API still sends a boolean `rotation`; `model/geometry.js` `fromApiPlanItem` converts it on load (persisting degrees needs a backend migration). Drag/resize/rotate snap via `snapCenter` (bounding box on grid lines, kept inside the floor); a single Konva `Transformer` is attached to `store.selectedItemId`. `type` ids refer to `store.floorItemTypes` (colors).
 - `model/api.js` calls `/super-api/stores/{id}` and `/super-api/metadata/floorItemTypes`, and unwraps a `{ code, data, message }` envelope (code `0` = success) if present, otherwise uses the raw JSON (which is what the backend returns). In dev, `vite.config.js` proxies `/super-api` to the backend on `localhost:3001`, so run both servers.
 
 ### Mock API wiring (legacy, unused)

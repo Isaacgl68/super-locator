@@ -4,6 +4,7 @@ import {
   AccordionHeader,
   AccordionItem,
   AccordionPanel,
+  Caption1,
   Field,
   Input,
   Subtitle2,
@@ -12,6 +13,8 @@ import {
 } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
 import { store } from '../model';
+
+const fmt = (n) => Math.round(n * 100) / 100;
 
 const useStyles = makeStyles({
   root: {
@@ -55,6 +58,9 @@ const PropertiesPanel = () => {
       store.init();
     }
   }, []);
+
+  const sel = store.selectedItem;
+  const [rotationDraft, setRotationDraft] = useState(null);
 
   const update = (patch) => store.setFloorData({ ...store.floorData, ...patch });
 
@@ -102,17 +108,43 @@ const PropertiesPanel = () => {
           <AccordionItem value="selected">
             <AccordionHeader>Selected</AccordionHeader>
             <AccordionPanel className={styles.panel}>
-              <Subtitle2 className={styles.groupTitle}>Dimensions</Subtitle2>
-              <Field label="Width">
-                <Input value="100%" readOnly />
-              </Field>
-              <Field label="Height">
-                <Input value="auto" readOnly />
-              </Field>
-              <Subtitle2 className={styles.groupTitle}>Appearance</Subtitle2>
-              <Field label="Color">
-                <Input value="#ffffff" readOnly />
-              </Field>
+              {sel ? (
+                <>
+                  <Field label="Name">
+                    <Input
+                      value={sel.name ?? ''}
+                      onChange={(e, data) => store.updatePlanItem(sel.id, { name: data.value })}
+                    />
+                  </Field>
+                  <Field label="Type">
+                    <Input value={store.floorItemTypes[sel.type]?.name ?? sel.type} readOnly />
+                  </Field>
+                  <Subtitle2 className={styles.groupTitle}>Position (grid units)</Subtitle2>
+                  <Field label="X / Y">
+                    <Input value={`${fmt(sel.x)} / ${fmt(sel.y)}`} readOnly />
+                  </Field>
+                  <Field label="Width / Height">
+                    <Input value={`${fmt(sel.width)} / ${fmt(sel.height)}`} readOnly />
+                  </Field>
+                  <Field label="Rotation (°)">
+                    <Input
+                      type="number"
+                      step={15}
+                      value={rotationDraft ?? String(fmt(sel.rotation))}
+                      onChange={(e, data) => {
+                        setRotationDraft(data.value);
+                        const n = Number(data.value);
+                        if (data.value !== '' && Number.isFinite(n)) {
+                          store.rotatePlanItem(sel.id, n);
+                        }
+                      }}
+                      onBlur={() => setRotationDraft(null)}
+                    />
+                  </Field>
+                </>
+              ) : (
+                <Caption1 className={styles.groupTitle}>Click an item on the floor to select it.</Caption1>
+              )}
             </AccordionPanel>
           </AccordionItem>
         </Accordion>
