@@ -1,5 +1,5 @@
 // Simple API helpers for the app.
-// These hit the Vite mock endpoints during development.
+// These hit the backend (/super-api), proxied by Vite during development.
 
 /**
  * Internal helper to GET a JSON endpoint and unwrap { code, data } shape used by mocks.
@@ -42,12 +42,12 @@ export async function getStore(storeId, signal) {
 
 /**
  * Fetch floor item types metadata.
- * GET /super-api/matadata/floorItemTypes
+ * GET /super-api/metadata/floorItemTypes
  * @param {AbortSignal} [signal]
  * @returns {Promise<any[]>}
  */
 export async function getFloorItemTypes(signal) {
-  return getJSON('/super-api/matadata/floorItemTypes', signal);
+  return getJSON('/super-api/metadata/floorItemTypes', signal);
 }
 
 const api = { getStore, getFloorItemTypes };

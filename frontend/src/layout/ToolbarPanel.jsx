@@ -1,34 +1,59 @@
 import React from 'react';
-import './ToolbarPanel.scss';
-import ZoomInIcon from '@mui/icons-material/ZoomIn';
-import ZoomOutIcon from '@mui/icons-material/ZoomOut';
+import { Button, Tooltip, makeStyles, tokens } from '@fluentui/react-components';
+import { ZoomInRegular, ZoomOutRegular } from '@fluentui/react-icons';
 import { store } from '../model';
-import {observer} from "mobx-react";
+import { observer } from 'mobx-react';
 
+const useStyles = makeStyles({
+  root: {
+    width: '56px',
+    flexShrink: 0,
+    height: '100%',
+    boxSizing: 'border-box',
+    backgroundColor: tokens.colorNeutralBackground2,
+    borderRight: `1px solid ${tokens.colorNeutralStroke2}`,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBlock: tokens.spacingVerticalM,
+  },
+  group: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    rowGap: tokens.spacingVerticalS,
+  },
+});
 
 const ToolbarPanel = () => {
+  const styles = useStyles();
   return (
-    <div className="toolbar-panel">
-      <div className="toolbar-items-container">
+    <div className={styles.root}>
+      <div className={styles.group}>
         {/* Toolbar content will go here */}
-        <div className="toolbar-item">T</div>
-        <div className="toolbar-item">O</div>
-        <div className="toolbar-item">O</div>
-        <div className="toolbar-item">L</div>
-        <div className="toolbar-item">S</div>
+        {['T', 'O', 'O', 'L', 'S'].map((label, i) => (
+          <Button key={i} appearance="subtle">{label}</Button>
+        ))}
       </div>
-      <div className="toolbar-zoom-controls">
-        <div className="toolbar-item">
-          <ZoomInIcon fontSize="small" onClick={()=>store.setZoomLevel(
-              store.zoomLevel + 0.1)} />
-        </div>
-        <div className="toolbar-item">
-          <ZoomOutIcon fontSize="small" onClick={()=>store.setZoomLevel(
-              store.zoomLevel - 0.1)} />
-        </div>
+      <div className={styles.group}>
+        <Tooltip content="Zoom in" relationship="label">
+          <Button
+            appearance="subtle"
+            icon={<ZoomInRegular />}
+            onClick={() => store.setZoomLevel(store.zoomLevel + 0.1)}
+          />
+        </Tooltip>
+        <Tooltip content="Zoom out" relationship="label">
+          <Button
+            appearance="subtle"
+            icon={<ZoomOutRegular />}
+            onClick={() => store.setZoomLevel(store.zoomLevel - 0.1)}
+          />
+        </Tooltip>
       </div>
     </div>
   );
 };
-const ObservedToolbarPanel = observer(ToolbarPanel )
+const ObservedToolbarPanel = observer(ToolbarPanel)
 export default ObservedToolbarPanel;

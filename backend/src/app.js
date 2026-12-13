@@ -1,22 +1,52 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import sensible from '@fastify/sensible'
-import pouchPlugin from './plugins/pouch.js'
+import fastifyStatic from '@fastify/static'
+import { existsSync } from 'node:fs'
+import sqlitePlugin from './plugins/sqlite.js'
 import liveRoutes from './routes/live.js'
 import publicRoutes from './routes/public/index.js'
 import adminRoutes from './routes/admin/index.js'
+import { resolveDbFile, resolveStaticDir } from './config.js'
 
-export async function buildApp() {
-  const app = Fastify({
-    logger: true,
-  })
+const API_PREFIX = '/super-api'
+
+// SQLite extended result codes for constraint failures
+const SQLITE_CONSTRAINT = { 275: 'check', 787: 'foreign key', 1299: 'not null', 1555: 'primary key', 2067: 'unique' }
+
+export async function buildApp({ dbFile = resolveDbFile(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true } = {}) {
+  const app = Fastify({ logger })
 
   await app.register(cors, { origin: true })
   await app.register(sensible)
-  await app.register(pouchPlugin, { dbName: process.env.POUCH_DB_NAME ?? 'super' })
+  await app.register(sqlitePlugin, { file: dbFile, seedIfEmpty })
+
+  app.setErrorHandler((err, req, reply) => {
+    const kind = SQLITE_CONSTRAINT[err.errcode]
+    if (kind) {
+      return reply.code(409).send({ statusCode: 409, error: 'Conflict', message: `${kind} constraint failed: ${err.message}` })
+    }
+    return reply.send(err)
+  })
+
   await app.register(liveRoutes)
-  await app.register(publicRoutes, { prefix: '/public' })
-  await app.register(adminRoutes, { prefix: '/admin' })
+  await app.register(
+    async (api) => {
+      await api.register(publicRoutes)
+      await api.register(adminRoutes, { prefix: '/admin' })
+    },
+    { prefix: API_PREFIX },
+  )
+
+  // Single-server deployment: serve the built frontend if it exists.
+  if (existsSync(staticDir)) {
+    await app.register(fastifyStatic, { root: staticDir })
+    app.setNotFoundHandler((req, reply) => {
+      const isApi = req.url.startsWith(API_PREFIX) || req.url === '/live'
+      if (req.method === 'GET' && !isApi) return reply.sendFile('index.html')
+      return reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${req.method}:${req.url} not found` })
+    })
+  }
 
   return app
 }

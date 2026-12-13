@@ -1,0 +1,31 @@
+{
+  "floor":  {
+    "id":"10000",
+    "name":"Floor 1",
+    "width": 45,
+    "height": 30
+  },
+  "planItems":[
+    {
+      "id": "10000",
+      "name": "",
+      "type": "2000",
+      "width": 4,
+      "height": 1,
+      "rotation": false,
+      "x": 15,
+      "y": 10
+    },
+    {
+      "id": "10001",
+      "name": "milk refrigerator",
+      "type": "2001",
+      "width": 4,
+      "height": 1,
+      "rotation": true,
+      "x": 0,
+      "y": 10
+
+    }
+  ]
+}

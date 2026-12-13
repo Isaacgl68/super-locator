@@ -1,0 +1,45 @@
+# Super FE
+
+Demo app for finding where an item is on a visual store floor plan. End users search for an item or category and see its location on the floor map. Admins edit floor plans, items and categories. There is no login yet.
+
+- `frontend/` — React 18, Vite, Fluent UI v9, MobX
+- `backend/` — Fastify 5 + SQLite (`node:sqlite`, needs Node >= 22.13)
+
+## Quick start (dev)
+
+From the repo root:
+
+```sh
+node scripts/dev.mjs
+```
+
+This starts both servers with prefixed, colour-coded output:
+
+| Server   | URL                     | Notes                                      |
+|----------|-------------------------|--------------------------------------------|
+| backend  | http://localhost:3001   | seeds demo data into an empty DB on start  |
+| frontend | http://localhost:5173   | Vite proxies `/super-api` to the backend   |
+
+The script installs missing `node_modules` on first run. Ctrl+C stops both servers, and if one of them exits the other is stopped too.
+
+To run them separately, use `npm run dev` inside `backend/` and `frontend/`.
+
+## Single-server deployment
+
+```sh
+cd frontend && npm run build
+cd ../backend && npm start
+```
+
+The backend serves `frontend/dist` (override with `STATIC_DIR`) alongside the API.
+
+## Backend configuration
+
+| Env var      | Default                    |
+|--------------|----------------------------|
+| `PORT`       | `3001`                     |
+| `HOST`       | `0.0.0.0`                  |
+| `DB_FILE`    | `backend/data/super.sqlite`|
+| `STATIC_DIR` | `frontend/dist`            |
+
+Other backend commands (in `backend/`): `npm test`, `npm run seed`, `npm run seed -- --reset`.

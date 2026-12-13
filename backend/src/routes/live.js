@@ -1,12 +1,15 @@
 export default async function liveRoutes(fastify) {
   fastify.get('/live', async () => {
-    const info = await fastify.db.info()
+    const { db } = fastify
+    const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n
     return {
       status: 'live',
       db: {
-        name: info.db_name,
-        docCount: info.doc_count,
-        updateSeq: info.update_seq,
+        engine: 'sqlite',
+        schemaVersion: db.prepare('PRAGMA user_version').get().user_version,
+        stores: count('stores'),
+        planItems: count('plan_items'),
+        items: count('items'),
       },
     }
   })

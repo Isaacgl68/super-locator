@@ -1,26 +1,45 @@
 import React from 'react';
-import { AppBar, Toolbar, Typography, Button, IconButton } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
+import { Button, Text, makeStyles, tokens } from '@fluentui/react-components';
+import { NavigationRegular } from '@fluentui/react-icons';
+
+const useStyles = makeStyles({
+  root: {
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: tokens.spacingHorizontalM,
+    height: '48px',
+    flexShrink: 0,
+    paddingInline: tokens.spacingHorizontalM,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+  },
+  title: {
+    flexGrow: 1,
+    textAlign: 'start',
+    color: 'inherit',
+  },
+  onBrand: {
+    color: 'inherit',
+    ':hover': { color: 'inherit', backgroundColor: tokens.colorBrandBackgroundHover },
+    ':hover:active': { color: 'inherit', backgroundColor: tokens.colorBrandBackgroundPressed },
+  },
+});
 
 const HeaderPanel = () => {
+  const styles = useStyles();
   return (
-    <AppBar position="static">
-      <Toolbar>
-        <IconButton
-          size="large"
-          edge="start"
-          color="inherit"
-          aria-label="menu"
-          sx={{ mr: 2 }}
-        >
-          <MenuIcon />
-        </IconButton>
-        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-          Super App
-        </Typography>
-        <Button color="inherit">Login</Button>
-      </Toolbar>
-    </AppBar>
+    <header className={styles.root}>
+      <Button
+        appearance="transparent"
+        className={styles.onBrand}
+        icon={<NavigationRegular />}
+        aria-label="menu"
+      />
+      <Text as="h1" size={500} weight="semibold" className={styles.title}>
+        Super App
+      </Text>
+      <Button appearance="transparent" className={styles.onBrand}>Login</Button>
+    </header>
   );
 };
 

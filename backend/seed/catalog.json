@@ -1,0 +1,21 @@
+{
+  "categories": [
+    { "id": 100, "name": "Dairy" },
+    { "id": 101, "name": "Milk", "parentId": 100 },
+    { "id": 102, "name": "Cheese", "parentId": 100 },
+    { "id": 110, "name": "Pantry" },
+    { "id": 111, "name": "Pasta & Rice", "parentId": 110 },
+    { "id": 112, "name": "Canned Goods", "parentId": 110 }
+  ],
+  "items": [
+    { "name": "Whole Milk 1L", "categoryId": 101, "planItemId": 10001 },
+    { "name": "Skim Milk 1L", "categoryId": 101, "planItemId": 10001 },
+    { "name": "Cheddar Cheese 200g", "categoryId": 102, "planItemId": 10001 },
+    { "name": "Greek Yogurt", "categoryId": 100, "planItemId": 10001 },
+    { "name": "Spaghetti 500g", "categoryId": 111, "planItemId": 10000 },
+    { "name": "Basmati Rice 1kg", "categoryId": 111, "planItemId": 10000 },
+    { "name": "Canned Tomatoes", "categoryId": 112, "planItemId": 10000 },
+    { "name": "Chickpeas (can)", "categoryId": 112, "planItemId": 10000 },
+    { "name": "Olive Oil 500ml", "categoryId": 110 }
+  ]
+}
