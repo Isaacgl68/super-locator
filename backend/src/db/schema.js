@@ -143,4 +143,77 @@ export const MIGRATIONS = [
   ALTER TABLE stores ADD COLUMN city      TEXT;
   CREATE INDEX idx_stores_sector ON stores(sector_id);
   `,
+  /* 6 */ {
+    // Rebuilds categories, which items (and categories) point at: run with foreign keys off.
+    foreignKeysOff: true,
+    sql: `
+  -- Categories belong to one retail sector (store type): each sector has its own
+  -- tree, even where names repeat. A sub-category is in its parent's sector.
+  -- Existing trees go to the sector of the stores where most of their items are
+  -- placed (a tie goes to the first sector id), else to 'supermarket'.
+  INSERT OR IGNORE INTO retail_sectors (id, name)
+    SELECT 'supermarket', 'Supermarket' WHERE EXISTS (SELECT 1 FROM categories);
+
+  CREATE TEMP TABLE _cat_root AS
+    WITH RECURSIVE r(id, root) AS (
+      SELECT id, id FROM categories WHERE parent_id IS NULL
+      UNION
+      SELECT c.id, r.root FROM categories c JOIN r ON c.parent_id = r.id
+    )
+    SELECT id, root FROM r;
+
+  CREATE TEMP TABLE _root_sector AS
+    WITH counts AS (
+      SELECT cr.root, COALESCE(s.sector_id, ch.sector_id) AS sector_id, COUNT(*) AS n
+      FROM items i
+      JOIN _cat_root cr ON cr.id = i.category_id
+      JOIN plan_items p ON p.id = i.plan_item_id
+      JOIN floors f     ON f.id = p.floor_id
+      JOIN stores s     ON s.id = f.store_id
+      LEFT JOIN chains ch ON ch.id = s.chain_id
+      WHERE COALESCE(s.sector_id, ch.sector_id) IS NOT NULL
+      GROUP BY cr.root, COALESCE(s.sector_id, ch.sector_id)
+    )
+    SELECT root, sector_id FROM counts a
+    WHERE NOT EXISTS (
+      SELECT 1 FROM counts b
+      WHERE b.root = a.root AND (b.n > a.n OR (b.n = a.n AND b.sector_id < a.sector_id))
+    );
+
+  CREATE TABLE categories_new (
+    id        INTEGER PRIMARY KEY,
+    sector_id TEXT    NOT NULL REFERENCES retail_sectors(id),
+    name      TEXT    NOT NULL,
+    parent_id INTEGER REFERENCES categories(id) ON DELETE SET NULL
+  );
+  INSERT INTO categories_new (id, sector_id, name, parent_id)
+    SELECT c.id, COALESCE(rs.sector_id, 'supermarket'), c.name, c.parent_id
+    FROM categories c
+    LEFT JOIN _cat_root cr    ON cr.id = c.id
+    LEFT JOIN _root_sector rs ON rs.root = cr.root;
+
+  DROP TABLE categories;
+  ALTER TABLE categories_new RENAME TO categories;
+  CREATE INDEX idx_categories_parent ON categories(parent_id);
+  CREATE INDEX idx_categories_sector ON categories(sector_id, parent_id);
+  DROP TABLE _cat_root;
+  DROP TABLE _root_sector;
+
+  -- A sub-category must be in its parent's sector (and so its children in its own).
+  -- Cycles (a category under its own descendant) are checked by the API: WITH is not allowed in triggers.
+  CREATE TRIGGER categories_parent_sector_insert BEFORE INSERT ON categories
+  WHEN NEW.parent_id IS NOT NULL
+  BEGIN
+    SELECT RAISE(ABORT, 'parent category is in another retail sector')
+    WHERE EXISTS (SELECT 1 FROM categories WHERE id = NEW.parent_id AND sector_id IS NOT NEW.sector_id);
+  END;
+  CREATE TRIGGER categories_parent_sector_update BEFORE UPDATE OF parent_id, sector_id ON categories
+  BEGIN
+    SELECT RAISE(ABORT, 'parent category is in another retail sector')
+    WHERE EXISTS (SELECT 1 FROM categories WHERE id = NEW.parent_id AND sector_id IS NOT NEW.sector_id);
+    SELECT RAISE(ABORT, 'sub-categories are in another retail sector')
+    WHERE EXISTS (SELECT 1 FROM categories WHERE parent_id = NEW.id AND sector_id IS NOT NEW.sector_id);
+  END;
+  `,
+  },
 ]

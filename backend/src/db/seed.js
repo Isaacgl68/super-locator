@@ -1,5 +1,6 @@
 // Demo data: floor item types + store 1000 come from the JSON files the
-// frontend mocks used; the catalog (categories/items) is a small demo set;
+// frontend mocks used; catalog.json = store 1000's items; categories.json = item
+// categories and sub-categories per retail sector (store type);
 // chains.json = retail sectors + real Israeli chains (fixed UUIDs);
 // stores.json = demo Shufersal + Super-Pharm stores (made-up addresses);
 // FLOOR_PLANS = demo floor plans (with catalog items) for some of those stores.
@@ -66,16 +67,42 @@ export function seedStores(db) {
 }
 
 /**
+ * Add the item categories of seed/categories.json: per retail sector, top-level
+ * categories with their sub-categories. Categories that already exist (same id)
+ * are left alone, so it is safe on a DB that has data. Sectors that don't exist
+ * are skipped, and so are the sub-categories of a top-level category that exists
+ * in another sector (an older DB, migrated: a sub-category must be in its parent's
+ * sector). Call inside a transaction (seed does).
+ * @returns {number} categories added
+ */
+export function seedCategories(db) {
+  const bySector = readSeed('categories.json')
+  delete bySector.comment
+  const hasSector = db.prepare('SELECT 1 FROM retail_sectors WHERE id = ?')
+  const sectorOf = db.prepare('SELECT sector_id FROM categories WHERE id = ?')
+  const add = db.prepare('INSERT OR IGNORE INTO categories (id, sector_id, name, parent_id) VALUES (?, ?, ?, ?)')
+  let added = 0
+  for (const [sectorId, roots] of Object.entries(bySector)) {
+    if (!hasSector.get(sectorId)) continue
+    for (const root of roots) {
+      added += add.run(root.id, sectorId, root.name, null).changes
+      if (sectorOf.get(root.id).sector_id !== sectorId) continue
+      for (const sub of root.subs) added += add.run(sub.id, sectorId, sub.name, root.id).changes
+    }
+  }
+  return added
+}
+
+/**
  * Fill the first floor of the stores in FLOOR_PLANS (seed/store-*.json: floor
  * size, plan items, catalog items placed on them). A store that is missing or
- * whose first floor already has plan items is skipped. Adds the catalog.json
- * categories that are missing, since the items use them. Call inside a
+ * whose first floor already has plan items is skipped. Adds the categories that
+ * are missing first (seedCategories), since the items use them. Call inside a
  * transaction (seed does).
  * @returns {number} floor plans filled
  */
 export function seedFloorPlans(db) {
-  const addCat = db.prepare('INSERT OR IGNORE INTO categories (id, name, parent_id) VALUES (?, ?, ?)')
-  for (const c of readSeed('catalog.json').categories) addCat.run(c.id, c.name, c.parentId ?? null)
+  seedCategories(db)
 
   const firstFloor = db.prepare('SELECT id FROM floors WHERE store_id = ? ORDER BY sort_order, id LIMIT 1')
   const hasItems = db.prepare('SELECT 1 FROM plan_items WHERE floor_id = ? LIMIT 1')
@@ -109,7 +136,7 @@ export function seedFloorPlans(db) {
 export function seed(db) {
   const types = readSeed('floorItemTypes.json')
   const { floor, planItems } = readSeed('store-1000.json')
-  const { categories, items } = readSeed('catalog.json')
+  const { items } = readSeed('catalog.json')
 
   tx(db, () => {
     const addType = db.prepare('INSERT INTO floor_item_types (id, name, color) VALUES (?, ?, ?)')
@@ -128,9 +155,7 @@ export function seed(db) {
       addPlan.run(Number(p.id), Number(floor.id), Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
     }
 
-    // parents are listed before their children in catalog.json
-    const addCat = db.prepare('INSERT INTO categories (id, name, parent_id) VALUES (?, ?, ?)')
-    for (const c of categories) addCat.run(c.id, c.name, c.parentId ?? null)
+    seedCategories(db) // needs the sectors (seedChains)
 
     const addItem = db.prepare('INSERT INTO items (name, category_id, plan_item_id) VALUES (?, ?, ?)')
     for (const i of items) addItem.run(i.name, i.categoryId ?? null, i.planItemId ?? null)

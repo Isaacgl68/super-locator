@@ -5,16 +5,20 @@ import {
   BuildingMultipleRegular,
   BuildingShopFilled,
   BuildingShopRegular,
+  TagMultipleFilled,
+  TagMultipleRegular,
   bundleIcon,
 } from '@fluentui/react-icons';
 
 const StoresIcon = bundleIcon(BuildingShopFilled, BuildingShopRegular);
 const ChainsIcon = bundleIcon(BuildingMultipleFilled, BuildingMultipleRegular);
+const CategoriesIcon = bundleIcon(TagMultipleFilled, TagMultipleRegular);
 
 /** The admin sections, top to bottom. */
 const NAV_ITEMS = [
   { id: 'stores', label: 'Stores', Icon: StoresIcon },
   { id: 'chains', label: 'Chains', Icon: ChainsIcon },
+  { id: 'categories', label: 'Categories', Icon: CategoriesIcon },
 ];
 
 const useStyles = makeStyles({

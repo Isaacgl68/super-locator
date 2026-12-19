@@ -37,17 +37,19 @@ const useStyles = makeStyles({
 });
 
 /**
- * Loads data and shows it as a grid of cards, with loading/error/empty states.
+ * Loads data and shows it as a grid of cards (or as the page draws it: renderList), with loading/error/empty states.
  * @param {string} title page heading, also used in messages ("Could not load stores")
  * @param {(signal: AbortSignal) => Promise<any>} load fetches the data; keep it stable (module level) or it reloads every render
  * @param {(data: any) => any[]} [rowsOf] picks the rows from the loaded data (default: data itself)
  * @param {(row: any, data: any) => React.ReactNode} renderRow one card per row (give it a key)
+ * @param {(rows: any[], data: any) => React.ReactNode} [renderList] draws the shown rows itself (e.g. a table) instead of the card grid
  * @param {(data: any) => React.ReactNode} [toolbar] controls above the list (sort, filters), shown once loaded
  * @param {(rows: any[], data: any) => any[]} [shownRows] filters/sorts the rows for display (toolbar state)
  * @param {(data: any) => React.ReactNode} [actions] buttons next to the title (e.g. Add), shown once loaded
  * @param {any} [reloadKey] change it to load again (after an add/edit/delete); the old rows stay shown meanwhile
+ * @param {string} [countLabel] what the rows are in the toolbar count ("12 top-level categories"); default: the title
  */
-const ListPage = ({ title, load, rowsOf = (d) => d, renderRow, toolbar, shownRows, actions, reloadKey }) => {
+const ListPage = ({ title, load, rowsOf = (d) => d, renderRow, renderList, toolbar, shownRows, actions, reloadKey, countLabel }) => {
   const styles = useStyles();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -63,6 +65,7 @@ const ListPage = ({ title, load, rowsOf = (d) => d, renderRow, toolbar, shownRow
   const rows = data && rowsOf(data);
   const shown = rows && (shownRows ? shownRows(rows, data) : rows);
   const what = title.toLowerCase();
+  const counted = countLabel ?? what;
   return (
     <div className={styles.root}>
       <div className={styles.titleRow}>
@@ -80,12 +83,14 @@ const ListPage = ({ title, load, rowsOf = (d) => d, renderRow, toolbar, shownRow
         <div className={styles.toolbar}>
           {toolbar(data)}
           <Text size={200} className={styles.count} aria-live="polite">
-            {shown.length === rows.length ? `${rows.length} ${what}` : `${shown.length} of ${rows.length} ${what}`}
+            {shown.length === rows.length ? `${rows.length} ${counted}` : `${shown.length} of ${rows.length} ${counted}`}
           </Text>
         </div>
       )}
       {rows && rows.length > 0 && shown.length === 0 && <Text block>No {what} match the filters.</Text>}
-      {shown && shown.length > 0 && <div className={styles.list}>{shown.map((r) => renderRow(r, data))}</div>}
+      {shown && shown.length > 0 && (renderList
+        ? renderList(shown, data)
+        : <div className={styles.list}>{shown.map((r) => renderRow(r, data))}</div>)}
     </div>
   );
 };

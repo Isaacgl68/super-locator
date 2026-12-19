@@ -3,17 +3,20 @@ import AppHeader from '../../shared/AppHeader.jsx'
 import NavRail from './NavRail.jsx'
 import { StoresPage } from '../../modules/stores'
 import { ChainsPage } from '../../modules/chains'
+import { CategoriesPage } from '../../modules/categories'
 import { FloorEditor, FloorSelect, floorEditorStore } from '../../modules/floorEditor'
 
 // The view is kept in the query string so reload and back/forward work:
 //   /admin/                 stores list (entry point)
 //   /admin/?view=chains     chains list
+//   /admin/?view=categories item categories (of one store type)
 //   /admin/?storeId=1000    that store's floor editor (under Stores)
 function readView() {
   const params = new URLSearchParams(window.location.search)
   const storeId = params.get('storeId')
   if (storeId) return { module: 'floorEditor', section: 'stores', storeId }
-  if (params.get('view') === 'chains') return { module: 'chains', section: 'chains' }
+  const view = params.get('view')
+  if (view === 'chains' || view === 'categories') return { module: view, section: view }
   return { module: 'stores', section: 'stores' }
 }
 
@@ -23,10 +26,10 @@ function navigate(params) {
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
-const SECTION_PARAMS = { stores: {}, chains: { view: 'chains' } }
+const SECTION_PARAMS = { stores: {}, chains: { view: 'chains' }, categories: { view: 'categories' } }
 
 /**
- * Admin app; entry module: stores. One left bar per screen: the nav rail (Stores, Chains)
+ * Admin app; entry module: stores. One left bar per screen: the nav rail (Stores, Chains, Categories)
  * on the list pages, the floor editor's own toolbar in the floor editor (back = header arrow).
  */
 export default function AdminApp() {
@@ -52,6 +55,8 @@ export default function AdminApp() {
     content = <FloorEditor storeId={view.storeId} />
   } else if (view.module === 'chains') {
     content = <ChainsPage />
+  } else if (view.module === 'categories') {
+    content = <CategoriesPage />
   } else {
     content = <StoresPage onOpenFloorEditor={(storeId) => go({ storeId })} />
   }

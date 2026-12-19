@@ -32,7 +32,9 @@ const storeProps = {
 }
 const floorProps = { name, width: size, height: size }
 const planItemProps = { type: id, name: { type: 'string', maxLength: 200 }, x: coord, y: coord, width: size, height: size, rotation: degrees }
+// A category's sector is set when it is made (or taken from its parent) and not changed.
 const categoryProps = { name, parentId: nullableId }
+const newCategoryProps = { ...categoryProps, sectorId: { type: 'string', pattern: sectorId.pattern } }
 const itemProps = { name, categoryId: nullableId, planItemId: nullableId }
 const typeProps = { name, color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' } }
 
@@ -118,11 +120,21 @@ export default async function adminRoutes(fastify) {
   fastify.delete('/floor-item-types/:id', { schema: { params: idParams } },
     async (req, reply) => gone(stores.deleteFloorItemType(db, req.params.id), 'floor item type', reply))
 
-  // categories
-  fastify.post('/categories', { schema: { body: body(categoryProps, ['name']) } },
-    async (req, reply) => reply.code(201).send(catalog.createCategory(db, req.body)))
-  fastify.patch('/categories/:id', { schema: { params: idParams, body: patchOf(categoryProps) } },
-    async (req) => found(catalog.updateCategory(db, req.params.id, req.body), 'category'))
+  // categories: one tree per retail sector; a sub-category is in its parent's
+  // sector (else 409), a new one without sectorId takes its parent's.
+  fastify.post('/categories', { schema: { body: body(newCategoryProps, ['name']) } }, async (req, reply) => {
+    const { sectorId: sector, parentId } = req.body
+    if (parentId == null && !sector) throw fastify.httpErrors.badRequest('sectorId or parentId is required')
+    if (parentId != null && !catalog.getCategory(db, parentId)) throw fastify.httpErrors.conflict('parent category not found')
+    return reply.code(201).send(catalog.createCategory(db, req.body))
+  })
+  fastify.patch('/categories/:id', { schema: { params: idParams, body: patchOf(categoryProps) } }, async (req) => {
+    const { parentId } = req.body
+    if (parentId != null && catalog.getCategory(db, req.params.id) && catalog.wouldMakeCycle(db, req.params.id, parentId)) {
+      throw fastify.httpErrors.conflict('a category cannot be under itself or one of its sub-categories')
+    }
+    return found(catalog.updateCategory(db, req.params.id, req.body), 'category')
+  })
   fastify.delete('/categories/:id', { schema: { params: idParams } },
     async (req, reply) => gone(catalog.deleteCategory(db, req.params.id), 'category', reply))
 

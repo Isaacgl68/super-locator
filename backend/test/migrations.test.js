@@ -70,6 +70,43 @@ test('migration 4: chain ids become text, stores keep their chain, floors surviv
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM floors').get().n, 0)
 })
 
+test('migration 6: categories get the sector of the stores using them, items keep their category', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 5; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO retail_sectors VALUES ('pharmacy', 'P');
+    INSERT INTO chains VALUES ('c1', 'c', 'pharmacy');
+    INSERT INTO stores (id, name, chain_id) VALUES (1, 's', 'c1');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+    INSERT INTO floor_item_types VALUES (1, 't', '#000000');
+    INSERT INTO plan_items (id, floor_id, type_id, x, y, width, height) VALUES (1, 1, 1, 0, 0, 1, 1);
+    -- 1 > 2: placed in the pharmacy store (via a sub-category); 3: not placed anywhere
+    INSERT INTO categories (id, name, parent_id) VALUES (1, 'Pharmacy', NULL), (2, 'Pain', 1), (3, 'Dairy', NULL);
+    INSERT INTO items (id, name, category_id, plan_item_id) VALUES (1, 'aspirin', 2, 1), (2, 'milk', 3, NULL);
+  `)
+  runMigration(db, MIGRATIONS[5], 6)
+
+  const cats = db.prepare('SELECT id, sector_id, parent_id FROM categories ORDER BY id').all().map((r) => ({ ...r }))
+  assert.deepEqual(cats, [
+    { id: 1, sector_id: 'pharmacy', parent_id: null },
+    { id: 2, sector_id: 'pharmacy', parent_id: 1 },
+    { id: 3, sector_id: 'supermarket', parent_id: null }, // default, the sector is added
+  ])
+  assert.equal(db.prepare(`SELECT name FROM retail_sectors WHERE id = 'supermarket'`).get().name, 'Supermarket')
+  assert.deepEqual(db.prepare('SELECT category_id FROM items ORDER BY id').all().map((r) => r.category_id), [2, 3])
+  // a sub-category must be in its parent's sector
+  assert.throws(() => db.exec(`INSERT INTO categories (name, sector_id, parent_id) VALUES ('x', 'supermarket', 1)`), /another retail sector/)
+  assert.throws(() => db.exec(`UPDATE categories SET parent_id = 3 WHERE id = 2`), /another retail sector/)
+  assert.throws(() => db.exec(`UPDATE categories SET sector_id = 'supermarket' WHERE id = 1`), /sub-categories/)
+  // the FKs point at the rebuilt table
+  db.exec('DELETE FROM categories WHERE id = 1')
+  assert.equal(db.prepare('SELECT parent_id FROM categories WHERE id = 2').get().parent_id, null)
+  db.exec('DELETE FROM categories WHERE id = 3')
+  assert.equal(db.prepare('SELECT category_id FROM items WHERE id = 2').get().category_id, null)
+})
+
 test('migration 5: store sector + address columns, existing stores inherit and keep their floors', async () => {
   const { runMigration } = await import('../src/db/connection.js')
   const db = new DatabaseSync(':memory:')

@@ -18,9 +18,10 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
 ### Admin app (`src/apps/admin/`)
 - `AdminApp.jsx` picks the module from the query string (no router library; `history.pushState` + `popstate`,
   so reload and back/forward work): `/admin/` = stores (entry point), `/admin/?view=chains` = chains,
+  `/admin/?view=categories` = categories,
   `/admin/?storeId=1000` = that store's floor editor (shown under Stores). Leaving the floor editor with
   unsaved changes asks first (`floorEditorStore.isDirty`).
-- `NavRail.jsx`: left navigation rail (Stores, Chains); the selected section's icon is filled. Shown on the list
+- `NavRail.jsx`: left navigation rail (Stores, Chains, Categories); the selected section's icon is filled. Shown on the list
   pages only: the floor editor has its own left toolbar instead (one left bar per screen), and the header's back
   arrow returns to Stores.
 
@@ -28,15 +29,24 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
 - `src/modules/<name>/`: one folder per feature; each exports its public parts from `index.js`.
   - `stores`: see `src/modules/stores/CLAUDE.md`.
   - `chains`: see `src/modules/chains/CLAUDE.md`.
+  - `categories`: see `src/modules/categories/CLAUDE.md`.
   - `floorEditor`: see `src/modules/floorEditor/CLAUDE.md`.
 - `src/shared/`: used by both apps.
   - `api.js`: all backend calls (see below).
-  - `ConfirmDeleteDialog.jsx`: "Delete X?" popup (`name`, `message`, `onConfirm` promise), used by chains and stores.
+  - `ConfirmDeleteDialog.jsx`: "Delete X?" popup (`name`, `message`, `onConfirm` promise), used by chains, stores and categories.
+  - `SegmentedToggle.jsx`: segmented control (radio group of `ToggleButton`s; `options` `{ value, label, icon }`,
+    `value`, `onChange`, `label`, `iconOnly` = icons with the label as tooltip). Used for the categories view switch.
   - `AppHeader.jsx`: top bar (`title`, optional `onBack`, children on the right).
+  - `TabbedPanel.jsx`: floating side panel card: slate title bar, vertical rail of icon tabs on the left (selected =
+    coral bar + pink background, tooltip = label, Up/Down keys), content with the tab's label as heading. Props:
+    `title`, `titleIcon`, `tabs` (`{ id, label, icon, content }`), `selectedTab`, `onTabSelect`, `className`,
+    `defaultCollapsed`. A button on the right of the title bar collapses it to the tab rail only (44px); clicking a
+    tab expands it again.
   - `ListPage.jsx`: loads data and shows a card grid with loading/error/empty states. Props: `load(signal)`
     (keep it stable, e.g. module level, or it reloads every render), `rowsOf`, `renderRow`, optional `toolbar`
     + `shownRows` (filters/sort, with an "N of M" count and "no match" text), `actions` (next to the title),
-    `reloadKey` (change it to load again; old rows stay shown meanwhile).
+    `reloadKey` (change it to load again; old rows stay shown meanwhile), `countLabel` (what the count calls the rows), `renderList(shown, data)` (draw the rows
+    yourself, e.g. a table, instead of the card grid).
   - `renderApp.jsx` (mounts an app in `FluentProvider` / `webLightTheme`), `index.css` (root layout: `.app-root`, `.app-body`).
 - Leftovers, unused: `src/TestComponent.jsx`, `src/test.scss`, `src/colors.scss`, `src/assets/react.svg`,
   `modules/floorEditor/components/tenp.js`; mock wiring: `vite-plugin-mock` with an empty `mock/`, `MockApis.js`,
@@ -51,13 +61,18 @@ would override Fluent styling.
 GET helpers unwrap a `{ code, data, message }` envelope (code `0` = success) if present, else use the raw
 JSON (what the backend returns). `sendJSON` (POST/PUT/PATCH) and `deleteJSON` throw with the server's
 `message`. Calls: chains (list/create/update/delete), retail sectors, stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
-types, save floor plan. All functions take an optional `AbortSignal` last.
+types, save floor plan, categories of a sector (list/create/update/delete; ids sent to the backend as numbers). All functions take an optional `AbortSignal` last.
 
 ## Gotchas
 - ESLint `no-unused-vars` doesn't see JSX use of a capitalised name destructured from arguments
   (`({ Icon }) => <Icon/>`); assign it to a variable first. `react-refresh/only-export-components`: a
   component file should export only components (name `observer(function Name() {...})`).
+- Griffel (`makeStyles`) rejects CSS shorthands such as `border`, `borderInlineStart` with a console error: write
+  the longhands (`borderInlineStartWidth/Style/Color`) or use `shorthands.border(...)`.
 - Fluent `Dropdown` doesn't support `clearable` with `multiselect` (console error); in multiselect mode
   its options aren't `role="option"`, so pick them by text in browser tests.
+- Vite's watcher on Windows can miss the last of several quick writes to one file (e.g. a script doing many
+  replacements) and keep serving an older transform; nothing errors, the page just runs old code. After
+  scripted edits, `touch` the files (or restart Vite) and check `curl localhost:5173/src/<file>` serves the change.
 - Browser check: run Vite on a spare port (`npx vite --port 5299 --strictPort`) with the backend up, then
   drive it with `playwright-cli run-code "<async page => {...}>"`.

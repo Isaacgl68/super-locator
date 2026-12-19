@@ -1,0 +1,2020 @@
+{
+  "comment": "Item categories per retail sector (store type): each sector has its own tree, even where names repeat. Ids 100-349 are the first demo set (items use them); newer ones are numbered per sector: supermarket 10001+, pharmacy 20001+ ... toys 100001+.",
+  "supermarket": [
+    { "id": 100, "name": "Dairy", "subs": [
+      { "id": 101, "name": "Milk" },
+      { "id": 102, "name": "Cheese" },
+      { "id": 103, "name": "Eggs" },
+      { "id": 10001, "name": "Yogurt & Desserts" },
+      { "id": 10002, "name": "Butter & Margarine" },
+      { "id": 10003, "name": "Cream & Sour Cream" },
+      { "id": 10004, "name": "Cottage & Soft Cheese" },
+      { "id": 10005, "name": "Plant-based Milk" }
+    ] },
+    { "id": 110, "name": "Pantry", "subs": [
+      { "id": 111, "name": "Pasta & Rice" },
+      { "id": 112, "name": "Canned Goods" },
+      { "id": 113, "name": "Baking & Spices" },
+      { "id": 10006, "name": "Oil & Vinegar" },
+      { "id": 10007, "name": "Legumes & Grains" },
+      { "id": 10008, "name": "Sauces & Condiments" },
+      { "id": 10009, "name": "Soups & Broths" },
+      { "id": 10010, "name": "Sugar & Sweeteners" },
+      { "id": 10011, "name": "Flour" },
+      { "id": 10012, "name": "Tahini & Silan" }
+    ] },
+    { "id": 120, "name": "Fruits & Vegetables", "subs": [
+      { "id": 121, "name": "Fruit" },
+      { "id": 122, "name": "Vegetables" },
+      { "id": 10013, "name": "Fresh Herbs" },
+      { "id": 10014, "name": "Salad Greens" },
+      { "id": 10015, "name": "Mushrooms" },
+      { "id": 10016, "name": "Dried Fruit" },
+      { "id": 10017, "name": "Nuts & Seeds" },
+      { "id": 10018, "name": "Organic Produce" },
+      { "id": 10019, "name": "Pre-cut Vegetables" }
+    ] },
+    { "id": 130, "name": "Bakery", "subs": [
+      { "id": 10020, "name": "Bread" },
+      { "id": 10021, "name": "Pita & Flatbreads" },
+      { "id": 10022, "name": "Rolls & Buns" },
+      { "id": 10023, "name": "Cakes" },
+      { "id": 10024, "name": "Cookies & Pastries" },
+      { "id": 10025, "name": "Gluten-free Bakery" },
+      { "id": 10026, "name": "Crackers & Rusks" }
+    ] },
+    { "id": 140, "name": "Meat & Fish", "subs": [
+      { "id": 141, "name": "Meat & Poultry" },
+      { "id": 142, "name": "Fish" },
+      { "id": 10027, "name": "Beef" },
+      { "id": 10028, "name": "Lamb" },
+      { "id": 10029, "name": "Minced Meat" },
+      { "id": 10030, "name": "Seafood" },
+      { "id": 10031, "name": "Smoked Fish" },
+      { "id": 10032, "name": "Sausages" },
+      { "id": 10033, "name": "Ready to Cook" }
+    ] },
+    { "id": 150, "name": "Deli & Salads", "subs": [
+      { "id": 10034, "name": "Sliced Meats" },
+      { "id": 10035, "name": "Hummus & Dips" },
+      { "id": 10036, "name": "Prepared Salads" },
+      { "id": 10037, "name": "Olives & Pickles" },
+      { "id": 10038, "name": "Smoked & Cured Meats" },
+      { "id": 10039, "name": "Antipasti" },
+      { "id": 10040, "name": "Spreads" }
+    ] },
+    { "id": 160, "name": "Frozen", "subs": [
+      { "id": 161, "name": "Frozen Meals" },
+      { "id": 162, "name": "Frozen Vegetables & Desserts" },
+      { "id": 10041, "name": "Ice Cream" },
+      { "id": 10042, "name": "Frozen Pizza" },
+      { "id": 10043, "name": "Frozen Fish" },
+      { "id": 10044, "name": "Frozen Meat & Chicken" },
+      { "id": 10045, "name": "Frozen Dough & Pastry" },
+      { "id": 10046, "name": "Frozen Fruit" },
+      { "id": 10047, "name": "Frozen Burekas" }
+    ] },
+    { "id": 170, "name": "Beverages", "subs": [
+      { "id": 171, "name": "Soft Drinks & Juice" },
+      { "id": 172, "name": "Coffee & Tea" },
+      { "id": 173, "name": "Wine & Beer" },
+      { "id": 10048, "name": "Water" },
+      { "id": 10049, "name": "Sparkling Water" },
+      { "id": 10050, "name": "Energy & Sports Drinks" },
+      { "id": 10051, "name": "Syrups & Concentrates" },
+      { "id": 10052, "name": "Spirits" },
+      { "id": 10053, "name": "Kids Drinks" }
+    ] },
+    { "id": 180, "name": "Snacks & Sweets", "subs": [
+      { "id": 181, "name": "Salty Snacks" },
+      { "id": 182, "name": "Sweets" },
+      { "id": 10054, "name": "Chocolate" },
+      { "id": 10055, "name": "Biscuits" },
+      { "id": 10056, "name": "Chewing Gum" },
+      { "id": 10057, "name": "Popcorn & Pretzels" },
+      { "id": 10058, "name": "Energy Bars" },
+      { "id": 10059, "name": "Halva & Traditional Sweets" },
+      { "id": 10060, "name": "Nuts & Trail Mix" }
+    ] },
+    { "id": 190, "name": "Breakfast", "subs": [
+      { "id": 10061, "name": "Cereals" },
+      { "id": 10062, "name": "Granola & Muesli" },
+      { "id": 10063, "name": "Oatmeal" },
+      { "id": 10064, "name": "Spreads & Jams" },
+      { "id": 10065, "name": "Honey & Date Syrup" },
+      { "id": 10066, "name": "Pancake Mix" },
+      { "id": 10067, "name": "Breakfast Bars" }
+    ] },
+    { "id": 200, "name": "Household", "subs": [
+      { "id": 201, "name": "Cleaning & Laundry" },
+      { "id": 202, "name": "Paper Goods" },
+      { "id": 10068, "name": "Dishwashing" },
+      { "id": 10069, "name": "Trash Bags" },
+      { "id": 10070, "name": "Air Fresheners" },
+      { "id": 10071, "name": "Disposable Tableware" },
+      { "id": 10072, "name": "Aluminium Foil & Wraps" },
+      { "id": 10073, "name": "Light Bulbs & Batteries" },
+      { "id": 10074, "name": "Insecticides" }
+    ] },
+    { "id": 210, "name": "Health & Beauty", "subs": [
+      { "id": 10075, "name": "Shampoo & Conditioner" },
+      { "id": 10076, "name": "Soap & Body Wash" },
+      { "id": 10077, "name": "Toothpaste & Brushes" },
+      { "id": 10078, "name": "Deodorants" },
+      { "id": 10079, "name": "Shaving" },
+      { "id": 10080, "name": "Feminine Hygiene" },
+      { "id": 10081, "name": "Cotton & Wipes" },
+      { "id": 10082, "name": "Basic Medicines" }
+    ] },
+    { "id": 220, "name": "Flowers", "subs": [
+      { "id": 10083, "name": "Bouquets" },
+      { "id": 10084, "name": "Potted Plants" },
+      { "id": 10085, "name": "Seasonal Flowers" },
+      { "id": 10086, "name": "Herbs in Pots" },
+      { "id": 10087, "name": "Gift Arrangements" },
+      { "id": 10088, "name": "Vases & Plant Care" }
+    ] },
+    { "id": 10089, "name": "Baby", "subs": [
+      { "id": 10090, "name": "Diapers" },
+      { "id": 10091, "name": "Baby Wipes" },
+      { "id": 10092, "name": "Baby Food" },
+      { "id": 10093, "name": "Infant Formula" },
+      { "id": 10094, "name": "Baby Bath & Care" },
+      { "id": 10095, "name": "Baby Snacks" }
+    ] },
+    { "id": 10096, "name": "Pet Supplies", "subs": [
+      { "id": 10097, "name": "Dog Food" },
+      { "id": 10098, "name": "Cat Food" },
+      { "id": 10099, "name": "Cat Litter" },
+      { "id": 10100, "name": "Pet Treats" },
+      { "id": 10101, "name": "Bird & Fish Food" },
+      { "id": 10102, "name": "Pet Care" }
+    ] },
+    { "id": 10103, "name": "Kosher & Holiday", "subs": [
+      { "id": 10104, "name": "Passover Products" },
+      { "id": 10105, "name": "Shabbat Candles" },
+      { "id": 10106, "name": "Holiday Sweets" },
+      { "id": 10107, "name": "Wine for Kiddush" },
+      { "id": 10108, "name": "Rosh Hashanah" },
+      { "id": 10109, "name": "Hanukkah" }
+    ] },
+    { "id": 10110, "name": "International Foods", "subs": [
+      { "id": 10111, "name": "Asian" },
+      { "id": 10112, "name": "Italian" },
+      { "id": 10113, "name": "Mexican" },
+      { "id": 10114, "name": "Middle Eastern" },
+      { "id": 10115, "name": "Indian" },
+      { "id": 10116, "name": "American" }
+    ] },
+    { "id": 10117, "name": "Health Foods", "subs": [
+      { "id": 10118, "name": "Gluten-free" },
+      { "id": 10119, "name": "Sugar-free" },
+      { "id": 10120, "name": "Organic" },
+      { "id": 10121, "name": "Vegan" },
+      { "id": 10122, "name": "High Protein" },
+      { "id": 10123, "name": "Whole Grain" },
+      { "id": 10124, "name": "Low Sodium" }
+    ] },
+    { "id": 10125, "name": "Ready Meals", "subs": [
+      { "id": 10126, "name": "Sandwiches" },
+      { "id": 10127, "name": "Sushi" },
+      { "id": 10128, "name": "Hot Meals" },
+      { "id": 10129, "name": "Pizza & Quiche" },
+      { "id": 10130, "name": "Soups to Go" },
+      { "id": 10131, "name": "Fresh Pasta" }
+    ] },
+    { "id": 10132, "name": "Kitchen & Home", "subs": [
+      { "id": 10133, "name": "Kitchen Utensils" },
+      { "id": 10134, "name": "Food Storage" },
+      { "id": 10135, "name": "Candles" },
+      { "id": 10136, "name": "Small Appliances" },
+      { "id": 10137, "name": "Grill & Picnic" },
+      { "id": 10138, "name": "Cleaning Tools" },
+      { "id": 10139, "name": "Disposable Baking Pans" }
+    ] },
+    { "id": 10140, "name": "Stationery & Seasonal", "subs": [
+      { "id": 10141, "name": "School Supplies" },
+      { "id": 10142, "name": "Party Supplies" },
+      { "id": 10143, "name": "Gift Wrap" },
+      { "id": 10144, "name": "Greeting Cards" },
+      { "id": 10145, "name": "Seasonal Decor" }
+    ] },
+    { "id": 10146, "name": "Butcher Counter", "subs": [
+      { "id": 10147, "name": "Fresh Cuts" },
+      { "id": 10148, "name": "Ground to Order" },
+      { "id": 10149, "name": "Kebab & Skewers" },
+      { "id": 10150, "name": "Schnitzel" },
+      { "id": 10151, "name": "Organ Meats" }
+    ] }
+  ],
+  "pharmacy": [
+    { "id": 300, "name": "Pharmacy", "subs": [
+      { "id": 301, "name": "Pain & Fever" },
+      { "id": 302, "name": "Cold & Allergy" },
+      { "id": 303, "name": "Vitamins & Supplements" },
+      { "id": 304, "name": "First Aid & Devices" },
+      { "id": 20001, "name": "Digestive Health" },
+      { "id": 20002, "name": "Ear & Nose Care" },
+      { "id": 20003, "name": "Sleep & Relaxation" },
+      { "id": 20004, "name": "Smoking Cessation" },
+      { "id": 20005, "name": "Prescription Pickup" },
+      { "id": 20006, "name": "Cough & Throat" },
+      { "id": 20007, "name": "Children's Medicine" },
+      { "id": 20008, "name": "Hemorrhoid Care" }
+    ] },
+    { "id": 310, "name": "Health & Beauty", "subs": [
+      { "id": 311, "name": "Skin & Sun Care" },
+      { "id": 312, "name": "Hair Care" },
+      { "id": 313, "name": "Oral Care" },
+      { "id": 314, "name": "Makeup & Beauty Tools" },
+      { "id": 315, "name": "Fragrances" },
+      { "id": 316, "name": "Bath, Body & Deodorants" },
+      { "id": 317, "name": "Shaving & Grooming" },
+      { "id": 318, "name": "Feminine Care" },
+      { "id": 20009, "name": "Nail Care" },
+      { "id": 20010, "name": "Hair Removal" },
+      { "id": 20011, "name": "Hair Color" },
+      { "id": 20012, "name": "Hair Styling" }
+    ] },
+    { "id": 320, "name": "Baby", "subs": [
+      { "id": 321, "name": "Diapers & Baby Care" },
+      { "id": 322, "name": "Baby Food" },
+      { "id": 20013, "name": "Infant Formula" },
+      { "id": 20014, "name": "Bottles & Pacifiers" },
+      { "id": 20015, "name": "Baby Bath" },
+      { "id": 20016, "name": "Baby Health" },
+      { "id": 20017, "name": "Nursing & Maternity" },
+      { "id": 20018, "name": "Baby Sunscreen" },
+      { "id": 20019, "name": "Teething" }
+    ] },
+    { "id": 330, "name": "Snacks & Drinks", "subs": [
+      { "id": 331, "name": "Sweets" },
+      { "id": 332, "name": "Soft Drinks & Juice" },
+      { "id": 20020, "name": "Healthy Snacks" },
+      { "id": 20021, "name": "Water" },
+      { "id": 20022, "name": "Sugar-free Sweets" },
+      { "id": 20023, "name": "Chewing Gum" },
+      { "id": 20024, "name": "Coffee & Tea" }
+    ] },
+    { "id": 340, "name": "Photo & Services", "subs": [
+      { "id": 20025, "name": "Photo Printing" },
+      { "id": 20026, "name": "Passport Photos" },
+      { "id": 20027, "name": "Gift Cards" },
+      { "id": 20028, "name": "Phone Accessories" },
+      { "id": 20029, "name": "Batteries" },
+      { "id": 20030, "name": "Photo Albums & Frames" }
+    ] },
+    { "id": 20031, "name": "Dermocosmetics", "subs": [
+      { "id": 20032, "name": "Face Cleansers" },
+      { "id": 20033, "name": "Moisturizers" },
+      { "id": 20034, "name": "Anti-aging" },
+      { "id": 20035, "name": "Acne Care" },
+      { "id": 20036, "name": "Serums" },
+      { "id": 20037, "name": "Eye Creams" },
+      { "id": 20038, "name": "Sensitive Skin" },
+      { "id": 20039, "name": "Atopic Skin" },
+      { "id": 20040, "name": "Body Lotions" },
+      { "id": 20041, "name": "Scar Care" }
+    ] },
+    { "id": 20042, "name": "Sun Protection", "subs": [
+      { "id": 20043, "name": "Sunscreen" },
+      { "id": 20044, "name": "Kids Sunscreen" },
+      { "id": 20045, "name": "After Sun" },
+      { "id": 20046, "name": "Self Tanning" },
+      { "id": 20047, "name": "Face SPF" },
+      { "id": 20048, "name": "Lip SPF" }
+    ] },
+    { "id": 20049, "name": "Medical Devices", "subs": [
+      { "id": 20050, "name": "Blood Pressure Monitors" },
+      { "id": 20051, "name": "Thermometers" },
+      { "id": 20052, "name": "Glucose Meters" },
+      { "id": 20053, "name": "Inhalers & Nebulizers" },
+      { "id": 20054, "name": "Scales" },
+      { "id": 20055, "name": "Hearing Aids" },
+      { "id": 20056, "name": "Massage Devices" },
+      { "id": 20057, "name": "Pulse Oximeters" }
+    ] },
+    { "id": 20058, "name": "Orthopedic & Support", "subs": [
+      { "id": 20059, "name": "Braces & Supports" },
+      { "id": 20060, "name": "Compression Socks" },
+      { "id": 20061, "name": "Insoles" },
+      { "id": 20062, "name": "Walking Aids" },
+      { "id": 20063, "name": "Hot & Cold Packs" },
+      { "id": 20064, "name": "Posture Support" }
+    ] },
+    { "id": 20065, "name": "Diabetes Care", "subs": [
+      { "id": 20066, "name": "Test Strips" },
+      { "id": 20067, "name": "Lancets" },
+      { "id": 20068, "name": "Insulin Accessories" },
+      { "id": 20069, "name": "Diabetic Foot Care" },
+      { "id": 20070, "name": "Sugar-free Products" }
+    ] },
+    { "id": 20071, "name": "Natural Health", "subs": [
+      { "id": 20072, "name": "Herbal Remedies" },
+      { "id": 20073, "name": "Homeopathy" },
+      { "id": 20074, "name": "Essential Oils" },
+      { "id": 20075, "name": "Probiotics" },
+      { "id": 20076, "name": "Omega 3" },
+      { "id": 20077, "name": "Collagen" },
+      { "id": 20078, "name": "Superfoods" },
+      { "id": 20079, "name": "Herbal Teas" },
+      { "id": 20080, "name": "Bach Flowers" },
+      { "id": 20081, "name": "Natural Cosmetics" }
+    ] },
+    { "id": 20082, "name": "Sports Nutrition", "subs": [
+      { "id": 20083, "name": "Protein Powder" },
+      { "id": 20084, "name": "Protein Bars" },
+      { "id": 20085, "name": "Creatine & Amino Acids" },
+      { "id": 20086, "name": "Electrolytes" },
+      { "id": 20087, "name": "Weight Management" },
+      { "id": 20088, "name": "Pre-workout" }
+    ] },
+    { "id": 20089, "name": "Sexual Health", "subs": [
+      { "id": 20090, "name": "Condoms" },
+      { "id": 20091, "name": "Lubricants" },
+      { "id": 20092, "name": "Pregnancy Tests" },
+      { "id": 20093, "name": "Ovulation Tests" },
+      { "id": 20094, "name": "Intimate Hygiene" }
+    ] },
+    { "id": 20095, "name": "Incontinence", "subs": [
+      { "id": 20096, "name": "Adult Diapers" },
+      { "id": 20097, "name": "Pads & Liners" },
+      { "id": 20098, "name": "Underpads" },
+      { "id": 20099, "name": "Skin Protection" },
+      { "id": 20100, "name": "Wipes for Adults" }
+    ] },
+    { "id": 20101, "name": "Eye Care", "subs": [
+      { "id": 20102, "name": "Contact Lenses" },
+      { "id": 20103, "name": "Lens Solutions" },
+      { "id": 20104, "name": "Eye Drops" },
+      { "id": 20105, "name": "Reading Glasses" },
+      { "id": 20106, "name": "Sunglasses" },
+      { "id": 20107, "name": "Eye Masks" }
+    ] },
+    { "id": 20108, "name": "Foot Care", "subs": [
+      { "id": 20109, "name": "Foot Creams" },
+      { "id": 20110, "name": "Corn & Callus" },
+      { "id": 20111, "name": "Antifungal" },
+      { "id": 20112, "name": "Foot Files" },
+      { "id": 20113, "name": "Blister Care" },
+      { "id": 20114, "name": "Nail Fungus" }
+    ] },
+    { "id": 20115, "name": "Household & Cleaning", "subs": [
+      { "id": 20116, "name": "Laundry" },
+      { "id": 20117, "name": "Surface Cleaners" },
+      { "id": 20118, "name": "Disinfectants" },
+      { "id": 20119, "name": "Paper Towels & Tissues" },
+      { "id": 20120, "name": "Air Fresheners" },
+      { "id": 20121, "name": "Insect Repellent" },
+      { "id": 20122, "name": "Dishwashing" },
+      { "id": 20123, "name": "Trash Bags" }
+    ] },
+    { "id": 20124, "name": "Kids & Toys", "subs": [
+      { "id": 20125, "name": "Kids Toothbrushes" },
+      { "id": 20126, "name": "Kids Shampoo" },
+      { "id": 20127, "name": "Kids Vitamins" },
+      { "id": 20128, "name": "Small Toys" },
+      { "id": 20129, "name": "Lice Treatment" },
+      { "id": 20130, "name": "Kids Plasters" },
+      { "id": 20131, "name": "Kids Bath Toys" }
+    ] },
+    { "id": 20132, "name": "Gifts & Seasonal", "subs": [
+      { "id": 20133, "name": "Gift Sets" },
+      { "id": 20134, "name": "Travel Sizes" },
+      { "id": 20135, "name": "Seasonal Gifts" },
+      { "id": 20136, "name": "Gift Wrap" },
+      { "id": 20137, "name": "Candles & Home Scents" }
+    ] },
+    { "id": 20138, "name": "Accessories", "subs": [
+      { "id": 20139, "name": "Hair Accessories" },
+      { "id": 20140, "name": "Cosmetic Bags" },
+      { "id": 20141, "name": "Mirrors" },
+      { "id": 20142, "name": "Tweezers & Clippers" },
+      { "id": 20143, "name": "Hot Water Bottles" },
+      { "id": 20144, "name": "Umbrellas" },
+      { "id": 20145, "name": "Travel Accessories" }
+    ] },
+    { "id": 20146, "name": "Elderly Care", "subs": [
+      { "id": 20147, "name": "Pill Organizers" },
+      { "id": 20148, "name": "Mobility Aids" },
+      { "id": 20149, "name": "Bathroom Safety" },
+      { "id": 20150, "name": "Nutrition Drinks" },
+      { "id": 20151, "name": "Reading Aids" },
+      { "id": 20152, "name": "Denture Care" }
+    ] },
+    { "id": 20153, "name": "Pet Health", "subs": [
+      { "id": 20154, "name": "Flea & Tick" },
+      { "id": 20155, "name": "Pet Shampoo" },
+      { "id": 20156, "name": "Pet Supplements" },
+      { "id": 20157, "name": "Pet Wipes" },
+      { "id": 20158, "name": "Pet Dental Care" },
+      { "id": 20159, "name": "Pet Food" }
+    ] }
+  ],
+  "furniture": [
+    { "id": 30001, "name": "Living Room", "subs": [
+      { "id": 30002, "name": "Sofas" },
+      { "id": 30003, "name": "Armchairs" },
+      { "id": 30004, "name": "Coffee Tables" },
+      { "id": 30005, "name": "TV Stands" },
+      { "id": 30006, "name": "Bookcases" },
+      { "id": 30007, "name": "Side Tables" },
+      { "id": 30008, "name": "Recliners" },
+      { "id": 30009, "name": "Footstools & Poufs" },
+      { "id": 30010, "name": "Sofa Beds" }
+    ] },
+    { "id": 30011, "name": "Bedroom", "subs": [
+      { "id": 30012, "name": "Beds" },
+      { "id": 30013, "name": "Bed Frames" },
+      { "id": 30014, "name": "Wardrobes" },
+      { "id": 30015, "name": "Dressers" },
+      { "id": 30016, "name": "Nightstands" },
+      { "id": 30017, "name": "Headboards" },
+      { "id": 30018, "name": "Bedroom Mirrors" },
+      { "id": 30019, "name": "Bedroom Sets" },
+      { "id": 30020, "name": "Vanity Tables" }
+    ] },
+    { "id": 30021, "name": "Mattresses", "subs": [
+      { "id": 30022, "name": "Foam Mattresses" },
+      { "id": 30023, "name": "Spring Mattresses" },
+      { "id": 30024, "name": "Latex Mattresses" },
+      { "id": 30025, "name": "Mattress Toppers" },
+      { "id": 30026, "name": "Mattress Protectors" },
+      { "id": 30027, "name": "Kids Mattresses" }
+    ] },
+    { "id": 30028, "name": "Dining", "subs": [
+      { "id": 30029, "name": "Dining Tables" },
+      { "id": 30030, "name": "Dining Chairs" },
+      { "id": 30031, "name": "Bar Stools" },
+      { "id": 30032, "name": "Sideboards" },
+      { "id": 30033, "name": "Dining Sets" },
+      { "id": 30034, "name": "Benches" },
+      { "id": 30035, "name": "Display Cabinets" }
+    ] },
+    { "id": 30036, "name": "Kitchen", "subs": [
+      { "id": 30037, "name": "Kitchen Cabinets" },
+      { "id": 30038, "name": "Kitchen Islands" },
+      { "id": 30039, "name": "Kitchen Carts" },
+      { "id": 30040, "name": "Countertops" },
+      { "id": 30041, "name": "Sinks & Taps" },
+      { "id": 30042, "name": "Kitchen Storage" },
+      { "id": 30043, "name": "Pantry Organizers" }
+    ] },
+    { "id": 30044, "name": "Home Office", "subs": [
+      { "id": 30045, "name": "Desks" },
+      { "id": 30046, "name": "Office Chairs" },
+      { "id": 30047, "name": "Filing Cabinets" },
+      { "id": 30048, "name": "Shelving" },
+      { "id": 30049, "name": "Desk Lamps" },
+      { "id": 30050, "name": "Cable Management" },
+      { "id": 30051, "name": "Gaming Chairs" },
+      { "id": 30052, "name": "Monitor Stands" }
+    ] },
+    { "id": 30053, "name": "Kids & Baby Room", "subs": [
+      { "id": 30054, "name": "Cribs" },
+      { "id": 30055, "name": "Kids Beds" },
+      { "id": 30056, "name": "Bunk Beds" },
+      { "id": 30057, "name": "Changing Tables" },
+      { "id": 30058, "name": "Kids Desks" },
+      { "id": 30059, "name": "Toy Storage" },
+      { "id": 30060, "name": "Kids Wardrobes" },
+      { "id": 30061, "name": "Nursery Chairs" }
+    ] },
+    { "id": 30062, "name": "Storage & Organization", "subs": [
+      { "id": 30063, "name": "Shelving Units" },
+      { "id": 30064, "name": "Storage Boxes" },
+      { "id": 30065, "name": "Baskets" },
+      { "id": 30066, "name": "Closet Organizers" },
+      { "id": 30067, "name": "Shoe Racks" },
+      { "id": 30068, "name": "Hooks & Hangers" },
+      { "id": 30069, "name": "Drawer Units" },
+      { "id": 30070, "name": "Underbed Storage" }
+    ] },
+    { "id": 30071, "name": "Outdoor & Garden", "subs": [
+      { "id": 30072, "name": "Garden Furniture" },
+      { "id": 30073, "name": "Sun Loungers" },
+      { "id": 30074, "name": "Parasols" },
+      { "id": 30075, "name": "Outdoor Lighting" },
+      { "id": 30076, "name": "Planters" },
+      { "id": 30077, "name": "Barbecues" },
+      { "id": 30078, "name": "Hammocks" },
+      { "id": 30079, "name": "Outdoor Cushions" },
+      { "id": 30080, "name": "Outdoor Storage" }
+    ] },
+    { "id": 30081, "name": "Lighting", "subs": [
+      { "id": 30082, "name": "Ceiling Lights" },
+      { "id": 30083, "name": "Pendant Lamps" },
+      { "id": 30084, "name": "Floor Lamps" },
+      { "id": 30085, "name": "Table Lamps" },
+      { "id": 30086, "name": "Wall Lamps" },
+      { "id": 30087, "name": "LED Strips" },
+      { "id": 30088, "name": "Light Bulbs" },
+      { "id": 30089, "name": "Smart Lighting" }
+    ] },
+    { "id": 30090, "name": "Textiles", "subs": [
+      { "id": 30091, "name": "Bed Linen" },
+      { "id": 30092, "name": "Duvets" },
+      { "id": 30093, "name": "Pillows" },
+      { "id": 30094, "name": "Blankets & Throws" },
+      { "id": 30095, "name": "Curtains" },
+      { "id": 30096, "name": "Cushions" },
+      { "id": 30097, "name": "Towels" },
+      { "id": 30098, "name": "Tablecloths" }
+    ] },
+    { "id": 30099, "name": "Rugs & Flooring", "subs": [
+      { "id": 30100, "name": "Area Rugs" },
+      { "id": 30101, "name": "Runners" },
+      { "id": 30102, "name": "Outdoor Rugs" },
+      { "id": 30103, "name": "Doormats" },
+      { "id": 30104, "name": "Kids Rugs" },
+      { "id": 30105, "name": "Rug Pads" },
+      { "id": 30106, "name": "Washable Rugs" }
+    ] },
+    { "id": 30107, "name": "Decoration", "subs": [
+      { "id": 30108, "name": "Wall Art" },
+      { "id": 30109, "name": "Frames" },
+      { "id": 30110, "name": "Vases" },
+      { "id": 30111, "name": "Candles & Holders" },
+      { "id": 30112, "name": "Clocks" },
+      { "id": 30113, "name": "Artificial Plants" },
+      { "id": 30114, "name": "Decorative Objects" },
+      { "id": 30115, "name": "Wall Shelves" },
+      { "id": 30116, "name": "Seasonal Decorations" }
+    ] },
+    { "id": 30117, "name": "Kitchenware", "subs": [
+      { "id": 30118, "name": "Cookware" },
+      { "id": 30119, "name": "Bakeware" },
+      { "id": 30120, "name": "Knives" },
+      { "id": 30121, "name": "Kitchen Utensils" },
+      { "id": 30122, "name": "Food Containers" },
+      { "id": 30123, "name": "Small Appliances" },
+      { "id": 30124, "name": "Coffee & Tea Makers" }
+    ] },
+    { "id": 30125, "name": "Tableware", "subs": [
+      { "id": 30126, "name": "Plates & Bowls" },
+      { "id": 30127, "name": "Glasses" },
+      { "id": 30128, "name": "Cutlery" },
+      { "id": 30129, "name": "Mugs & Cups" },
+      { "id": 30130, "name": "Serving Dishes" },
+      { "id": 30131, "name": "Table Linen" },
+      { "id": 30132, "name": "Placemats" }
+    ] },
+    { "id": 30133, "name": "Bathroom", "subs": [
+      { "id": 30134, "name": "Bathroom Cabinets" },
+      { "id": 30135, "name": "Vanity Units" },
+      { "id": 30136, "name": "Shower Curtains" },
+      { "id": 30137, "name": "Bath Mats" },
+      { "id": 30138, "name": "Bathroom Accessories" },
+      { "id": 30139, "name": "Laundry Baskets" },
+      { "id": 30140, "name": "Towel Rails" }
+    ] },
+    { "id": 30141, "name": "Hallway", "subs": [
+      { "id": 30142, "name": "Coat Racks" },
+      { "id": 30143, "name": "Shoe Cabinets" },
+      { "id": 30144, "name": "Hall Benches" },
+      { "id": 30145, "name": "Umbrella Stands" },
+      { "id": 30146, "name": "Key Holders" },
+      { "id": 30147, "name": "Hallway Storage" }
+    ] },
+    { "id": 30148, "name": "Windows & Blinds", "subs": [
+      { "id": 30149, "name": "Roller Blinds" },
+      { "id": 30150, "name": "Venetian Blinds" },
+      { "id": 30151, "name": "Curtain Rods" },
+      { "id": 30152, "name": "Sheer Curtains" },
+      { "id": 30153, "name": "Blackout Curtains" },
+      { "id": 30154, "name": "Shutters" }
+    ] },
+    { "id": 30155, "name": "Laundry & Cleaning", "subs": [
+      { "id": 30156, "name": "Drying Racks" },
+      { "id": 30157, "name": "Ironing Boards" },
+      { "id": 30158, "name": "Laundry Bags" },
+      { "id": 30159, "name": "Cleaning Tools" },
+      { "id": 30160, "name": "Vacuum Storage" }
+    ] },
+    { "id": 30161, "name": "Mirrors", "subs": [
+      { "id": 30162, "name": "Wall Mirrors" },
+      { "id": 30163, "name": "Floor Mirrors" },
+      { "id": 30164, "name": "Bathroom Mirrors" },
+      { "id": 30165, "name": "Decorative Mirrors" },
+      { "id": 30166, "name": "Makeup Mirrors" }
+    ] },
+    { "id": 30167, "name": "Smart Home", "subs": [
+      { "id": 30168, "name": "Smart Plugs" },
+      { "id": 30169, "name": "Smart Speakers" },
+      { "id": 30170, "name": "Security Cameras" },
+      { "id": 30171, "name": "Smart Locks" },
+      { "id": 30172, "name": "Sensors" },
+      { "id": 30173, "name": "Smart Thermostats" }
+    ] },
+    { "id": 30174, "name": "Assembly & Services", "subs": [
+      { "id": 30175, "name": "Delivery" },
+      { "id": 30176, "name": "Assembly Service" },
+      { "id": 30177, "name": "Spare Parts" },
+      { "id": 30178, "name": "Furniture Care" },
+      { "id": 30179, "name": "Gift Cards" }
+    ] }
+  ],
+  "hardware": [
+    { "id": 40001, "name": "Power Tools", "subs": [
+      { "id": 40002, "name": "Drills" },
+      { "id": 40003, "name": "Impact Drivers" },
+      { "id": 40004, "name": "Circular Saws" },
+      { "id": 40005, "name": "Jigsaws" },
+      { "id": 40006, "name": "Angle Grinders" },
+      { "id": 40007, "name": "Sanders" },
+      { "id": 40008, "name": "Rotary Tools" },
+      { "id": 40009, "name": "Cordless Kits" },
+      { "id": 40010, "name": "Batteries & Chargers" }
+    ] },
+    { "id": 40011, "name": "Hand Tools", "subs": [
+      { "id": 40012, "name": "Hammers" },
+      { "id": 40013, "name": "Screwdrivers" },
+      { "id": 40014, "name": "Wrenches" },
+      { "id": 40015, "name": "Pliers" },
+      { "id": 40016, "name": "Saws" },
+      { "id": 40017, "name": "Chisels" },
+      { "id": 40018, "name": "Utility Knives" },
+      { "id": 40019, "name": "Tool Sets" },
+      { "id": 40020, "name": "Clamps" }
+    ] },
+    { "id": 40021, "name": "Measuring & Layout", "subs": [
+      { "id": 40022, "name": "Tape Measures" },
+      { "id": 40023, "name": "Levels" },
+      { "id": 40024, "name": "Laser Measures" },
+      { "id": 40025, "name": "Squares" },
+      { "id": 40026, "name": "Stud Finders" },
+      { "id": 40027, "name": "Marking Tools" },
+      { "id": 40028, "name": "Calipers" }
+    ] },
+    { "id": 40029, "name": "Fasteners", "subs": [
+      { "id": 40030, "name": "Screws" },
+      { "id": 40031, "name": "Nails" },
+      { "id": 40032, "name": "Bolts & Nuts" },
+      { "id": 40033, "name": "Anchors & Plugs" },
+      { "id": 40034, "name": "Washers" },
+      { "id": 40035, "name": "Rivets" },
+      { "id": 40036, "name": "Hooks & Eyes" }
+    ] },
+    { "id": 40037, "name": "Plumbing", "subs": [
+      { "id": 40038, "name": "Pipes & Fittings" },
+      { "id": 40039, "name": "Taps & Faucets" },
+      { "id": 40040, "name": "Toilets & Parts" },
+      { "id": 40041, "name": "Shower Heads" },
+      { "id": 40042, "name": "Drain Cleaning" },
+      { "id": 40043, "name": "Water Filters" },
+      { "id": 40044, "name": "Hoses & Connectors" },
+      { "id": 40045, "name": "Valves" }
+    ] },
+    { "id": 40046, "name": "Electrical", "subs": [
+      { "id": 40047, "name": "Cables & Wires" },
+      { "id": 40048, "name": "Switches & Sockets" },
+      { "id": 40049, "name": "Circuit Breakers" },
+      { "id": 40050, "name": "Extension Cords" },
+      { "id": 40051, "name": "Junction Boxes" },
+      { "id": 40052, "name": "Electrical Tape" },
+      { "id": 40053, "name": "Testers" }
+    ] },
+    { "id": 40054, "name": "Lighting", "subs": [
+      { "id": 40055, "name": "Light Bulbs" },
+      { "id": 40056, "name": "LED Panels" },
+      { "id": 40057, "name": "Outdoor Lights" },
+      { "id": 40058, "name": "Work Lights" },
+      { "id": 40059, "name": "Flashlights" },
+      { "id": 40060, "name": "Emergency Lights" },
+      { "id": 40061, "name": "Smart Bulbs" }
+    ] },
+    { "id": 40062, "name": "Paint", "subs": [
+      { "id": 40063, "name": "Interior Paint" },
+      { "id": 40064, "name": "Exterior Paint" },
+      { "id": 40065, "name": "Primers" },
+      { "id": 40066, "name": "Wood Stains" },
+      { "id": 40067, "name": "Spray Paint" },
+      { "id": 40068, "name": "Brushes" },
+      { "id": 40069, "name": "Rollers & Trays" },
+      { "id": 40070, "name": "Masking Tape" }
+    ] },
+    { "id": 40071, "name": "Building Materials", "subs": [
+      { "id": 40072, "name": "Cement & Mortar" },
+      { "id": 40073, "name": "Plaster" },
+      { "id": 40074, "name": "Drywall" },
+      { "id": 40075, "name": "Lumber" },
+      { "id": 40076, "name": "Plywood & Boards" },
+      { "id": 40077, "name": "Bricks & Blocks" },
+      { "id": 40078, "name": "Insulation" }
+    ] },
+    { "id": 40079, "name": "Flooring & Tiles", "subs": [
+      { "id": 40080, "name": "Ceramic Tiles" },
+      { "id": 40081, "name": "Porcelain Tiles" },
+      { "id": 40082, "name": "Laminate" },
+      { "id": 40083, "name": "Vinyl Flooring" },
+      { "id": 40084, "name": "Grout" },
+      { "id": 40085, "name": "Tile Adhesive" },
+      { "id": 40086, "name": "Tiling Tools" }
+    ] },
+    { "id": 40087, "name": "Doors & Windows", "subs": [
+      { "id": 40088, "name": "Interior Doors" },
+      { "id": 40089, "name": "Door Handles" },
+      { "id": 40090, "name": "Locks" },
+      { "id": 40091, "name": "Hinges" },
+      { "id": 40092, "name": "Window Fittings" },
+      { "id": 40093, "name": "Weather Stripping" },
+      { "id": 40094, "name": "Door Closers" }
+    ] },
+    { "id": 40095, "name": "Garden", "subs": [
+      { "id": 40096, "name": "Garden Tools" },
+      { "id": 40097, "name": "Lawn Mowers" },
+      { "id": 40098, "name": "Hoses & Watering" },
+      { "id": 40099, "name": "Irrigation" },
+      { "id": 40100, "name": "Seeds & Bulbs" },
+      { "id": 40101, "name": "Soil & Fertilizer" },
+      { "id": 40102, "name": "Pots & Planters" },
+      { "id": 40103, "name": "Pest Control" }
+    ] },
+    { "id": 40104, "name": "Outdoor Living", "subs": [
+      { "id": 40105, "name": "Barbecues" },
+      { "id": 40106, "name": "Grill Accessories" },
+      { "id": 40107, "name": "Garden Furniture" },
+      { "id": 40108, "name": "Fencing" },
+      { "id": 40109, "name": "Decking" },
+      { "id": 40110, "name": "Sheds" },
+      { "id": 40111, "name": "Pergolas" }
+    ] },
+    { "id": 40112, "name": "Storage", "subs": [
+      { "id": 40113, "name": "Tool Boxes" },
+      { "id": 40114, "name": "Tool Chests" },
+      { "id": 40115, "name": "Shelving" },
+      { "id": 40116, "name": "Workbenches" },
+      { "id": 40117, "name": "Wall Storage" },
+      { "id": 40118, "name": "Storage Bins" },
+      { "id": 40119, "name": "Pegboards" }
+    ] },
+    { "id": 40120, "name": "Adhesives & Sealants", "subs": [
+      { "id": 40121, "name": "Silicone" },
+      { "id": 40122, "name": "Glues" },
+      { "id": 40123, "name": "Epoxy" },
+      { "id": 40124, "name": "Construction Adhesive" },
+      { "id": 40125, "name": "Caulk" },
+      { "id": 40126, "name": "Foam Fillers" },
+      { "id": 40127, "name": "Wood Filler" }
+    ] },
+    { "id": 40128, "name": "Safety", "subs": [
+      { "id": 40129, "name": "Gloves" },
+      { "id": 40130, "name": "Safety Glasses" },
+      { "id": 40131, "name": "Ear Protection" },
+      { "id": 40132, "name": "Dust Masks" },
+      { "id": 40133, "name": "Work Boots" },
+      { "id": 40134, "name": "Hi-vis Vests" },
+      { "id": 40135, "name": "First Aid Kits" }
+    ] },
+    { "id": 40136, "name": "Ladders & Scaffolding", "subs": [
+      { "id": 40137, "name": "Step Ladders" },
+      { "id": 40138, "name": "Extension Ladders" },
+      { "id": 40139, "name": "Multi-purpose Ladders" },
+      { "id": 40140, "name": "Step Stools" },
+      { "id": 40141, "name": "Scaffold Towers" },
+      { "id": 40142, "name": "Ladder Accessories" }
+    ] },
+    { "id": 40143, "name": "Automotive", "subs": [
+      { "id": 40144, "name": "Car Care" },
+      { "id": 40145, "name": "Car Batteries" },
+      { "id": 40146, "name": "Jump Starters" },
+      { "id": 40147, "name": "Oils & Fluids" },
+      { "id": 40148, "name": "Car Accessories" },
+      { "id": 40149, "name": "Tire Care" }
+    ] },
+    { "id": 40150, "name": "Heating & Cooling", "subs": [
+      { "id": 40151, "name": "Fans" },
+      { "id": 40152, "name": "Heaters" },
+      { "id": 40153, "name": "Air Conditioners" },
+      { "id": 40154, "name": "Dehumidifiers" },
+      { "id": 40155, "name": "Water Heaters" }
+    ] },
+    { "id": 40156, "name": "Kitchen & Bath Fixtures", "subs": [
+      { "id": 40157, "name": "Kitchen Sinks" },
+      { "id": 40158, "name": "Bathroom Sinks" },
+      { "id": 40159, "name": "Mixers" },
+      { "id": 40160, "name": "Shower Systems" },
+      { "id": 40161, "name": "Bathroom Accessories" },
+      { "id": 40162, "name": "Mirror Cabinets" }
+    ] },
+    { "id": 40163, "name": "Security", "subs": [
+      { "id": 40164, "name": "Padlocks" },
+      { "id": 40165, "name": "Safes" },
+      { "id": 40166, "name": "Door Viewers" },
+      { "id": 40167, "name": "Alarms" },
+      { "id": 40168, "name": "Cameras" },
+      { "id": 40169, "name": "Motion Sensors" },
+      { "id": 40170, "name": "Smart Locks" }
+    ] },
+    { "id": 40171, "name": "Cleaning", "subs": [
+      { "id": 40172, "name": "Pressure Washers" },
+      { "id": 40173, "name": "Wet & Dry Vacuums" },
+      { "id": 40174, "name": "Brooms & Mops" },
+      { "id": 40175, "name": "Cleaning Chemicals" },
+      { "id": 40176, "name": "Buckets" },
+      { "id": 40177, "name": "Gutter Cleaning" }
+    ] }
+  ],
+  "electronics": [
+    { "id": 50001, "name": "TVs", "subs": [
+      { "id": 50002, "name": "LED TVs" },
+      { "id": 50003, "name": "OLED TVs" },
+      { "id": 50004, "name": "Smart TVs" },
+      { "id": 50005, "name": "TV Mounts" },
+      { "id": 50006, "name": "Streaming Devices" },
+      { "id": 50007, "name": "Projectors" },
+      { "id": 50008, "name": "Projector Screens" },
+      { "id": 50009, "name": "Antennas" }
+    ] },
+    { "id": 50010, "name": "Audio", "subs": [
+      { "id": 50011, "name": "Headphones" },
+      { "id": 50012, "name": "Earbuds" },
+      { "id": 50013, "name": "Bluetooth Speakers" },
+      { "id": 50014, "name": "Soundbars" },
+      { "id": 50015, "name": "Home Theater" },
+      { "id": 50016, "name": "Hi-Fi Systems" },
+      { "id": 50017, "name": "Turntables" },
+      { "id": 50018, "name": "Microphones" },
+      { "id": 50019, "name": "Radios" }
+    ] },
+    { "id": 50020, "name": "Computers", "subs": [
+      { "id": 50021, "name": "Laptops" },
+      { "id": 50022, "name": "Desktops" },
+      { "id": 50023, "name": "All-in-One PCs" },
+      { "id": 50024, "name": "Gaming PCs" },
+      { "id": 50025, "name": "Chromebooks" },
+      { "id": 50026, "name": "Mini PCs" },
+      { "id": 50027, "name": "Refurbished Computers" }
+    ] },
+    { "id": 50028, "name": "Computer Accessories", "subs": [
+      { "id": 50029, "name": "Keyboards" },
+      { "id": 50030, "name": "Mice" },
+      { "id": 50031, "name": "Webcams" },
+      { "id": 50032, "name": "Docking Stations" },
+      { "id": 50033, "name": "Laptop Bags" },
+      { "id": 50034, "name": "Laptop Stands" },
+      { "id": 50035, "name": "USB Hubs" }
+    ] },
+    { "id": 50036, "name": "Monitors", "subs": [
+      { "id": 50037, "name": "Office Monitors" },
+      { "id": 50038, "name": "Gaming Monitors" },
+      { "id": 50039, "name": "Ultrawide Monitors" },
+      { "id": 50040, "name": "Portable Monitors" },
+      { "id": 50041, "name": "Monitor Arms" },
+      { "id": 50042, "name": "Curved Monitors" }
+    ] },
+    { "id": 50043, "name": "Components", "subs": [
+      { "id": 50044, "name": "Graphics Cards" },
+      { "id": 50045, "name": "Processors" },
+      { "id": 50046, "name": "Memory" },
+      { "id": 50047, "name": "Motherboards" },
+      { "id": 50048, "name": "Power Supplies" },
+      { "id": 50049, "name": "PC Cases" },
+      { "id": 50050, "name": "Cooling" },
+      { "id": 50051, "name": "Sound Cards" }
+    ] },
+    { "id": 50052, "name": "Storage", "subs": [
+      { "id": 50053, "name": "External Hard Drives" },
+      { "id": 50054, "name": "SSDs" },
+      { "id": 50055, "name": "USB Flash Drives" },
+      { "id": 50056, "name": "Memory Cards" },
+      { "id": 50057, "name": "NAS" },
+      { "id": 50058, "name": "Optical Drives" }
+    ] },
+    { "id": 50059, "name": "Networking", "subs": [
+      { "id": 50060, "name": "Routers" },
+      { "id": 50061, "name": "Mesh Wi-Fi" },
+      { "id": 50062, "name": "Switches" },
+      { "id": 50063, "name": "Network Cables" },
+      { "id": 50064, "name": "Wi-Fi Extenders" },
+      { "id": 50065, "name": "Modems" },
+      { "id": 50066, "name": "Powerline Adapters" }
+    ] },
+    { "id": 50067, "name": "Printers & Scanners", "subs": [
+      { "id": 50068, "name": "Inkjet Printers" },
+      { "id": 50069, "name": "Laser Printers" },
+      { "id": 50070, "name": "Ink & Toner" },
+      { "id": 50071, "name": "Scanners" },
+      { "id": 50072, "name": "3D Printers" },
+      { "id": 50073, "name": "Paper" },
+      { "id": 50074, "name": "Label Printers" }
+    ] },
+    { "id": 50075, "name": "Phones", "subs": [
+      { "id": 50076, "name": "Smartphones" },
+      { "id": 50077, "name": "Basic Phones" },
+      { "id": 50078, "name": "Refurbished Phones" },
+      { "id": 50079, "name": "Landline Phones" },
+      { "id": 50080, "name": "SIM Cards" },
+      { "id": 50081, "name": "Phone Repair" }
+    ] },
+    { "id": 50082, "name": "Phone Accessories", "subs": [
+      { "id": 50083, "name": "Cases" },
+      { "id": 50084, "name": "Screen Protectors" },
+      { "id": 50085, "name": "Chargers" },
+      { "id": 50086, "name": "Cables" },
+      { "id": 50087, "name": "Power Banks" },
+      { "id": 50088, "name": "Car Mounts" },
+      { "id": 50089, "name": "Wireless Chargers" }
+    ] },
+    { "id": 50090, "name": "Tablets & E-readers", "subs": [
+      { "id": 50091, "name": "Tablets" },
+      { "id": 50092, "name": "E-readers" },
+      { "id": 50093, "name": "Tablet Cases" },
+      { "id": 50094, "name": "Styluses" },
+      { "id": 50095, "name": "Tablet Keyboards" },
+      { "id": 50096, "name": "Kids Tablets" }
+    ] },
+    { "id": 50097, "name": "Wearables", "subs": [
+      { "id": 50098, "name": "Smartwatches" },
+      { "id": 50099, "name": "Fitness Trackers" },
+      { "id": 50100, "name": "Watch Bands" },
+      { "id": 50101, "name": "Smart Rings" },
+      { "id": 50102, "name": "VR Headsets" },
+      { "id": 50103, "name": "Smart Glasses" }
+    ] },
+    { "id": 50104, "name": "Gaming", "subs": [
+      { "id": 50105, "name": "Consoles" },
+      { "id": 50106, "name": "Video Games" },
+      { "id": 50107, "name": "Controllers" },
+      { "id": 50108, "name": "Gaming Headsets" },
+      { "id": 50109, "name": "Gaming Keyboards" },
+      { "id": 50110, "name": "Gaming Mice" },
+      { "id": 50111, "name": "Gaming Chairs" },
+      { "id": 50112, "name": "Gift Cards" }
+    ] },
+    { "id": 50113, "name": "Cameras", "subs": [
+      { "id": 50114, "name": "Mirrorless Cameras" },
+      { "id": 50115, "name": "DSLR Cameras" },
+      { "id": 50116, "name": "Compact Cameras" },
+      { "id": 50117, "name": "Action Cameras" },
+      { "id": 50118, "name": "Lenses" },
+      { "id": 50119, "name": "Tripods" },
+      { "id": 50120, "name": "Camera Bags" },
+      { "id": 50121, "name": "Drones" }
+    ] },
+    { "id": 50122, "name": "Smart Home", "subs": [
+      { "id": 50123, "name": "Smart Speakers" },
+      { "id": 50124, "name": "Smart Displays" },
+      { "id": 50125, "name": "Smart Plugs" },
+      { "id": 50126, "name": "Smart Lighting" },
+      { "id": 50127, "name": "Video Doorbells" },
+      { "id": 50128, "name": "Security Cameras" },
+      { "id": 50129, "name": "Smart Thermostats" },
+      { "id": 50130, "name": "Smart Locks" }
+    ] },
+    { "id": 50131, "name": "Large Appliances", "subs": [
+      { "id": 50132, "name": "Refrigerators" },
+      { "id": 50133, "name": "Washing Machines" },
+      { "id": 50134, "name": "Dryers" },
+      { "id": 50135, "name": "Dishwashers" },
+      { "id": 50136, "name": "Ovens" },
+      { "id": 50137, "name": "Cooktops" },
+      { "id": 50138, "name": "Freezers" },
+      { "id": 50139, "name": "Range Hoods" }
+    ] },
+    { "id": 50140, "name": "Small Kitchen Appliances", "subs": [
+      { "id": 50141, "name": "Coffee Machines" },
+      { "id": 50142, "name": "Kettles" },
+      { "id": 50143, "name": "Toasters" },
+      { "id": 50144, "name": "Blenders" },
+      { "id": 50145, "name": "Food Processors" },
+      { "id": 50146, "name": "Air Fryers" },
+      { "id": 50147, "name": "Microwaves" },
+      { "id": 50148, "name": "Mixers" }
+    ] },
+    { "id": 50149, "name": "Home Appliances", "subs": [
+      { "id": 50150, "name": "Vacuum Cleaners" },
+      { "id": 50151, "name": "Robot Vacuums" },
+      { "id": 50152, "name": "Irons" },
+      { "id": 50153, "name": "Air Purifiers" },
+      { "id": 50154, "name": "Fans" },
+      { "id": 50155, "name": "Heaters" },
+      { "id": 50156, "name": "Air Conditioners" }
+    ] },
+    { "id": 50157, "name": "Personal Care", "subs": [
+      { "id": 50158, "name": "Hair Dryers" },
+      { "id": 50159, "name": "Hair Straighteners" },
+      { "id": 50160, "name": "Shavers" },
+      { "id": 50161, "name": "Trimmers" },
+      { "id": 50162, "name": "Electric Toothbrushes" },
+      { "id": 50163, "name": "Scales" }
+    ] },
+    { "id": 50164, "name": "Cables & Power", "subs": [
+      { "id": 50165, "name": "HDMI Cables" },
+      { "id": 50166, "name": "Power Strips" },
+      { "id": 50167, "name": "Surge Protectors" },
+      { "id": 50168, "name": "Adapters" },
+      { "id": 50169, "name": "Batteries" },
+      { "id": 50170, "name": "UPS" },
+      { "id": 50171, "name": "USB Cables" }
+    ] },
+    { "id": 50172, "name": "Software & Services", "subs": [
+      { "id": 50173, "name": "Antivirus" },
+      { "id": 50174, "name": "Office Software" },
+      { "id": 50175, "name": "Extended Warranty" },
+      { "id": 50176, "name": "Installation" },
+      { "id": 50177, "name": "Tech Support" }
+    ] }
+  ],
+  "fashion": [
+    { "id": 60001, "name": "Women's Clothing", "subs": [
+      { "id": 60002, "name": "Dresses" },
+      { "id": 60003, "name": "Tops & Blouses" },
+      { "id": 60004, "name": "T-shirts" },
+      { "id": 60005, "name": "Skirts" },
+      { "id": 60006, "name": "Pants" },
+      { "id": 60007, "name": "Jeans" },
+      { "id": 60008, "name": "Sweaters & Cardigans" },
+      { "id": 60009, "name": "Jackets & Coats" },
+      { "id": 60010, "name": "Suits & Blazers" },
+      { "id": 60011, "name": "Jumpsuits" },
+      { "id": 60012, "name": "Leggings" }
+    ] },
+    { "id": 60013, "name": "Men's Clothing", "subs": [
+      { "id": 60014, "name": "Shirts" },
+      { "id": 60015, "name": "T-shirts" },
+      { "id": 60016, "name": "Polo Shirts" },
+      { "id": 60017, "name": "Pants" },
+      { "id": 60018, "name": "Jeans" },
+      { "id": 60019, "name": "Sweaters" },
+      { "id": 60020, "name": "Jackets & Coats" },
+      { "id": 60021, "name": "Suits" },
+      { "id": 60022, "name": "Shorts" },
+      { "id": 60023, "name": "Hoodies" },
+      { "id": 60024, "name": "Blazers" }
+    ] },
+    { "id": 60025, "name": "Kids' Clothing", "subs": [
+      { "id": 60026, "name": "Girls' Clothing" },
+      { "id": 60027, "name": "Boys' Clothing" },
+      { "id": 60028, "name": "Baby Clothing" },
+      { "id": 60029, "name": "School Uniforms" },
+      { "id": 60030, "name": "Kids' Outerwear" },
+      { "id": 60031, "name": "Kids' Pajamas" },
+      { "id": 60032, "name": "Kids' Activewear" },
+      { "id": 60033, "name": "Kids' Dresses" },
+      { "id": 60034, "name": "Teen Clothing" }
+    ] },
+    { "id": 60035, "name": "Women's Shoes", "subs": [
+      { "id": 60036, "name": "Sneakers" },
+      { "id": 60037, "name": "Heels" },
+      { "id": 60038, "name": "Flats" },
+      { "id": 60039, "name": "Sandals" },
+      { "id": 60040, "name": "Boots" },
+      { "id": 60041, "name": "Loafers" },
+      { "id": 60042, "name": "Slippers" },
+      { "id": 60043, "name": "Espadrilles" }
+    ] },
+    { "id": 60044, "name": "Men's Shoes", "subs": [
+      { "id": 60045, "name": "Sneakers" },
+      { "id": 60046, "name": "Dress Shoes" },
+      { "id": 60047, "name": "Boots" },
+      { "id": 60048, "name": "Sandals" },
+      { "id": 60049, "name": "Loafers" },
+      { "id": 60050, "name": "Slippers" },
+      { "id": 60051, "name": "Moccasins" }
+    ] },
+    { "id": 60052, "name": "Kids' Shoes", "subs": [
+      { "id": 60053, "name": "Kids' Sneakers" },
+      { "id": 60054, "name": "Kids' Sandals" },
+      { "id": 60055, "name": "Kids' Boots" },
+      { "id": 60056, "name": "School Shoes" },
+      { "id": 60057, "name": "Baby Shoes" },
+      { "id": 60058, "name": "Kids' Slippers" }
+    ] },
+    { "id": 60059, "name": "Underwear", "subs": [
+      { "id": 60060, "name": "Bras" },
+      { "id": 60061, "name": "Panties" },
+      { "id": 60062, "name": "Boxers & Briefs" },
+      { "id": 60063, "name": "Socks" },
+      { "id": 60064, "name": "Tights" },
+      { "id": 60065, "name": "Shapewear" },
+      { "id": 60066, "name": "Undershirts" },
+      { "id": 60067, "name": "Lingerie" }
+    ] },
+    { "id": 60068, "name": "Sleepwear & Loungewear", "subs": [
+      { "id": 60069, "name": "Pajamas" },
+      { "id": 60070, "name": "Nightgowns" },
+      { "id": 60071, "name": "Robes" },
+      { "id": 60072, "name": "Lounge Pants" },
+      { "id": 60073, "name": "Lounge Sets" },
+      { "id": 60074, "name": "Slippers & Socks" }
+    ] },
+    { "id": 60075, "name": "Activewear", "subs": [
+      { "id": 60076, "name": "Leggings" },
+      { "id": 60077, "name": "Sports Bras" },
+      { "id": 60078, "name": "Running Tops" },
+      { "id": 60079, "name": "Tracksuits" },
+      { "id": 60080, "name": "Training Shorts" },
+      { "id": 60081, "name": "Hoodies & Sweatshirts" },
+      { "id": 60082, "name": "Yoga Wear" },
+      { "id": 60083, "name": "Cycling Wear" }
+    ] },
+    { "id": 60084, "name": "Swimwear", "subs": [
+      { "id": 60085, "name": "Bikinis" },
+      { "id": 60086, "name": "Swimsuits" },
+      { "id": 60087, "name": "Swim Shorts" },
+      { "id": 60088, "name": "Cover-ups" },
+      { "id": 60089, "name": "Kids' Swimwear" },
+      { "id": 60090, "name": "Rash Guards" }
+    ] },
+    { "id": 60091, "name": "Bags", "subs": [
+      { "id": 60092, "name": "Handbags" },
+      { "id": 60093, "name": "Backpacks" },
+      { "id": 60094, "name": "Shoulder Bags" },
+      { "id": 60095, "name": "Clutches" },
+      { "id": 60096, "name": "Tote Bags" },
+      { "id": 60097, "name": "Wallets" },
+      { "id": 60098, "name": "Travel Bags" },
+      { "id": 60099, "name": "Laptop Bags" },
+      { "id": 60100, "name": "Belt Bags" }
+    ] },
+    { "id": 60101, "name": "Accessories", "subs": [
+      { "id": 60102, "name": "Belts" },
+      { "id": 60103, "name": "Scarves" },
+      { "id": 60104, "name": "Hats & Caps" },
+      { "id": 60105, "name": "Gloves" },
+      { "id": 60106, "name": "Sunglasses" },
+      { "id": 60107, "name": "Hair Accessories" },
+      { "id": 60108, "name": "Ties" },
+      { "id": 60109, "name": "Umbrellas" },
+      { "id": 60110, "name": "Keychains" }
+    ] },
+    { "id": 60111, "name": "Jewelry", "subs": [
+      { "id": 60112, "name": "Necklaces" },
+      { "id": 60113, "name": "Earrings" },
+      { "id": 60114, "name": "Bracelets" },
+      { "id": 60115, "name": "Rings" },
+      { "id": 60116, "name": "Anklets" },
+      { "id": 60117, "name": "Jewelry Boxes" },
+      { "id": 60118, "name": "Brooches" }
+    ] },
+    { "id": 60119, "name": "Watches", "subs": [
+      { "id": 60120, "name": "Women's Watches" },
+      { "id": 60121, "name": "Men's Watches" },
+      { "id": 60122, "name": "Smart Watches" },
+      { "id": 60123, "name": "Kids' Watches" },
+      { "id": 60124, "name": "Watch Straps" }
+    ] },
+    { "id": 60125, "name": "Maternity", "subs": [
+      { "id": 60126, "name": "Maternity Dresses" },
+      { "id": 60127, "name": "Maternity Pants" },
+      { "id": 60128, "name": "Maternity Tops" },
+      { "id": 60129, "name": "Nursing Bras" },
+      { "id": 60130, "name": "Maternity Swimwear" }
+    ] },
+    { "id": 60131, "name": "Plus Size", "subs": [
+      { "id": 60132, "name": "Plus Size Dresses" },
+      { "id": 60133, "name": "Plus Size Tops" },
+      { "id": 60134, "name": "Plus Size Pants" },
+      { "id": 60135, "name": "Plus Size Jeans" },
+      { "id": 60136, "name": "Plus Size Lingerie" }
+    ] },
+    { "id": 60137, "name": "Formal & Occasion", "subs": [
+      { "id": 60138, "name": "Evening Dresses" },
+      { "id": 60139, "name": "Wedding Guest" },
+      { "id": 60140, "name": "Tuxedos" },
+      { "id": 60141, "name": "Formal Shirts" },
+      { "id": 60142, "name": "Cufflinks" },
+      { "id": 60143, "name": "Bow Ties" }
+    ] },
+    { "id": 60144, "name": "Outerwear", "subs": [
+      { "id": 60145, "name": "Raincoats" },
+      { "id": 60146, "name": "Puffer Jackets" },
+      { "id": 60147, "name": "Trench Coats" },
+      { "id": 60148, "name": "Leather Jackets" },
+      { "id": 60149, "name": "Vests" },
+      { "id": 60150, "name": "Windbreakers" },
+      { "id": 60151, "name": "Ponchos" }
+    ] },
+    { "id": 60152, "name": "Modest Fashion", "subs": [
+      { "id": 60153, "name": "Long Skirts" },
+      { "id": 60154, "name": "Long-sleeve Tops" },
+      { "id": 60155, "name": "Head Coverings" },
+      { "id": 60156, "name": "Modest Dresses" },
+      { "id": 60157, "name": "Tunics" }
+    ] },
+    { "id": 60158, "name": "Beauty & Fragrance", "subs": [
+      { "id": 60159, "name": "Perfume" },
+      { "id": 60160, "name": "Makeup" },
+      { "id": 60161, "name": "Nail Polish" },
+      { "id": 60162, "name": "Skin Care" },
+      { "id": 60163, "name": "Gift Sets" },
+      { "id": 60164, "name": "Hair Care" }
+    ] },
+    { "id": 60165, "name": "Sale & Outlet", "subs": [
+      { "id": 60166, "name": "Last Sizes" },
+      { "id": 60167, "name": "Clearance" },
+      { "id": 60168, "name": "Seasonal Sale" },
+      { "id": 60169, "name": "Basics Multipacks" }
+    ] },
+    { "id": 60170, "name": "Care & Alterations", "subs": [
+      { "id": 60171, "name": "Alterations" },
+      { "id": 60172, "name": "Shoe Care" },
+      { "id": 60173, "name": "Garment Bags" },
+      { "id": 60174, "name": "Lint Rollers" },
+      { "id": 60175, "name": "Gift Cards" }
+    ] }
+  ],
+  "sports": [
+    { "id": 70001, "name": "Fitness Equipment", "subs": [
+      { "id": 70002, "name": "Treadmills" },
+      { "id": 70003, "name": "Exercise Bikes" },
+      { "id": 70004, "name": "Ellipticals" },
+      { "id": 70005, "name": "Rowing Machines" },
+      { "id": 70006, "name": "Weight Benches" },
+      { "id": 70007, "name": "Home Gyms" },
+      { "id": 70008, "name": "Stair Climbers" },
+      { "id": 70009, "name": "Fitness Mats" }
+    ] },
+    { "id": 70010, "name": "Weights & Strength", "subs": [
+      { "id": 70011, "name": "Dumbbells" },
+      { "id": 70012, "name": "Kettlebells" },
+      { "id": 70013, "name": "Barbells" },
+      { "id": 70014, "name": "Weight Plates" },
+      { "id": 70015, "name": "Resistance Bands" },
+      { "id": 70016, "name": "Pull-up Bars" },
+      { "id": 70017, "name": "Weight Racks" }
+    ] },
+    { "id": 70018, "name": "Yoga & Pilates", "subs": [
+      { "id": 70019, "name": "Yoga Mats" },
+      { "id": 70020, "name": "Yoga Blocks" },
+      { "id": 70021, "name": "Pilates Balls" },
+      { "id": 70022, "name": "Foam Rollers" },
+      { "id": 70023, "name": "Yoga Wear" },
+      { "id": 70024, "name": "Meditation Cushions" }
+    ] },
+    { "id": 70025, "name": "Running", "subs": [
+      { "id": 70026, "name": "Running Shoes" },
+      { "id": 70027, "name": "Running Apparel" },
+      { "id": 70028, "name": "Running Watches" },
+      { "id": 70029, "name": "Hydration Packs" },
+      { "id": 70030, "name": "Reflective Gear" },
+      { "id": 70031, "name": "Compression Wear" },
+      { "id": 70032, "name": "Running Socks" }
+    ] },
+    { "id": 70033, "name": "Cycling", "subs": [
+      { "id": 70034, "name": "Road Bikes" },
+      { "id": 70035, "name": "Mountain Bikes" },
+      { "id": 70036, "name": "Electric Bikes" },
+      { "id": 70037, "name": "Kids' Bikes" },
+      { "id": 70038, "name": "Helmets" },
+      { "id": 70039, "name": "Bike Lights" },
+      { "id": 70040, "name": "Bike Locks" },
+      { "id": 70041, "name": "Bike Parts" }
+    ] },
+    { "id": 70042, "name": "Team Sports", "subs": [
+      { "id": 70043, "name": "Football" },
+      { "id": 70044, "name": "Basketball" },
+      { "id": 70045, "name": "Volleyball" },
+      { "id": 70046, "name": "Handball" },
+      { "id": 70047, "name": "Baseball" },
+      { "id": 70048, "name": "Hockey" },
+      { "id": 70049, "name": "Goals & Nets" },
+      { "id": 70050, "name": "Rugby" }
+    ] },
+    { "id": 70051, "name": "Racket Sports", "subs": [
+      { "id": 70052, "name": "Tennis Rackets" },
+      { "id": 70053, "name": "Tennis Balls" },
+      { "id": 70054, "name": "Padel" },
+      { "id": 70055, "name": "Badminton" },
+      { "id": 70056, "name": "Table Tennis" },
+      { "id": 70057, "name": "Squash" }
+    ] },
+    { "id": 70058, "name": "Swimming", "subs": [
+      { "id": 70059, "name": "Swimsuits" },
+      { "id": 70060, "name": "Goggles" },
+      { "id": 70061, "name": "Swim Caps" },
+      { "id": 70062, "name": "Fins" },
+      { "id": 70063, "name": "Kickboards" },
+      { "id": 70064, "name": "Water Polo" },
+      { "id": 70065, "name": "Swim Training Aids" }
+    ] },
+    { "id": 70066, "name": "Water Sports", "subs": [
+      { "id": 70067, "name": "Surfboards" },
+      { "id": 70068, "name": "Stand-up Paddle" },
+      { "id": 70069, "name": "Kayaks" },
+      { "id": 70070, "name": "Wetsuits" },
+      { "id": 70071, "name": "Snorkeling" },
+      { "id": 70072, "name": "Life Jackets" },
+      { "id": 70073, "name": "Bodyboards" }
+    ] },
+    { "id": 70074, "name": "Camping", "subs": [
+      { "id": 70075, "name": "Tents" },
+      { "id": 70076, "name": "Sleeping Bags" },
+      { "id": 70077, "name": "Sleeping Mats" },
+      { "id": 70078, "name": "Camping Chairs" },
+      { "id": 70079, "name": "Camping Stoves" },
+      { "id": 70080, "name": "Coolers" },
+      { "id": 70081, "name": "Lanterns" },
+      { "id": 70082, "name": "Camping Cookware" },
+      { "id": 70083, "name": "Hammocks" }
+    ] },
+    { "id": 70084, "name": "Hiking", "subs": [
+      { "id": 70085, "name": "Hiking Boots" },
+      { "id": 70086, "name": "Backpacks" },
+      { "id": 70087, "name": "Trekking Poles" },
+      { "id": 70088, "name": "Hiking Apparel" },
+      { "id": 70089, "name": "Navigation" },
+      { "id": 70090, "name": "Water Bottles" },
+      { "id": 70091, "name": "Gaiters" }
+    ] },
+    { "id": 70092, "name": "Climbing", "subs": [
+      { "id": 70093, "name": "Climbing Shoes" },
+      { "id": 70094, "name": "Harnesses" },
+      { "id": 70095, "name": "Ropes" },
+      { "id": 70096, "name": "Carabiners" },
+      { "id": 70097, "name": "Chalk & Bags" },
+      { "id": 70098, "name": "Climbing Helmets" }
+    ] },
+    { "id": 70099, "name": "Fishing", "subs": [
+      { "id": 70100, "name": "Rods" },
+      { "id": 70101, "name": "Reels" },
+      { "id": 70102, "name": "Lures & Bait" },
+      { "id": 70103, "name": "Fishing Line" },
+      { "id": 70104, "name": "Tackle Boxes" },
+      { "id": 70105, "name": "Fishing Apparel" },
+      { "id": 70106, "name": "Fishing Nets" }
+    ] },
+    { "id": 70107, "name": "Winter Sports", "subs": [
+      { "id": 70108, "name": "Skis" },
+      { "id": 70109, "name": "Snowboards" },
+      { "id": 70110, "name": "Ski Boots" },
+      { "id": 70111, "name": "Ski Jackets" },
+      { "id": 70112, "name": "Goggles & Helmets" },
+      { "id": 70113, "name": "Thermal Wear" },
+      { "id": 70114, "name": "Sleds" }
+    ] },
+    { "id": 70115, "name": "Martial Arts & Boxing", "subs": [
+      { "id": 70116, "name": "Boxing Gloves" },
+      { "id": 70117, "name": "Punching Bags" },
+      { "id": 70118, "name": "Martial Arts Uniforms" },
+      { "id": 70119, "name": "Protective Gear" },
+      { "id": 70120, "name": "Hand Wraps" },
+      { "id": 70121, "name": "Mats" },
+      { "id": 70122, "name": "Skipping Ropes" }
+    ] },
+    { "id": 70123, "name": "Men's Sportswear", "subs": [
+      { "id": 70124, "name": "T-shirts & Tops" },
+      { "id": 70125, "name": "Shorts" },
+      { "id": 70126, "name": "Tracksuits" },
+      { "id": 70127, "name": "Jackets" },
+      { "id": 70128, "name": "Base Layers" },
+      { "id": 70129, "name": "Socks" }
+    ] },
+    { "id": 70130, "name": "Women's Sportswear", "subs": [
+      { "id": 70131, "name": "Sports Bras" },
+      { "id": 70132, "name": "Leggings" },
+      { "id": 70133, "name": "Tops" },
+      { "id": 70134, "name": "Shorts & Skirts" },
+      { "id": 70135, "name": "Jackets" },
+      { "id": 70136, "name": "Socks" }
+    ] },
+    { "id": 70137, "name": "Kids' Sports", "subs": [
+      { "id": 70138, "name": "Kids' Sportswear" },
+      { "id": 70139, "name": "Kids' Sports Shoes" },
+      { "id": 70140, "name": "Scooters" },
+      { "id": 70141, "name": "Trampolines" },
+      { "id": 70142, "name": "Kids' Balls" },
+      { "id": 70143, "name": "Kids' Helmets" }
+    ] },
+    { "id": 70144, "name": "Sports Shoes", "subs": [
+      { "id": 70145, "name": "Training Shoes" },
+      { "id": 70146, "name": "Football Boots" },
+      { "id": 70147, "name": "Basketball Shoes" },
+      { "id": 70148, "name": "Tennis Shoes" },
+      { "id": 70149, "name": "Trail Shoes" },
+      { "id": 70150, "name": "Sandals & Slides" }
+    ] },
+    { "id": 70151, "name": "Nutrition & Recovery", "subs": [
+      { "id": 70152, "name": "Protein" },
+      { "id": 70153, "name": "Energy Gels" },
+      { "id": 70154, "name": "Sports Drinks" },
+      { "id": 70155, "name": "Recovery Tools" },
+      { "id": 70156, "name": "Supplements" },
+      { "id": 70157, "name": "Massage Guns" }
+    ] },
+    { "id": 70158, "name": "Golf", "subs": [
+      { "id": 70159, "name": "Golf Clubs" },
+      { "id": 70160, "name": "Golf Balls" },
+      { "id": 70161, "name": "Golf Bags" },
+      { "id": 70162, "name": "Golf Shoes" },
+      { "id": 70163, "name": "Golf Gloves" },
+      { "id": 70164, "name": "Golf Accessories" }
+    ] },
+    { "id": 70165, "name": "Skating", "subs": [
+      { "id": 70166, "name": "Skateboards" },
+      { "id": 70167, "name": "Inline Skates" },
+      { "id": 70168, "name": "Roller Skates" },
+      { "id": 70169, "name": "Protective Pads" },
+      { "id": 70170, "name": "Electric Scooters" }
+    ] },
+    { "id": 70171, "name": "Sports Tech & Accessories", "subs": [
+      { "id": 70172, "name": "Fitness Trackers" },
+      { "id": 70173, "name": "Sports Bags" },
+      { "id": 70174, "name": "Water Bottles" },
+      { "id": 70175, "name": "Headbands" },
+      { "id": 70176, "name": "Sports Sunglasses" },
+      { "id": 70177, "name": "Stopwatches" }
+    ] }
+  ],
+  "books": [
+    { "id": 80001, "name": "Fiction", "subs": [
+      { "id": 80002, "name": "Literary Fiction" },
+      { "id": 80003, "name": "Crime & Thrillers" },
+      { "id": 80004, "name": "Romance" },
+      { "id": 80005, "name": "Science Fiction" },
+      { "id": 80006, "name": "Fantasy" },
+      { "id": 80007, "name": "Historical Fiction" },
+      { "id": 80008, "name": "Short Stories" },
+      { "id": 80009, "name": "Horror" },
+      { "id": 80010, "name": "Classics" },
+      { "id": 80011, "name": "Humor" }
+    ] },
+    { "id": 80012, "name": "Non-fiction", "subs": [
+      { "id": 80013, "name": "Biographies" },
+      { "id": 80014, "name": "History" },
+      { "id": 80015, "name": "Politics" },
+      { "id": 80016, "name": "Science" },
+      { "id": 80017, "name": "Psychology" },
+      { "id": 80018, "name": "Philosophy" },
+      { "id": 80019, "name": "True Crime" },
+      { "id": 80020, "name": "Travel Writing" },
+      { "id": 80021, "name": "Memoirs" }
+    ] },
+    { "id": 80022, "name": "Children's Books", "subs": [
+      { "id": 80023, "name": "Picture Books" },
+      { "id": 80024, "name": "Board Books" },
+      { "id": 80025, "name": "Early Readers" },
+      { "id": 80026, "name": "Activity Books" },
+      { "id": 80027, "name": "Children's Fiction" },
+      { "id": 80028, "name": "Children's Non-fiction" },
+      { "id": 80029, "name": "Bedtime Stories" },
+      { "id": 80030, "name": "Educational Games" }
+    ] },
+    { "id": 80031, "name": "Young Adult", "subs": [
+      { "id": 80032, "name": "YA Fiction" },
+      { "id": 80033, "name": "YA Fantasy" },
+      { "id": 80034, "name": "YA Romance" },
+      { "id": 80035, "name": "YA Thrillers" },
+      { "id": 80036, "name": "Coming of Age" }
+    ] },
+    { "id": 80037, "name": "Comics & Graphic Novels", "subs": [
+      { "id": 80038, "name": "Comics" },
+      { "id": 80039, "name": "Graphic Novels" },
+      { "id": 80040, "name": "Manga" },
+      { "id": 80041, "name": "Superheroes" },
+      { "id": 80042, "name": "Comic Collections" }
+    ] },
+    { "id": 80043, "name": "Cooking & Food", "subs": [
+      { "id": 80044, "name": "Cookbooks" },
+      { "id": 80045, "name": "Baking" },
+      { "id": 80046, "name": "Healthy Eating" },
+      { "id": 80047, "name": "Vegetarian & Vegan" },
+      { "id": 80048, "name": "World Cuisine" },
+      { "id": 80049, "name": "Wine & Drinks" },
+      { "id": 80050, "name": "Kids Cooking" }
+    ] },
+    { "id": 80051, "name": "Business & Money", "subs": [
+      { "id": 80052, "name": "Management" },
+      { "id": 80053, "name": "Entrepreneurship" },
+      { "id": 80054, "name": "Personal Finance" },
+      { "id": 80055, "name": "Investing" },
+      { "id": 80056, "name": "Marketing" },
+      { "id": 80057, "name": "Economics" },
+      { "id": 80058, "name": "Leadership" }
+    ] },
+    { "id": 80059, "name": "Self-help", "subs": [
+      { "id": 80060, "name": "Personal Growth" },
+      { "id": 80061, "name": "Relationships" },
+      { "id": 80062, "name": "Parenting" },
+      { "id": 80063, "name": "Health & Wellbeing" },
+      { "id": 80064, "name": "Mindfulness" },
+      { "id": 80065, "name": "Motivation" },
+      { "id": 80066, "name": "Productivity" }
+    ] },
+    { "id": 80067, "name": "Education & Textbooks", "subs": [
+      { "id": 80068, "name": "School Textbooks" },
+      { "id": 80069, "name": "University Textbooks" },
+      { "id": 80070, "name": "Exam Prep" },
+      { "id": 80071, "name": "Dictionaries" },
+      { "id": 80072, "name": "Language Learning" },
+      { "id": 80073, "name": "Workbooks" },
+      { "id": 80074, "name": "Study Guides" }
+    ] },
+    { "id": 80075, "name": "Religion & Spirituality", "subs": [
+      { "id": 80076, "name": "Judaism" },
+      { "id": 80077, "name": "Christianity" },
+      { "id": 80078, "name": "Islam" },
+      { "id": 80079, "name": "Buddhism" },
+      { "id": 80080, "name": "Spirituality" },
+      { "id": 80081, "name": "Prayer Books" }
+    ] },
+    { "id": 80082, "name": "Art & Design", "subs": [
+      { "id": 80083, "name": "Art History" },
+      { "id": 80084, "name": "Photography" },
+      { "id": 80085, "name": "Architecture" },
+      { "id": 80086, "name": "Fashion" },
+      { "id": 80087, "name": "Design" },
+      { "id": 80088, "name": "Drawing & Painting Guides" }
+    ] },
+    { "id": 80089, "name": "Travel", "subs": [
+      { "id": 80090, "name": "Travel Guides" },
+      { "id": 80091, "name": "Maps & Atlases" },
+      { "id": 80092, "name": "Phrasebooks" },
+      { "id": 80093, "name": "Travel Photography" },
+      { "id": 80094, "name": "Israel Travel" }
+    ] },
+    { "id": 80095, "name": "Hobbies & Crafts", "subs": [
+      { "id": 80096, "name": "Knitting & Sewing" },
+      { "id": 80097, "name": "Gardening" },
+      { "id": 80098, "name": "DIY & Home" },
+      { "id": 80099, "name": "Puzzles & Games" },
+      { "id": 80100, "name": "Pets" },
+      { "id": 80101, "name": "Model Making" },
+      { "id": 80102, "name": "Sports" }
+    ] },
+    { "id": 80103, "name": "Hebrew Books", "subs": [
+      { "id": 80104, "name": "Hebrew Fiction" },
+      { "id": 80105, "name": "Hebrew Non-fiction" },
+      { "id": 80106, "name": "Hebrew Poetry" },
+      { "id": 80107, "name": "Hebrew Children's Books" },
+      { "id": 80108, "name": "Hebrew Classics" }
+    ] },
+    { "id": 80109, "name": "Notebooks & Paper", "subs": [
+      { "id": 80110, "name": "Notebooks" },
+      { "id": 80111, "name": "Spiral Notebooks" },
+      { "id": 80112, "name": "Notepads" },
+      { "id": 80113, "name": "Sticky Notes" },
+      { "id": 80114, "name": "Printer Paper" },
+      { "id": 80115, "name": "Drawing Pads" },
+      { "id": 80116, "name": "Journals" },
+      { "id": 80117, "name": "Index Cards" }
+    ] },
+    { "id": 80118, "name": "Writing Instruments", "subs": [
+      { "id": 80119, "name": "Ballpoint Pens" },
+      { "id": 80120, "name": "Gel Pens" },
+      { "id": 80121, "name": "Fountain Pens" },
+      { "id": 80122, "name": "Pencils" },
+      { "id": 80123, "name": "Markers" },
+      { "id": 80124, "name": "Highlighters" },
+      { "id": 80125, "name": "Erasers & Sharpeners" },
+      { "id": 80126, "name": "Refills" }
+    ] },
+    { "id": 80127, "name": "Office Supplies", "subs": [
+      { "id": 80128, "name": "Staplers" },
+      { "id": 80129, "name": "Folders & Binders" },
+      { "id": 80130, "name": "Envelopes" },
+      { "id": 80131, "name": "Labels" },
+      { "id": 80132, "name": "Desk Organizers" },
+      { "id": 80133, "name": "Calculators" },
+      { "id": 80134, "name": "Scissors" },
+      { "id": 80135, "name": "Tape & Glue" },
+      { "id": 80136, "name": "Whiteboards" }
+    ] },
+    { "id": 80137, "name": "School Supplies", "subs": [
+      { "id": 80138, "name": "School Bags" },
+      { "id": 80139, "name": "Pencil Cases" },
+      { "id": 80140, "name": "Lunch Boxes" },
+      { "id": 80141, "name": "Book Covers" },
+      { "id": 80142, "name": "Geometry Sets" },
+      { "id": 80143, "name": "School Kits" },
+      { "id": 80144, "name": "Water Bottles" }
+    ] },
+    { "id": 80145, "name": "Art Supplies", "subs": [
+      { "id": 80146, "name": "Paints" },
+      { "id": 80147, "name": "Brushes" },
+      { "id": 80148, "name": "Canvases" },
+      { "id": 80149, "name": "Sketchbooks" },
+      { "id": 80150, "name": "Colored Pencils" },
+      { "id": 80151, "name": "Clay & Modeling" },
+      { "id": 80152, "name": "Craft Paper" },
+      { "id": 80153, "name": "Easels" }
+    ] },
+    { "id": 80154, "name": "Calendars & Planners", "subs": [
+      { "id": 80155, "name": "Wall Calendars" },
+      { "id": 80156, "name": "Desk Calendars" },
+      { "id": 80157, "name": "Diaries" },
+      { "id": 80158, "name": "Planners" },
+      { "id": 80159, "name": "Year Planners" }
+    ] },
+    { "id": 80160, "name": "Gifts & Cards", "subs": [
+      { "id": 80161, "name": "Greeting Cards" },
+      { "id": 80162, "name": "Gift Wrap" },
+      { "id": 80163, "name": "Bookmarks" },
+      { "id": 80164, "name": "Book Lights" },
+      { "id": 80165, "name": "Gift Cards" },
+      { "id": 80166, "name": "Reading Accessories" }
+    ] },
+    { "id": 80167, "name": "Audio & E-books", "subs": [
+      { "id": 80168, "name": "Audiobooks" },
+      { "id": 80169, "name": "E-book Readers" },
+      { "id": 80170, "name": "E-book Cards" },
+      { "id": 80171, "name": "Podcast Gear" }
+    ] },
+    { "id": 80172, "name": "Poetry & Drama", "subs": [
+      { "id": 80173, "name": "Poetry" },
+      { "id": 80174, "name": "Plays" },
+      { "id": 80175, "name": "Anthologies" },
+      { "id": 80176, "name": "Literary Criticism" }
+    ] }
+  ],
+  "variety": [
+    { "id": 90001, "name": "Kitchen", "subs": [
+      { "id": 90002, "name": "Cookware" },
+      { "id": 90003, "name": "Utensils" },
+      { "id": 90004, "name": "Food Storage" },
+      { "id": 90005, "name": "Baking Tools" },
+      { "id": 90006, "name": "Knives" },
+      { "id": 90007, "name": "Kitchen Textiles" },
+      { "id": 90008, "name": "Disposable Kitchenware" },
+      { "id": 90009, "name": "Spice Racks" },
+      { "id": 90010, "name": "Kitchen Gadgets" }
+    ] },
+    { "id": 90011, "name": "Tableware", "subs": [
+      { "id": 90012, "name": "Plates" },
+      { "id": 90013, "name": "Glasses" },
+      { "id": 90014, "name": "Cutlery" },
+      { "id": 90015, "name": "Mugs" },
+      { "id": 90016, "name": "Serving Trays" },
+      { "id": 90017, "name": "Plastic Tableware" },
+      { "id": 90018, "name": "Table Decorations" }
+    ] },
+    { "id": 90019, "name": "Cleaning", "subs": [
+      { "id": 90020, "name": "Cleaning Products" },
+      { "id": 90021, "name": "Mops & Brooms" },
+      { "id": 90022, "name": "Sponges & Cloths" },
+      { "id": 90023, "name": "Laundry" },
+      { "id": 90024, "name": "Trash Cans" },
+      { "id": 90025, "name": "Gloves" },
+      { "id": 90026, "name": "Air Fresheners" },
+      { "id": 90027, "name": "Laundry Baskets" }
+    ] },
+    { "id": 90028, "name": "Bathroom", "subs": [
+      { "id": 90029, "name": "Towels" },
+      { "id": 90030, "name": "Bath Mats" },
+      { "id": 90031, "name": "Shower Accessories" },
+      { "id": 90032, "name": "Toilet Accessories" },
+      { "id": 90033, "name": "Bathroom Storage" },
+      { "id": 90034, "name": "Bathroom Mirrors" },
+      { "id": 90035, "name": "Shower Curtains" }
+    ] },
+    { "id": 90036, "name": "Home Decor", "subs": [
+      { "id": 90037, "name": "Candles" },
+      { "id": 90038, "name": "Frames" },
+      { "id": 90039, "name": "Artificial Flowers" },
+      { "id": 90040, "name": "Vases" },
+      { "id": 90041, "name": "Wall Decor" },
+      { "id": 90042, "name": "Cushions" },
+      { "id": 90043, "name": "Clocks" },
+      { "id": 90044, "name": "Mirrors" }
+    ] },
+    { "id": 90045, "name": "Storage", "subs": [
+      { "id": 90046, "name": "Plastic Boxes" },
+      { "id": 90047, "name": "Baskets" },
+      { "id": 90048, "name": "Hangers" },
+      { "id": 90049, "name": "Vacuum Bags" },
+      { "id": 90050, "name": "Shoe Organizers" },
+      { "id": 90051, "name": "Drawer Organizers" },
+      { "id": 90052, "name": "Wardrobe Organizers" }
+    ] },
+    { "id": 90053, "name": "Textiles", "subs": [
+      { "id": 90054, "name": "Bedding" },
+      { "id": 90055, "name": "Blankets" },
+      { "id": 90056, "name": "Curtains" },
+      { "id": 90057, "name": "Tablecloths" },
+      { "id": 90058, "name": "Rugs & Mats" },
+      { "id": 90059, "name": "Pillows" },
+      { "id": 90060, "name": "Kitchen Towels" }
+    ] },
+    { "id": 90061, "name": "Party Supplies", "subs": [
+      { "id": 90062, "name": "Balloons" },
+      { "id": 90063, "name": "Party Tableware" },
+      { "id": 90064, "name": "Decorations" },
+      { "id": 90065, "name": "Costumes" },
+      { "id": 90066, "name": "Candles & Cake Toppers" },
+      { "id": 90067, "name": "Party Favors" },
+      { "id": 90068, "name": "Party Hats" }
+    ] },
+    { "id": 90069, "name": "Seasonal & Holidays", "subs": [
+      { "id": 90070, "name": "Holiday Decorations" },
+      { "id": 90071, "name": "Purim Costumes" },
+      { "id": 90072, "name": "Hanukkah" },
+      { "id": 90073, "name": "Passover" },
+      { "id": 90074, "name": "Summer" },
+      { "id": 90075, "name": "Back to School" },
+      { "id": 90076, "name": "Rosh Hashanah" },
+      { "id": 90077, "name": "Independence Day" }
+    ] },
+    { "id": 90078, "name": "Toys & Games", "subs": [
+      { "id": 90079, "name": "Small Toys" },
+      { "id": 90080, "name": "Board Games" },
+      { "id": 90081, "name": "Puzzles" },
+      { "id": 90082, "name": "Outdoor Toys" },
+      { "id": 90083, "name": "Craft Kits" },
+      { "id": 90084, "name": "Balls" },
+      { "id": 90085, "name": "Dolls" },
+      { "id": 90086, "name": "Toy Cars" }
+    ] },
+    { "id": 90087, "name": "Stationery", "subs": [
+      { "id": 90088, "name": "Notebooks" },
+      { "id": 90089, "name": "Pens & Pencils" },
+      { "id": 90090, "name": "Office Supplies" },
+      { "id": 90091, "name": "Gift Wrap" },
+      { "id": 90092, "name": "Greeting Cards" },
+      { "id": 90093, "name": "Art Supplies" },
+      { "id": 90094, "name": "School Bags" }
+    ] },
+    { "id": 90095, "name": "Personal Care", "subs": [
+      { "id": 90096, "name": "Hair Accessories" },
+      { "id": 90097, "name": "Cosmetics" },
+      { "id": 90098, "name": "Toiletries" },
+      { "id": 90099, "name": "Shaving" },
+      { "id": 90100, "name": "Oral Care" },
+      { "id": 90101, "name": "Travel Kits" },
+      { "id": 90102, "name": "Nail Care" }
+    ] },
+    { "id": 90103, "name": "Snacks & Drinks", "subs": [
+      { "id": 90104, "name": "Candy" },
+      { "id": 90105, "name": "Chips" },
+      { "id": 90106, "name": "Cookies" },
+      { "id": 90107, "name": "Soft Drinks" },
+      { "id": 90108, "name": "Nuts" },
+      { "id": 90109, "name": "Chocolate" },
+      { "id": 90110, "name": "Gum & Mints" }
+    ] },
+    { "id": 90111, "name": "Garden & Outdoor", "subs": [
+      { "id": 90112, "name": "Garden Tools" },
+      { "id": 90113, "name": "Pots" },
+      { "id": 90114, "name": "Artificial Grass" },
+      { "id": 90115, "name": "Outdoor Lighting" },
+      { "id": 90116, "name": "Picnic Supplies" },
+      { "id": 90117, "name": "Beach Gear" },
+      { "id": 90118, "name": "Seeds" }
+    ] },
+    { "id": 90119, "name": "Tools & Hardware", "subs": [
+      { "id": 90120, "name": "Basic Tools" },
+      { "id": 90121, "name": "Batteries" },
+      { "id": 90122, "name": "Light Bulbs" },
+      { "id": 90123, "name": "Tapes & Glues" },
+      { "id": 90124, "name": "Hooks & Fasteners" },
+      { "id": 90125, "name": "Extension Cords" },
+      { "id": 90126, "name": "Measuring Tapes" }
+    ] },
+    { "id": 90127, "name": "Electronics & Accessories", "subs": [
+      { "id": 90128, "name": "Phone Accessories" },
+      { "id": 90129, "name": "Cables & Chargers" },
+      { "id": 90130, "name": "Headphones" },
+      { "id": 90131, "name": "Small Electronics" },
+      { "id": 90132, "name": "Flashlights" },
+      { "id": 90133, "name": "Power Banks" }
+    ] },
+    { "id": 90134, "name": "Pet Supplies", "subs": [
+      { "id": 90135, "name": "Pet Food" },
+      { "id": 90136, "name": "Pet Toys" },
+      { "id": 90137, "name": "Pet Beds" },
+      { "id": 90138, "name": "Leashes & Collars" },
+      { "id": 90139, "name": "Pet Bowls" },
+      { "id": 90140, "name": "Litter" }
+    ] },
+    { "id": 90141, "name": "Car Accessories", "subs": [
+      { "id": 90142, "name": "Car Cleaning" },
+      { "id": 90143, "name": "Car Organizers" },
+      { "id": 90144, "name": "Car Air Fresheners" },
+      { "id": 90145, "name": "Sunshades" },
+      { "id": 90146, "name": "Phone Holders" },
+      { "id": 90147, "name": "Car Seat Covers" }
+    ] },
+    { "id": 90148, "name": "Baby & Kids", "subs": [
+      { "id": 90149, "name": "Baby Accessories" },
+      { "id": 90150, "name": "Kids Tableware" },
+      { "id": 90151, "name": "Bath Toys" },
+      { "id": 90152, "name": "Kids Room Decor" },
+      { "id": 90153, "name": "Kids Backpacks" },
+      { "id": 90154, "name": "Pacifiers & Bottles" }
+    ] },
+    { "id": 90155, "name": "Clothing & Accessories", "subs": [
+      { "id": 90156, "name": "Socks" },
+      { "id": 90157, "name": "Slippers" },
+      { "id": 90158, "name": "Hats" },
+      { "id": 90159, "name": "Sunglasses" },
+      { "id": 90160, "name": "Umbrellas" },
+      { "id": 90161, "name": "Bags" },
+      { "id": 90162, "name": "Gloves & Scarves" }
+    ] },
+    { "id": 90163, "name": "Gifts", "subs": [
+      { "id": 90164, "name": "Gift Sets" },
+      { "id": 90165, "name": "Souvenirs" },
+      { "id": 90166, "name": "Mugs & Novelty" },
+      { "id": 90167, "name": "Photo Frames" },
+      { "id": 90168, "name": "Gift Bags" }
+    ] },
+    { "id": 90169, "name": "Sports & Leisure", "subs": [
+      { "id": 90170, "name": "Yoga Mats" },
+      { "id": 90171, "name": "Water Bottles" },
+      { "id": 90172, "name": "Beach Toys" },
+      { "id": 90173, "name": "Camping Basics" },
+      { "id": 90174, "name": "Sports Balls" }
+    ] }
+  ],
+  "toys": [
+    { "id": 100001, "name": "Baby Toys", "subs": [
+      { "id": 100002, "name": "Rattles & Teethers" },
+      { "id": 100003, "name": "Activity Gyms" },
+      { "id": 100004, "name": "Soft Toys" },
+      { "id": 100005, "name": "Bath Toys" },
+      { "id": 100006, "name": "Stacking Toys" },
+      { "id": 100007, "name": "Musical Toys" },
+      { "id": 100008, "name": "Push & Pull Toys" },
+      { "id": 100009, "name": "Sensory Toys" }
+    ] },
+    { "id": 100010, "name": "Dolls & Accessories", "subs": [
+      { "id": 100011, "name": "Fashion Dolls" },
+      { "id": 100012, "name": "Baby Dolls" },
+      { "id": 100013, "name": "Doll Houses" },
+      { "id": 100014, "name": "Doll Clothes" },
+      { "id": 100015, "name": "Collectible Dolls" },
+      { "id": 100016, "name": "Doll Strollers" },
+      { "id": 100017, "name": "Doll Accessories" }
+    ] },
+    { "id": 100018, "name": "Action Figures", "subs": [
+      { "id": 100019, "name": "Superheroes" },
+      { "id": 100020, "name": "Movie Characters" },
+      { "id": 100021, "name": "Playsets" },
+      { "id": 100022, "name": "Collectible Figures" },
+      { "id": 100023, "name": "Robots" },
+      { "id": 100024, "name": "Action Vehicles" }
+    ] },
+    { "id": 100025, "name": "Building Toys", "subs": [
+      { "id": 100026, "name": "Building Bricks" },
+      { "id": 100027, "name": "Magnetic Tiles" },
+      { "id": 100028, "name": "Wooden Blocks" },
+      { "id": 100029, "name": "Construction Sets" },
+      { "id": 100030, "name": "Marble Runs" },
+      { "id": 100031, "name": "Technic Sets" },
+      { "id": 100032, "name": "Toddler Building Sets" }
+    ] },
+    { "id": 100033, "name": "Vehicles", "subs": [
+      { "id": 100034, "name": "Toy Cars" },
+      { "id": 100035, "name": "Remote Control Cars" },
+      { "id": 100036, "name": "Trains" },
+      { "id": 100037, "name": "Race Tracks" },
+      { "id": 100038, "name": "Ride-on Vehicles" },
+      { "id": 100039, "name": "Drones" },
+      { "id": 100040, "name": "Garages & Parking" }
+    ] },
+    { "id": 100041, "name": "Board Games & Puzzles", "subs": [
+      { "id": 100042, "name": "Family Games" },
+      { "id": 100043, "name": "Strategy Games" },
+      { "id": 100044, "name": "Card Games" },
+      { "id": 100045, "name": "Jigsaw Puzzles" },
+      { "id": 100046, "name": "3D Puzzles" },
+      { "id": 100047, "name": "Educational Games" },
+      { "id": 100048, "name": "Party Games" }
+    ] },
+    { "id": 100049, "name": "Arts & Crafts", "subs": [
+      { "id": 100050, "name": "Drawing & Coloring" },
+      { "id": 100051, "name": "Modeling Clay" },
+      { "id": 100052, "name": "Craft Kits" },
+      { "id": 100053, "name": "Jewelry Making" },
+      { "id": 100054, "name": "Painting Sets" },
+      { "id": 100055, "name": "Stickers" },
+      { "id": 100056, "name": "Slime Kits" }
+    ] },
+    { "id": 100057, "name": "Educational & STEM", "subs": [
+      { "id": 100058, "name": "Science Kits" },
+      { "id": 100059, "name": "Coding Toys" },
+      { "id": 100060, "name": "Learning Tablets" },
+      { "id": 100061, "name": "Math Games" },
+      { "id": 100062, "name": "Globes & Maps" },
+      { "id": 100063, "name": "Microscopes" },
+      { "id": 100064, "name": "Robotics Kits" }
+    ] },
+    { "id": 100065, "name": "Outdoor Play", "subs": [
+      { "id": 100066, "name": "Bikes & Trikes" },
+      { "id": 100067, "name": "Scooters" },
+      { "id": 100068, "name": "Swings & Slides" },
+      { "id": 100069, "name": "Trampolines" },
+      { "id": 100070, "name": "Sandpits" },
+      { "id": 100071, "name": "Water Toys" },
+      { "id": 100072, "name": "Playhouses" },
+      { "id": 100073, "name": "Sports Toys" }
+    ] },
+    { "id": 100074, "name": "Plush", "subs": [
+      { "id": 100075, "name": "Teddy Bears" },
+      { "id": 100076, "name": "Animal Plush" },
+      { "id": 100077, "name": "Character Plush" },
+      { "id": 100078, "name": "Interactive Plush" },
+      { "id": 100079, "name": "Giant Plush" },
+      { "id": 100080, "name": "Puppets" }
+    ] },
+    { "id": 100081, "name": "Pretend Play", "subs": [
+      { "id": 100082, "name": "Play Kitchens" },
+      { "id": 100083, "name": "Tool Sets" },
+      { "id": 100084, "name": "Doctor Sets" },
+      { "id": 100085, "name": "Shop & Cash Registers" },
+      { "id": 100086, "name": "Costumes" },
+      { "id": 100087, "name": "Tea Sets" },
+      { "id": 100088, "name": "Dress-up Accessories" }
+    ] },
+    { "id": 100089, "name": "Electronic Toys", "subs": [
+      { "id": 100090, "name": "Interactive Pets" },
+      { "id": 100091, "name": "Kids Cameras" },
+      { "id": 100092, "name": "Walkie-talkies" },
+      { "id": 100093, "name": "Karaoke" },
+      { "id": 100094, "name": "Kids Smartwatches" },
+      { "id": 100095, "name": "Kids Laptops" }
+    ] },
+    { "id": 100096, "name": "Video Games", "subs": [
+      { "id": 100097, "name": "Console Games" },
+      { "id": 100098, "name": "Kids Consoles" },
+      { "id": 100099, "name": "Controllers" },
+      { "id": 100100, "name": "Gaming Accessories" },
+      { "id": 100101, "name": "Kids Headphones" }
+    ] },
+    { "id": 100102, "name": "Baby Gear", "subs": [
+      { "id": 100103, "name": "Strollers" },
+      { "id": 100104, "name": "Car Seats" },
+      { "id": 100105, "name": "Baby Carriers" },
+      { "id": 100106, "name": "High Chairs" },
+      { "id": 100107, "name": "Playpens" },
+      { "id": 100108, "name": "Bouncers & Swings" },
+      { "id": 100109, "name": "Baby Walkers" },
+      { "id": 100110, "name": "Travel Cots" }
+    ] },
+    { "id": 100111, "name": "Nursery", "subs": [
+      { "id": 100112, "name": "Cribs" },
+      { "id": 100113, "name": "Changing Tables" },
+      { "id": 100114, "name": "Baby Monitors" },
+      { "id": 100115, "name": "Night Lights" },
+      { "id": 100116, "name": "Nursery Decor" },
+      { "id": 100117, "name": "Mobiles" },
+      { "id": 100118, "name": "Nursing Chairs" }
+    ] },
+    { "id": 100119, "name": "Feeding", "subs": [
+      { "id": 100120, "name": "Bottles" },
+      { "id": 100121, "name": "Breast Pumps" },
+      { "id": 100122, "name": "Bibs" },
+      { "id": 100123, "name": "Baby Tableware" },
+      { "id": 100124, "name": "Sterilizers" },
+      { "id": 100125, "name": "Bottle Warmers" },
+      { "id": 100126, "name": "Sippy Cups" },
+      { "id": 100127, "name": "Food Makers" }
+    ] },
+    { "id": 100128, "name": "Baby Care", "subs": [
+      { "id": 100129, "name": "Diapers" },
+      { "id": 100130, "name": "Wipes" },
+      { "id": 100131, "name": "Baby Bath" },
+      { "id": 100132, "name": "Baby Skin Care" },
+      { "id": 100133, "name": "Pacifiers" },
+      { "id": 100134, "name": "Teething" },
+      { "id": 100135, "name": "Baby Health" },
+      { "id": 100136, "name": "Potty Training" }
+    ] },
+    { "id": 100137, "name": "Baby Clothing", "subs": [
+      { "id": 100138, "name": "Bodysuits" },
+      { "id": 100139, "name": "Sleepsuits" },
+      { "id": 100140, "name": "Baby Sets" },
+      { "id": 100141, "name": "Baby Hats & Socks" },
+      { "id": 100142, "name": "Swaddles" },
+      { "id": 100143, "name": "Baby Shoes" },
+      { "id": 100144, "name": "Baby Outerwear" }
+    ] },
+    { "id": 100145, "name": "Party & Gifts", "subs": [
+      { "id": 100146, "name": "Party Supplies" },
+      { "id": 100147, "name": "Gift Sets" },
+      { "id": 100148, "name": "Wrapping" },
+      { "id": 100149, "name": "Birthday Decorations" },
+      { "id": 100150, "name": "Balloons" }
+    ] },
+    { "id": 100151, "name": "Kids Room", "subs": [
+      { "id": 100152, "name": "Kids Furniture" },
+      { "id": 100153, "name": "Toy Storage" },
+      { "id": 100154, "name": "Kids Bedding" },
+      { "id": 100155, "name": "Kids Lighting" },
+      { "id": 100156, "name": "Wall Stickers" },
+      { "id": 100157, "name": "Play Mats" }
+    ] },
+    { "id": 100158, "name": "School & Backpacks", "subs": [
+      { "id": 100159, "name": "Backpacks" },
+      { "id": 100160, "name": "Lunch Boxes" },
+      { "id": 100161, "name": "Pencil Cases" },
+      { "id": 100162, "name": "Water Bottles" },
+      { "id": 100163, "name": "Kids Stationery" }
+    ] },
+    { "id": 100164, "name": "Collectibles & Trading Cards", "subs": [
+      { "id": 100165, "name": "Trading Cards" },
+      { "id": 100166, "name": "Blind Boxes" },
+      { "id": 100167, "name": "Figurines" },
+      { "id": 100168, "name": "Sticker Albums" },
+      { "id": 100169, "name": "Mini Collectibles" }
+    ] },
+    { "id": 100170, "name": "Musical Instruments", "subs": [
+      { "id": 100171, "name": "Kids Keyboards" },
+      { "id": 100172, "name": "Drums" },
+      { "id": 100173, "name": "Guitars & Ukuleles" },
+      { "id": 100174, "name": "Xylophones" },
+      { "id": 100175, "name": "Microphones" },
+      { "id": 100176, "name": "Music Boxes" }
+    ] }
+  ]
+}

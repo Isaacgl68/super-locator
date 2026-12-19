@@ -86,8 +86,93 @@ test('store 1006 has the demo pharmacy floor plan', async () => {
   const [hit] = (await get('/super-api/search?q=paracetamol')).json()
   assert.equal(hit.location.storeId, '1006')
   assert.equal(hit.location.planItem.name, 'Over-the-counter medicines')
-  const pharmacy = (await get('/super-api/search?categoryId=230&storeId=1006')).json()
+  const pharmacy = (await get('/super-api/search?categoryId=300&storeId=1006')).json()
   assert.equal(pharmacy.length, 14) // pain, cold, vitamins, first aid
+})
+
+test('categories: one tree per retail sector, roots and sub-categories', async () => {
+  // every store type is seeded with 20-25 top-level categories and 150-200 sub-categories, two levels
+  const sectors = (await get('/super-api/metadata/retailSectors')).json()
+  let total = 0
+  for (const { id: sectorId } of sectors) {
+    const roots = (await get(`/super-api/categories/roots?sectorId=${sectorId}`)).json()
+    const all = (await get(`/super-api/categories?sectorId=${sectorId}`)).json()
+    const subs = all.length - roots.length
+    assert.ok(roots.length >= 20 && roots.length <= 25, `${sectorId}: ${roots.length} top-level`)
+    assert.ok(subs >= 150 && subs <= 200, `${sectorId}: ${subs} sub-categories`)
+    assert.equal(roots.reduce((n, r) => n + r.childCount, 0), subs, `${sectorId}: all subs are under a root`)
+    assert.ok(all.every((c) => c.sectorId === sectorId))
+    total += all.length
+  }
+  assert.equal((await get('/super-api/categories')).json().length, total)
+
+  const pharmacy = (await get('/super-api/categories/roots?sectorId=pharmacy')).json()
+  assert.deepEqual(pharmacy.find((c) => c.name === 'Pharmacy'), {
+    id: '300', name: 'Pharmacy', sectorId: 'pharmacy', parentId: null, childCount: 12,
+  })
+  // a similar category in another sector is a category of its own
+  const market = (await get('/super-api/categories/roots?sectorId=supermarket')).json()
+  const beauty = market.find((c) => c.name === 'Health & Beauty')
+  assert.deepEqual([beauty.id, beauty.childCount], ['210', 8])
+  assert.notEqual(pharmacy.find((c) => c.name === 'Health & Beauty').id, beauty.id)
+  assert.deepEqual((await get('/super-api/categories/roots?sectorId=no-such-type')).json(), [])
+  assert.equal((await get('/super-api/categories/roots')).statusCode, 400)
+
+  const dairy = (await get('/super-api/categories/100/children')).json()
+  assert.deepEqual(dairy.map((c) => c.name), [
+    'Butter & Margarine', 'Cheese', 'Cottage & Soft Cheese', 'Cream & Sour Cream', 'Eggs', 'Milk', 'Plant-based Milk', 'Yogurt & Desserts',
+  ])
+  assert.ok(dairy.every((c) => c.parentId === '100' && c.sectorId === 'supermarket' && c.childCount === 0))
+  assert.deepEqual((await get('/super-api/categories/101/children')).json(), [])
+  assert.equal((await get('/super-api/categories/99999/children')).statusCode, 404)
+})
+
+test('categories: search by name within a sector, names that start with it first', async () => {
+  const hits = (await get('/super-api/categories/search?sectorId=supermarket&q=fish')).json()
+  // "Fish" starts with it, then the names containing it, by name; a top-level one too
+  assert.deepEqual(hits.map((h) => h.name), ['Fish', 'Bird & Fish Food', 'Frozen Fish', 'Meat & Fish', 'Smoked Fish'])
+  assert.deepEqual(hits[0], {
+    id: '142', name: 'Fish', sectorId: 'supermarket', parentId: '140', childCount: 0, parent: { id: '140', name: 'Meat & Fish' },
+  })
+  assert.equal(hits.find((h) => h.name === 'Meat & Fish').parent, null)
+  assert.equal((await get('/super-api/categories/search?sectorId=supermarket&q=e&limit=10')).json().length, 10)
+
+  const juice = (await get('/super-api/categories/search?sectorId=pharmacy&q=JUICE')).json()
+  assert.deepEqual(juice.map((h) => [h.id, h.parent.name]), [['332', 'Snacks & Drinks']]) // not the supermarket one
+  const roots = (await get('/super-api/categories/search?sectorId=pharmacy&q=pharm')).json()
+  assert.deepEqual(roots.map((h) => [h.name, h.parent]), [['Pharmacy', null]])
+  assert.deepEqual((await get('/super-api/categories/search?sectorId=pharmacy&q=%25')).json(), [])
+  assert.equal((await get('/super-api/categories/search?sectorId=pharmacy')).statusCode, 400)
+})
+
+test('admin: categories are created in a sector, sub-categories stay in their parent\'s', async () => {
+  const url = '/super-api/admin/categories'
+  const root = await send('POST', url, { name: 'Toys', sectorId: 'toys' })
+  assert.equal(root.statusCode, 201)
+  const { id } = root.json()
+  assert.deepEqual(root.json(), { id, name: 'Toys', sectorId: 'toys', parentId: null, childCount: 0 })
+  // sectorId taken from the parent
+  const sub = (await send('POST', url, { name: 'Puzzles', parentId: Number(id) })).json()
+  assert.deepEqual([sub.sectorId, sub.parentId], ['toys', id])
+  assert.equal((await get(`/super-api/categories/${id}/children`)).json().length, 1)
+
+  assert.equal((await send('POST', url, { name: 'X' })).statusCode, 400) // no sector, no parent
+  assert.equal((await send('POST', url, { name: 'X', sectorId: 'no-such-sector' })).statusCode, 409)
+  assert.equal((await send('POST', url, { name: 'X', parentId: 99999 })).statusCode, 409)
+  assert.equal((await send('POST', url, { name: 'X', sectorId: 'pharmacy', parentId: Number(id) })).statusCode, 409)
+  // a parent in another sector, itself, or its own sub-category -> 409
+  assert.equal((await send('PATCH', `${url}/${sub.id}`, { parentId: 100 })).statusCode, 409)
+  assert.equal((await send('PATCH', `${url}/${id}`, { parentId: Number(id) })).statusCode, 409)
+  assert.equal((await send('PATCH', `${url}/${id}`, { parentId: Number(sub.id) })).statusCode, 409)
+  // the sector is fixed: not a patch field, so it is dropped (Fastify removes unknown properties)
+  assert.equal((await send('PATCH', `${url}/${id}`, { name: 'Toys', sectorId: 'pharmacy' })).json().sectorId, 'toys')
+
+  // move it to the top level and back
+  assert.equal((await send('PATCH', `${url}/${sub.id}`, { parentId: null })).json().parentId, null)
+  assert.equal((await send('PATCH', `${url}/${sub.id}`, { parentId: Number(id), name: 'Jigsaws' })).json().name, 'Jigsaws')
+  assert.equal((await send('PATCH', `${url}/99999`, { parentId: Number(id) })).statusCode, 404)
+  assert.equal((await send('DELETE', `${url}/${sub.id}`)).statusCode, 204)
+  assert.equal((await send('DELETE', `${url}/${id}`)).statusCode, 204)
 })
 
 test('search treats % and _ literally', async () => {

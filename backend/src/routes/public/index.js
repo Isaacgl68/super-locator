@@ -35,7 +35,37 @@ export default async function publicRoutes(fastify) {
 
   fastify.get('/metadata/retailSectors', async () => stores.listRetailSectors(db))
 
-  fastify.get('/categories', async () => catalog.listCategories(db))
+  // Categories: each retail sector (store type, e.g. a store's effectiveSectorId) has its own tree.
+  const sectorId = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,49}$' }
+  // all categories (flat), optionally of one sector
+  fastify.get('/categories', {
+    schema: { querystring: { type: 'object', properties: { sectorId } } },
+  }, async (req) => catalog.listCategories(db, req.query))
+  // top-level categories of a sector
+  fastify.get('/categories/roots', {
+    schema: { querystring: { type: 'object', properties: { sectorId }, required: ['sectorId'] } },
+  }, async (req) => catalog.listRootCategories(db, req.query.sectorId))
+  // categories and sub-categories of a sector by name
+  fastify.get('/categories/search', {
+    schema: {
+      querystring: {
+        type: 'object',
+        properties: {
+          sectorId,
+          q: { type: 'string', minLength: 1, maxLength: 100 },
+          limit: { type: 'integer', minimum: 1, maximum: 200, default: 50 },
+        },
+        required: ['sectorId', 'q'],
+      },
+    },
+  }, async (req) => catalog.searchCategories(db, req.query))
+  // direct sub-categories of a category
+  fastify.get('/categories/:id/children', {
+    schema: { params: { type: 'object', properties: { id }, required: ['id'] } },
+  }, async (req) => {
+    if (!catalog.getCategory(db, req.params.id)) throw fastify.httpErrors.notFound('category not found')
+    return catalog.listSubCategories(db, req.params.id)
+  })
 
   // Where is it? Text matches item or category name; categoryId includes sub-categories.
   fastify.get(

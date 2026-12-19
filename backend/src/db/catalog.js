@@ -4,25 +4,103 @@ import { toPlanItem } from './stores.js'
 
 const str = (v) => (v === null || v === undefined ? null : String(v))
 
-const toCategory = (r) => r && { id: str(r.id), name: r.name, parentId: str(r.parent_id) }
+const toCategory = (r) =>
+  r && {
+    id: str(r.id),
+    name: r.name,
+    sectorId: r.sector_id,
+    parentId: str(r.parent_id),
+    childCount: r.child_count,
+  }
 const toItem = (r) =>
   r && { id: str(r.id), name: r.name, categoryId: str(r.category_id), planItemId: str(r.plan_item_id) }
 
-// ---- categories ------------------------------------------------------------
+const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
-export function listCategories(db) {
-  return db.prepare('SELECT * FROM categories ORDER BY name COLLATE NOCASE').all().map(toCategory)
+// ---- categories ------------------------------------------------------------
+// Each retail sector (store type) has its own category tree; a sub-category is
+// in its parent's sector (DB triggers enforce it).
+
+const CATEGORY_SQL = `
+  SELECT c.*, (SELECT COUNT(*) FROM categories k WHERE k.parent_id = c.id) AS child_count
+  FROM categories c`
+
+/** All categories (flat), optionally of one sector. */
+export function listCategories(db, { sectorId } = {}) {
+  return db
+    .prepare(`${CATEGORY_SQL} WHERE :sectorId IS NULL OR c.sector_id = :sectorId ORDER BY c.name COLLATE NOCASE`)
+    .all({ sectorId: sectorId ?? null })
+    .map(toCategory)
+}
+
+/** The top-level categories of a sector. */
+export function listRootCategories(db, sectorId) {
+  return db
+    .prepare(`${CATEGORY_SQL} WHERE c.sector_id = ? AND c.parent_id IS NULL ORDER BY c.name COLLATE NOCASE`)
+    .all(sectorId)
+    .map(toCategory)
+}
+
+/** The direct sub-categories of a category. */
+export function listSubCategories(db, parentId) {
+  return db
+    .prepare(`${CATEGORY_SQL} WHERE c.parent_id = ? ORDER BY c.name COLLATE NOCASE`)
+    .all(parentId)
+    .map(toCategory)
+}
+
+/**
+ * Categories and sub-categories of a sector whose name contains `q` (case
+ * insensitive), names starting with it first. Each carries its parent
+ * ({ id, name } or null) so a hit can be shown as "Dairy › Milk".
+ */
+export function searchCategories(db, { sectorId, q, limit = 50 }) {
+  const text = q.trim()
+  return db
+    .prepare(
+      `SELECT c.*, p.name AS parent_name,
+              (SELECT COUNT(*) FROM categories k WHERE k.parent_id = c.id) AS child_count
+       FROM categories c
+       LEFT JOIN categories p ON p.id = c.parent_id
+       WHERE c.sector_id = :sectorId AND c.name LIKE :pattern ESCAPE '\\'
+       ORDER BY (c.name NOT LIKE :prefix ESCAPE '\\'), c.name COLLATE NOCASE
+       LIMIT :limit`,
+    )
+    .all({ sectorId, pattern: `%${escapeLike(text)}%`, prefix: `${escapeLike(text)}%`, limit })
+    .map((r) => ({
+      ...toCategory(r),
+      parent: r.parent_id === null ? null : { id: str(r.parent_id), name: r.parent_name },
+    }))
 }
 
 export function getCategory(db, id) {
-  return toCategory(plain(db.prepare('SELECT * FROM categories WHERE id = ?').get(id)))
+  return toCategory(plain(db.prepare(`${CATEGORY_SQL} WHERE c.id = ?`).get(id)))
 }
 
-export function createCategory(db, { name, parentId }) {
+/** sectorId may be left out when parentId is given: the parent's sector is used. */
+export function createCategory(db, { name, sectorId, parentId }) {
   const { lastInsertRowid } = db
-    .prepare('INSERT INTO categories (name, parent_id) VALUES (?, ?)')
-    .run(name, parentId ?? null)
+    .prepare(
+      `INSERT INTO categories (name, sector_id, parent_id)
+       VALUES (:name, COALESCE(:sectorId, (SELECT sector_id FROM categories WHERE id = :parentId)), :parentId)`,
+    )
+    .run({ name, sectorId: sectorId ?? null, parentId: parentId ?? null })
   return getCategory(db, lastInsertRowid)
+}
+
+/** True if putting category `id` under `parentId` would make a loop (parent is it or one of its descendants). */
+export function wouldMakeCycle(db, id, parentId) {
+  const row = db
+    .prepare(
+      `WITH RECURSIVE up(id) AS (
+         SELECT :parentId
+         UNION
+         SELECT c.parent_id FROM categories c JOIN up ON c.id = up.id WHERE c.parent_id IS NOT NULL
+       )
+       SELECT 1 FROM up WHERE id = :id`,
+    )
+    .get({ id: Number(id), parentId: Number(parentId) })
+  return row !== undefined
 }
 
 export function updateCategory(db, id, patch) {
@@ -62,8 +140,6 @@ export function deleteItem(db, id) {
 }
 
 // ---- search ----------------------------------------------------------------
-
-const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 const SEARCH_SQL = `
   WITH RECURSIVE wanted(id) AS (

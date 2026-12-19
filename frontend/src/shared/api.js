@@ -182,8 +182,52 @@ export async function deleteStore(storeId, signal) {
   return deleteJSON(`/super-api/admin/stores/${safeId}`, signal);
 }
 
+/**
+ * Item categories of one retail sector (each sector has its own tree), flat:
+ * sub-categories point at their parent with parentId (null = top level).
+ * GET /super-api/categories?sectorId=
+ * @param {string} sectorId
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ id: string, name: string, sectorId: string, parentId: string|null, childCount: number }[]>}
+ */
+export async function getCategories(sectorId, signal) {
+  return getJSON(`/super-api/categories?sectorId=${encodeURIComponent(sectorId)}`, signal);
+}
+
+/**
+ * Create a category in a sector, top level or under a parent (of the same sector, else 409).
+ * POST /super-api/admin/categories
+ * @param {{ name: string, sectorId: string, parentId: string|null }} category
+ */
+export async function createCategory({ name, sectorId, parentId }, signal) {
+  return sendJSON('POST', '/super-api/admin/categories', {
+    name, sectorId, parentId: parentId === null ? null : Number(parentId),
+  }, signal);
+}
+
+/**
+ * Rename a category and/or move it under another parent (null = top level). Its sector can't change.
+ * PATCH /super-api/admin/categories/{categoryId}
+ */
+export async function updateCategory(categoryId, { name, parentId }, signal) {
+  const safeId = encodeURIComponent(String(categoryId));
+  return sendJSON('PATCH', `/super-api/admin/categories/${safeId}`, {
+    name, parentId: parentId === null ? null : Number(parentId),
+  }, signal);
+}
+
+/**
+ * Delete a category: its sub-categories become top level, its items stay, without a category.
+ * DELETE /super-api/admin/categories/{categoryId}
+ */
+export async function deleteCategory(categoryId, signal) {
+  const safeId = encodeURIComponent(String(categoryId));
+  return deleteJSON(`/super-api/admin/categories/${safeId}`, signal);
+}
+
 const api = {
   getChains, createChain, updateChain, deleteChain, getRetailSectors,
   getStores, getStore, createStore, updateStore, deleteStore, getFloorItemTypes, saveFloorPlan,
+  getCategories, createCategory, updateCategory, deleteCategory,
 };
 export default api;

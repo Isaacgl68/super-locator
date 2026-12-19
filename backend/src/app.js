@@ -12,7 +12,7 @@ import { resolveDbFile, resolveStaticDir } from './config.js'
 const API_PREFIX = '/super-api'
 
 // SQLite extended result codes for constraint failures
-const SQLITE_CONSTRAINT = { 275: 'check', 787: 'foreign key', 1299: 'not null', 1555: 'primary key', 2067: 'unique' }
+const SQLITE_CONSTRAINT = { 275: 'check', 787: 'foreign key', 1299: 'not null', 1555: 'primary key', 1811: 'trigger', 2067: 'unique' }
 
 export async function buildApp({ dbFile = resolveDbFile(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true } = {}) {
   const app = Fastify({ logger })
