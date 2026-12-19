@@ -265,7 +265,7 @@ test('admin: saving a floor plan is all or nothing', async () => {
   assert.equal((await send('PUT', '/super-api/admin/floors/777/plan', { planItems: [] })).statusCode, 404)
 })
 
-test('chains: 25 seeded chains with UUID ids and a sector; the demo store is Shufersal', async () => {
+test('chains: 25 seeded chains with UUID ids and a sector; the demo store is independent', async () => {
   const chains = (await get('/super-api/chains')).json()
   assert.equal(chains.length, 25)
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -274,12 +274,12 @@ test('chains: 25 seeded chains with UUID ids and a sector; the demo store is Shu
     assert.equal(typeof c.sectorId, 'string')
   }
   const shufersal = chains.find((c) => c.name === 'Shufersal')
-  assert.deepEqual(shufersal, { id: shufersal.id, name: 'Shufersal', sectorId: 'supermarket', storeCount: 6 })
+  assert.deepEqual(shufersal, { id: shufersal.id, name: 'Shufersal', sectorId: 'supermarket', storeCount: 5 })
   const storeList = (await get('/super-api/stores')).json()
   assert.equal(storeList.length, 11)
   assert.deepEqual(storeList[0], {
-    id: '1000', name: 'Demo Store', chainId: shufersal.id, sectorId: null, effectiveSectorId: 'supermarket',
-    address1: null, address2: null, city: null,
+    id: '1000', name: 'Sonya Superstore', chainId: null, sectorId: 'supermarket', effectiveSectorId: 'supermarket',
+    address1: 'Ahuza St 116', address2: null, city: "Ra'anana",
   })
   const pharm = chains.find((c) => c.name === 'Super-Pharm')
   assert.equal(pharm.storeCount, 5)
@@ -322,12 +322,12 @@ test('admin: create, edit and delete a chain; deleting keeps its stores', async 
   assert.equal((await send('DELETE', `/super-api/admin/chains/${id}`)).statusCode, 204)
   assert.equal((await send('DELETE', `/super-api/admin/chains/${id}`)).statusCode, 404)
 
-  // deleting the demo store's chain leaves the store without a chain
-  const { chainId } = (await get('/super-api/stores')).json()[0]
+  // deleting a store's chain leaves the store without a chain (and without the chain's type)
+  const { chainId } = (await get('/super-api/stores/1001')).json().store
   assert.equal((await send('DELETE', `/super-api/admin/chains/${chainId}`)).statusCode, 204)
-  assert.deepEqual((await get('/super-api/stores')).json()[0], {
-    id: '1000', name: 'Demo Store', chainId: null, sectorId: null, effectiveSectorId: null, address1: null, address2: null, city: null,
-  })
+  const orphan = (await get('/super-api/stores')).json().find((s) => s.id === '1001')
+  assert.equal(orphan.chainId, null)
+  assert.equal(orphan.effectiveSectorId, null)
   // its other stores stay too
   assert.equal((await get('/super-api/stores')).json().length, 11)
 })

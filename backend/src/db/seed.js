@@ -13,7 +13,8 @@ const SEED_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../seed')
 const readSeed = (name) => JSON.parse(readFileSync(resolve(SEED_DIR, name), 'utf-8'))
 
 const STORE_ID = 1000
-const STORE_NAME = 'Demo Store'
+// the demo store: independent (no chain), so it has its own type
+const STORE = { name: 'Sonya Superstore', sectorId: 'supermarket', address1: 'Ahuza St 116', city: "Ra'anana" }
 const FLOOR_PLANS = ['store-1004.json', 'store-1006.json']
 
 export function isEmpty(db) {
@@ -22,22 +23,17 @@ export function isEmpty(db) {
 
 /**
  * Load retail sectors and chains from seed/chains.json. Rows that already exist
- * (same id) are left alone, so it is safe on a DB that has data; the demo store
- * gets its chain if it has none. Call inside a transaction (seed does).
+ * (same id) are left alone, so it is safe on a DB that has data. Call inside a
+ * transaction (seed does).
  * @returns {{ sectors: number, chains: number }} rows added
  */
 export function seedChains(db) {
-  const { sectors, chains, demoStoreChain } = readSeed('chains.json')
+  const { sectors, chains } = readSeed('chains.json')
   const addSector = db.prepare('INSERT OR IGNORE INTO retail_sectors (id, name) VALUES (?, ?)')
   const addChain = db.prepare('INSERT OR IGNORE INTO chains (id, name, sector_id) VALUES (?, ?, ?)')
   const added = { sectors: 0, chains: 0 }
   for (const t of sectors) added.sectors += addSector.run(t.id, t.name).changes
   for (const c of chains) added.chains += addChain.run(c.id, c.name, c.sectorId ?? null).changes
-
-  const demoChain = chains.find((c) => c.name === demoStoreChain)
-  if (demoChain) {
-    db.prepare('UPDATE stores SET chain_id = ? WHERE id = ? AND chain_id IS NULL').run(demoChain.id, STORE_ID)
-  }
   return added
 }
 
@@ -142,8 +138,9 @@ export function seed(db) {
     const addType = db.prepare('INSERT INTO floor_item_types (id, name, color) VALUES (?, ?, ?)')
     for (const t of Object.values(types)) addType.run(Number(t.id), t.name, t.color)
 
-    db.prepare('INSERT INTO stores (id, name) VALUES (?, ?)').run(STORE_ID, STORE_NAME)
-    seedChains(db)
+    seedChains(db) // the sectors first: the demo store has its own
+    db.prepare('INSERT INTO stores (id, name, sector_id, address1, city) VALUES (?, ?, ?, ?, ?)')
+      .run(STORE_ID, STORE.name, STORE.sectorId, STORE.address1, STORE.city)
     db.prepare('INSERT INTO floors (id, store_id, name, width, height) VALUES (?, ?, ?, ?, ?)')
       .run(Number(floor.id), STORE_ID, floor.name, floor.width, floor.height)
 

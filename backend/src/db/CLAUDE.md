@@ -41,8 +41,10 @@ One SQLite file (`node:sqlite` `DatabaseSync`). Foreign keys are ON per connecti
   strings, camelCase). `createChain` generates the UUID (`node:crypto`).
 
 ## Seed (`seed.js` + `backend/seed/*.json`)
-- `chains.json`: 10 retail sectors + 25 Israeli chains with fixed UUIDs (so reseeding keeps ids);
-  `demoStoreChain` = the demo store's chain (Shufersal). Written from memory, not verified.
+- `chains.json`: 10 retail sectors + 25 Israeli chains with fixed UUIDs (so reseeding keeps ids). Written from
+  memory, not verified.
+- The demo store (id 1000, `STORE` in `seed.js`): "Sonya Superstore", Ahuza St 116, Ra'anana; independent (no
+  chain), so it has its own type (`supermarket`).
 - `stores.json`: 5 Shufersal + 5 Super-Pharm stores (ids 1001–1010, chain by name, made-up addresses);
   `seedStores(db)` adds them with `INSERT OR IGNORE` + one empty floor each (needs the chains first).
 - `floorItemTypes.json`, `store-1000.json` (copied from the old frontend mocks), `catalog.json` (store 1000's items).
@@ -61,5 +63,5 @@ One SQLite file (`node:sqlite` `DatabaseSync`). Foreign keys are ON per connecti
   35 plan items, 72 catalog items). Middle gondolas are two 1-deep shelves back to back,
   each named by the aisle (walkway) it faces. New floor plans: add the file to `FLOOR_PLANS` in `seed.js`.
 - `seed(db)` loads everything into an empty DB; `seedChains(db)` adds sectors + chains with `INSERT OR IGNORE`
-  and links the demo store if it has no chain (used by `seed` and `npm run seed -- --chains`); `seed` then calls `seedStores` and `seedFloorPlans`; `clear(db)`
+  (used by `seed` and `npm run seed -- --chains`); `seed` then calls `seedStores` and `seedFloorPlans`; `clear(db)`
   deletes all rows, children first; `isEmpty(db)` = no stores.
