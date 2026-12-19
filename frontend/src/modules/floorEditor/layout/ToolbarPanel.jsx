@@ -14,7 +14,7 @@ import {
 } from '@fluentui/react-components';
 import { AddRegular, MapRegular, SaveRegular, ZoomInRegular, ZoomOutRegular, ZoomFitRegular } from '@fluentui/react-icons';
 import { GRID_UNIT_SIZE } from '../model/constants';
-import { store } from '../model';
+import { useFloorEditorStore } from '../model';
 import { observer } from 'mobx-react';
 
 const useStyles = makeStyles({
@@ -40,6 +40,7 @@ const useStyles = makeStyles({
 });
 
 const ToolbarPanel = () => {
+  const store = useFloorEditorStore();
   const styles = useStyles();
   const toasterId = useId('toolbar-toaster');
   const { dispatchToast } = useToastController(toasterId);

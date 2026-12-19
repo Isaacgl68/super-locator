@@ -28,7 +28,11 @@ export const MAX_SQUARE_PX = 100;
 export const MIN_ZOOM = MIN_SQUARE_PX / GRID_UNIT_SIZE; // 0.32
 export const MAX_ZOOM = MAX_SQUARE_PX / GRID_UNIT_SIZE; // 2
 
-class Store {
+/**
+ * Floor editor module state (`rootStore.floorEditor`): the store being edited, its floors, the shown floor's
+ * plan items, selection, viewport and save state. Floor item types come from `rootStore.metadata`.
+ */
+export default class FloorEditorStore {
 
   // The store being edited and all its floors ({ id, name, width, height }, in order).
   // The demo has one floor per store, but the API and DB allow several.
@@ -36,7 +40,6 @@ class Store {
   floors = [];
   floorData
   planItems = [];
-  floorItemTypes = {};
   selectedItemId = null;
   // Viewport of the floor canvas: scale + stage offset (screen px) + visible size.
   zoomLevel = 1;
@@ -52,14 +55,15 @@ class Store {
   // While true the floor plan is read-only: user edits are ignored (see editable).
   saving = false;
 
-  constructor() {
+  constructor(root) {
+    this.root = root;
     makeObservable(this, {
       storeId: observable,
       floors: observable,
       floorOptions: computed,
       floorData: observable,
       planItems: observable,
-      floorItemTypes: observable,
+      floorItemTypes: computed,
       selectedItemId: observable,
       zoomLevel: observable,
       stagePos: observable,
@@ -76,7 +80,6 @@ class Store {
       updatePlanItem: action,
       rotatePlanItem: action,
       setFloorData: action,
-      setFloorItemTypes: action,
       setZoomLevel: action,
       zoomTo: action,
       setStagePos: action,
@@ -92,6 +95,19 @@ class Store {
       saveFloor: action,
       setHover: action,
     });
+  }
+
+  /** Floor item types (shelf, fridge...) by id, shared app-wide (`rootStore.metadata`). */
+  get floorItemTypes() {
+    return this.root.metadata.floorItemTypes;
+  }
+
+  /**
+   * Open a store in the editor: its floors (showing the first) and the floor item types.
+   * Throws on failure (an AbortError when `signal` aborts).
+   */
+  async open(storeId, signal) {
+    await Promise.all([this.loadStoreFloor(storeId, null, signal), this.root.metadata.loadFloorItemTypes()]);
   }
 
   /** User edits to the floor / plan items are allowed (not while saving). */
@@ -204,12 +220,6 @@ class Store {
     if (!this.editable) return;
     this.floorData = data;
   }
-  setFloorItemTypes(types) {
-    // API returns an array; keep a map by id.
-    this.floorItemTypes = Array.isArray(types)
-      ? Object.fromEntries(types.map(t => [t.id, t]))
-      : (types ?? {});
-  }
   setSelectedItem(item) {
     this.selectedItemId = item?.id ?? null;
   }
@@ -297,7 +307,3 @@ class Store {
   }
 }
 
-// Create a singleton instance
-const store = new Store();
-
-export default store;

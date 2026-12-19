@@ -1,16 +1,17 @@
 # Floor editor module
 
 Admin floor plan editor for one store. Paths are relative to this folder. Public parts (`index.js`):
-`FloorEditor`, `floorEditorStore`, `FloorSelect`.
+`FloorEditor`, `FloorSelect`, `FloorEditorStore`, `useFloorEditorStore`.
 
 ## State
-- `FloorEditor.jsx` (prop `storeId`) calls `store.loadStoreFloor(storeId)` (MobX singleton in `model/Store.js`) and
-  loads the floor item types (`setFloorItemTypes`). `loadStoreFloor(storeId, floorId?)` fetches the store, keeps all its
+- State is `FloorEditorStore` (`model/FloorEditorStore.js`), the root's `rootStore.floorEditor` sub-store (see
+  `src/state/CLAUDE.md`). Components get it with `useFloorEditorStore()` (`model/index.js`) and are `observer`s.
+- `FloorEditor.jsx` (prop `storeId`) calls `store.open(storeId)`: `loadStoreFloor(storeId)` plus the floor item types
+  (loaded once into `rootStore.metadata`; `store.floorItemTypes` reads them there). `loadStoreFloor(storeId, floorId?)` fetches the store, keeps all its
   floors in `store.floors` and shows one (default: the first) via `loadFloorPlan`.
 - Floors: a store has 1..n floors (DB + API), but the demo creates only the default "Floor 1" and the UI has no
   add-floor. `components/FloorSelect.jsx` lists `store.floorOptions` (the shown floor with its edited name);
   `AdminApp` puts it in the `AppHeader` while the floor editor is open. Picking another floor asks first if dirty.
-- Components read that singleton directly (wrapped in `observer`) rather than via props or context.
 
 ## Layout and viewport
 - Three panels in `layout/` (Toolbar, Main, Properties) below the app's `AppHeader`; `FloorEditor.scss` lays them out.
@@ -23,7 +24,7 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
 - `MainPanel` sizes a Konva `Stage` to the panel (`components/FloorCanvas.jsx`). 1 grid unit =
   `GRID_UNIT_SIZE` (50px, `model/constants.js`) in stage coordinates.
 - Viewport lives in the store: `zoomLevel` (0.32–2 = a grid square is 16–100px on screen,
-  `MIN_SQUARE_PX`/`MAX_SQUARE_PX` in `Store.js`; a big floor may not fit whole and is panned), `stagePos`,
+  `MIN_SQUARE_PX`/`MAX_SQUARE_PX` in `FloorEditorStore.js`; a big floor may not fit whole and is panned), `stagePos`,
   `viewSize`. `zoomTo(level, point)` zooms around a screen point (wheel, toolbar); dragging empty space pans;
   `fitFloor()` fits, and `autoFit` re-fits on resize until the user zooms/pans.
 - Grid: always 1 square = 1 grid unit (items line up with it), drawn as two `Shape` paths: light lines every

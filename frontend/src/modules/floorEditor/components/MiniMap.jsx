@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
-import store from '../model/Store.js';
+import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
 
 // Largest size of the map in px; the floor's aspect ratio decides the rest.
@@ -39,6 +39,7 @@ const useStyles = makeStyles({
  * floor is off screen (and the toolbar toggle is on).
  */
 const MiniMap = observer(() => {
+  const store = useFloorEditorStore();
   const styles = useStyles();
   const svgRef = useRef(null);
   const floor = store.floorData;

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Stage, Layer, Rect, Shape, Transformer } from 'react-konva';
 import { observer } from 'mobx-react';
-import store from '../model/Store.js';
+import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
 import PlanItemShape from './PlanItemShape.jsx';
 
@@ -16,6 +16,7 @@ const SHADOW_PX = 4;
 
 /** Floor background and grid lines (not interactive). */
 const FloorBackground = observer(() => {
+  const store = useFloorEditorStore();
   const w = (store.floorData?.width ?? 0) * U;
   const h = (store.floorData?.height ?? 0) * U;
   const zoom = store.zoomLevel;
@@ -55,6 +56,7 @@ const GridLines = ({ w, h, step, skip, stroke }) => (
 
 /** Resize/rotate handles, attached to the selected item's group. */
 const SelectionTransformer = observer(() => {
+  const store = useFloorEditorStore();
   const trRef = useRef(null);
   const sel = store.selectedItem;
 
@@ -97,6 +99,7 @@ const SelectionTransformer = observer(() => {
 });
 
 const FloorCanvas = observer(() => {
+  const store = useFloorEditorStore();
   const { viewSize, zoomLevel, stagePos } = store;
 
   const onWheel = (e) => {

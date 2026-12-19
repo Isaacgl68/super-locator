@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import { Select, makeStyles, tokens } from '@fluentui/react-components'
-import store from '../model/Store.js'
+import { useFloorEditorStore } from '../model';
 
 const useStyles = makeStyles({
   field: { display: 'flex', alignItems: 'center' },
@@ -14,6 +14,7 @@ const useStyles = makeStyles({
  * another floor loads it (asking first if there are unsaved changes).
  */
 const FloorSelect = observer(function FloorSelect() {
+  const store = useFloorEditorStore();
   const styles = useStyles()
   const options = store.floorOptions
   if (!options.length) return null

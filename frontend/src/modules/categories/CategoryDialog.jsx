@@ -16,7 +16,6 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import Api from '../../shared/api.js';
 import { pathOf, subtreeIds } from './tree.js';
 
 const TOP_LEVEL = ''; // Dropdown option value for "no parent"
@@ -40,10 +39,10 @@ const useStyles = makeStyles({
  * @param {string|null} [parentId] parent of a new category (Add sub-category)
  * @param {{ id: string, name: string }} sector the selected type
  * @param {{ id: string, name: string, parentId: string|null }[]} categories all categories of that type
- * @param {(category: any) => void} onSaved
+ * @param {(values: { name: string, parentId: string|null }) => Promise<any>} onSave creates (in `sector`)/updates the category and closes the popup; rejects on failure
  * @param {() => void} onClose
  */
-const CategoryDialog = ({ category, parentId: newParentId = null, sector, categories, onSaved, onClose }) => {
+const CategoryDialog = ({ category, parentId: newParentId = null, sector, categories, onSave, onClose }) => {
   const styles = useStyles();
   const isNew = !category;
   const [name, setName] = useState(category?.name ?? '');
@@ -73,11 +72,7 @@ const CategoryDialog = ({ category, parentId: newParentId = null, sector, catego
     setSaving(true);
     setError(null);
     try {
-      const values = { name: trimmed, parentId: parentId || null };
-      const saved = isNew
-        ? await Api.createCategory({ ...values, sectorId: sector.id })
-        : await Api.updateCategory(category.id, values);
-      onSaved(saved);
+      await onSave({ name: trimmed, parentId: parentId || null });
     } catch (err) {
       setError(err.message);
       setSaving(false);

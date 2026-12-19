@@ -38,9 +38,10 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | File | Covers |
 |---|---|
 | `frontend/CLAUDE.md` | frontend commands, entry points (user/admin apps), modules, `shared/`, styling, API client, lint quirks |
+| `frontend/src/state/CLAUDE.md` | global MobX root store + per-module sub-stores: shape, conventions, what stays local React state |
 | `frontend/src/modules/floorEditor/CLAUDE.md` | floor plan editor: MobX store, Konva canvas, zoom/pan, grid, mini map, plan item geometry, saving |
-| `frontend/src/modules/chains/CLAUDE.md` | chains page: filters/sort, add/edit/delete dialogs |
-| `frontend/src/modules/stores/CLAUDE.md` | stores page: filters/sort, add/edit/delete dialogs, type inheritance in the UI |
+| `frontend/src/modules/chains/CLAUDE.md` | chains page: cards or table, filters/sort, add/edit/delete dialogs |
+| `frontend/src/modules/stores/CLAUDE.md` | stores page: cards or table grouped by chain, filters/sort, add/edit/delete dialogs, type inheritance in the UI |
 | `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, grouped table (default) or cards, search/filter/sort, dialogs |
 | `backend/CLAUDE.md` | backend commands/env, app setup, routes, static serving, tests |
 | `backend/src/db/CLAUDE.md` | SQLite schema + migrations, query modules, seed data |

@@ -9,7 +9,7 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
-import { store } from '../model';
+import { useFloorEditorStore } from '../model';
 
 const ALL_TYPES = '';
 const SORTS = {
@@ -112,6 +112,7 @@ const useStyles = makeStyles({
  * @param {(filter) => void} onFilterChange
  */
 const PlanItemList = observer(function PlanItemList({ filter, onFilterChange }) {
+  const store = useFloorEditorStore();
   const styles = useStyles();
   const listRef = useRef(null);
   const types = store.floorItemTypes;

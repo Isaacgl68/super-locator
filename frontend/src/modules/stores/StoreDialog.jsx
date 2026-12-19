@@ -16,7 +16,6 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import Api from '../../shared/api.js';
 
 const NONE = ''; // Dropdown option value for "no chain" / "type from chain"
 const MAX_TEXT = 200; // same limit as the backend
@@ -47,10 +46,10 @@ const toValues = (form) => Object.fromEntries(FIELDS.map((f) => [f, form[f].trim
  * @param {object|null} store a store from GET /stores
  * @param {{ id: string, name: string, sectorId: string|null }[]} chains sorted by name
  * @param {{ id: string, name: string }[]} sectors
- * @param {(store: any) => void} onSaved
+ * @param {(values: object) => Promise<any>} onSave creates/updates the store (and closes the popup); rejects on failure
  * @param {() => void} onClose
  */
-const StoreDialog = ({ store, chains, sectors, onSaved, onClose }) => {
+const StoreDialog = ({ store, chains, sectors, onSave, onClose }) => {
   const styles = useStyles();
   const isNew = !store;
   const [form, setForm] = useState(() => toForm(store));
@@ -77,7 +76,7 @@ const StoreDialog = ({ store, chains, sectors, onSaved, onClose }) => {
     setSaving(true);
     setError(null);
     try {
-      onSaved(isNew ? await Api.createStore(values) : await Api.updateStore(store.id, values));
+      await onSave(values);
     } catch (err) {
       setError(err.message);
       setSaving(false);

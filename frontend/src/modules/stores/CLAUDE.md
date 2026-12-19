@@ -1,18 +1,30 @@
 # Stores module
 
-Admin list of stores, the admin app's entry point. Public part (`index.js`): `StoresPage`.
+Admin list of stores, the admin app's entry point. Public part (`index.js`): `StoresPage`, `StoresStore`.
 In the UI a store's retail sector is called its **Type**; a store with no type of its own takes its chain's.
 
+## `StoresStore.js` (`rootStore.stores`)
+All the page state (see `src/state/CLAUDE.md`): stores + chains (`Loader`) with the shared retail sectors; `rows`
+(each store + `chainName`, "Independent" for a store without a chain, `sectorName` of `effectiveSectorId` "No type", `address` = address1, address2,
+city), `chains` (by name, for the dialog), the filter options with counts (`chainOptions`, `sectorOptions`,
+`cityOptions`), filters/sort/view, `shownRows`, the open dialog and `saveStore` / `deleteStore` (API, close, reload).
+Kept while the admin is on other pages (filters, sort and view survive opening a floor plan and coming back).
+
 ## `StoresPage.jsx`
-- Built on `shared/ListPage.jsx`. `load` fetches stores + chains + retail sectors and adds `chainName`
-  ("No chain"), `sectorName` (of `effectiveSectorId`, "No type") and `address` (address1, address2, city) to each store.
+- An `observer` built on `shared/ListPage.jsx`, reading and changing `rootStore.stores`; it calls `store.load()`
+  on mount (every visit reloads; the last list stays shown meanwhile).
 - Toolbar, all client-side: Search = contains, any case, over name, address, city and store id; Chain, Type
   (effective) and City = multi-select `MultiFilter`s (none = all), options built from the loaded stores with
-  counts, plus a "No chain/type/city" option (value `NONE`) when some store has none; "Clear filters" while a
+  counts, plus an "Independent" / "No type" / "No city" option (value `NONE`) when some store has none; "Clear filters" while a
   filter is set; Sort by = "Chain, then name" (default, `DEFAULT_SORT`), Name, "City, then name", "Type, then
   name", Store # (rows missing the sort key go last). Filter state is not kept in the URL.
-- Each card: floor plan (map icon, opens the floor editor), edit, delete. "Add store" next to the title.
-  After a save/delete it bumps `reloadKey` so `ListPage` loads again.
+- Two views, picked with `shared/SegmentedToggle.jsx` (icon only) next to "Add store"; not kept in the URL.
+  **Cards** (default) or a **table grouped by chain** (`StoreTable.jsx`, `ListPage` `renderList`): a shaded
+  group row per chain (name + store count, chevron to collapse; chains by name, the stores without a chain last, in an "Independent" group) with its stores
+  below in the toolbar's sort order: Store / Store # / Type / Address / actions. Sticky header with Expand all /
+  Collapse all; collapsed groups are table state (reset by switching views). Shared look: `shared/tableStyles.js`.
+- Each card / row: floor plan (map icon, opens the floor editor via `rootStore.navigation.openFloorEditor`), edit, delete (`StoreActions.jsx`). "Add store" next to the title.
+  After a save/delete the store loads again.
 
 ## Dialogs (mounted only while open)
 - `StoreDialog.jsx`: add (`store = null`) or edit: Name (required), Chain (with "No chain"), Type (first option =

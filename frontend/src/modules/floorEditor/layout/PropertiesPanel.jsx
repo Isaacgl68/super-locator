@@ -9,7 +9,7 @@ import {
 } from '@fluentui/react-components';
 import { CursorClickRegular, GridRegular, ShapesRegular, TableSimpleRegular } from '@fluentui/react-icons';
 import { observer } from 'mobx-react';
-import { store } from '../model';
+import { useFloorEditorStore } from '../model';
 import TypeSelect from '../components/TypeSelect';
 import PlanItemList from '../components/PlanItemList';
 import { MAX_FLOOR_SIZE } from '../model/constants';
@@ -87,6 +87,7 @@ const useStyles = makeStyles({
 
 /** Right panel of the floor editor: a Floor tab and an Items tab (items list + the selected item). */
 const PropertiesPanel = () => {
+  const store = useFloorEditorStore();
   const styles = useStyles();
 
   useEffect(() => {
@@ -94,7 +95,7 @@ const PropertiesPanel = () => {
     if (!store.floorData) {
       store.init();
     }
-  }, []);
+  }, [store]);
 
   const sel = store.selectedItem;
   const [rotationDraft, setRotationDraft] = useState(null);
