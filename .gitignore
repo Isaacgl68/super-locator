@@ -24,3 +24,5 @@ lerna-debug.log*
 Thumbs.db
 *.suo
 *.sw?
+# Browser test logs (playwright-cli)
+.playwright-cli/
