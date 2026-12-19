@@ -16,13 +16,31 @@ export function openDb(file) {
   return db
 }
 
-function migrate(db) {
+export function migrate(db, migrations = MIGRATIONS) {
   const current = db.prepare('PRAGMA user_version').get().user_version
-  for (let v = current; v < MIGRATIONS.length; v++) {
+  for (let v = current; v < migrations.length; v++) runMigration(db, migrations[v], v + 1)
+}
+
+/**
+ * Run one migration: a SQL string, or { sql, foreignKeysOff: true } for one
+ * that rebuilds a table other tables point at (dropping the old table with
+ * foreign keys on would cascade to the children). The SQLite procedure: keys
+ * off outside the transaction, check them before COMMIT, then back on.
+ */
+export function runMigration(db, migration, version) {
+  const { sql, foreignKeysOff = false } = typeof migration === 'string' ? { sql: migration } : migration
+  if (foreignKeysOff) db.exec('PRAGMA foreign_keys = OFF')
+  try {
     tx(db, () => {
-      db.exec(MIGRATIONS[v])
-      db.exec(`PRAGMA user_version = ${v + 1}`)
+      db.exec(sql)
+      if (foreignKeysOff) {
+        const broken = db.prepare('PRAGMA foreign_key_check').all()
+        if (broken.length) throw new Error(`migration ${version} broke ${broken.length} foreign key(s): ${JSON.stringify(broken[0])}`)
+      }
+      db.exec(`PRAGMA user_version = ${version}`)
     })
+  } finally {
+    if (foreignKeysOff) db.exec('PRAGMA foreign_keys = ON')
   }
 }
 

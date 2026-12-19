@@ -43,7 +43,9 @@ export async function buildApp({ dbFile = resolveDbFile(), staticDir = resolveSt
     await app.register(fastifyStatic, { root: staticDir })
     app.setNotFoundHandler((req, reply) => {
       const isApi = req.url.startsWith(API_PREFIX) || req.url === '/live'
-      if (req.method === 'GET' && !isApi) return reply.sendFile('index.html')
+      // Two frontend entry points: /admin... = admin app, anything else = end user app.
+      const isAdmin = req.url === '/admin' || req.url.startsWith('/admin/') || req.url.startsWith('/admin?')
+      if (req.method === 'GET' && !isApi) return reply.sendFile(isAdmin ? 'admin/index.html' : 'index.html')
       return reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${req.method}:${req.url} not found` })
     })
   }

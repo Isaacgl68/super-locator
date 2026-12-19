@@ -13,6 +13,14 @@ import {
 } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
 import { store } from '../model';
+import TypeSelect from '../components/TypeSelect';
+import { MAX_FLOOR_SIZE } from '../model/constants';
+
+const SIZE_HINT = `Whole number, 1–${MAX_FLOOR_SIZE}`;
+const validSize = (text) => {
+  const n = Number(text);
+  return text.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= MAX_FLOOR_SIZE;
+};
 
 const fmt = (n) => Math.round(n * 100) / 100;
 
@@ -64,17 +72,24 @@ const PropertiesPanel = () => {
 
   const update = (patch) => store.setFloorData({ ...store.floorData, ...patch });
 
-  // Number fields keep the raw text locally so the user can clear / retype digits;
-  // only valid positive numbers are committed to the store.
+  // Size fields keep the raw text locally so the user can clear / retype digits;
+  // only whole numbers 1..MAX_FLOOR_SIZE are committed to the store.
   const [drafts, setDrafts] = useState({});
+  const sizeInvalid = (key) => drafts[key] !== undefined && !validSize(drafts[key]);
+  const sizeFieldProps = (key) => ({
+    validationState: sizeInvalid(key) ? 'error' : 'none',
+    validationMessage: sizeInvalid(key) ? `${SIZE_HINT} (not saved)` : undefined,
+  });
   const numberProps = (key) => ({
     type: 'number',
+    disabled: !store.editable,
     min: 1,
+    max: MAX_FLOOR_SIZE,
+    step: 1,
     value: drafts[key] ?? String(store.floorData?.[key] ?? ''),
     onChange: (e, data) => {
       setDrafts((d) => ({ ...d, [key]: data.value }));
-      const n = Number(data.value);
-      if (data.value !== '' && Number.isFinite(n) && n > 0) update({ [key]: n });
+      if (validSize(data.value)) update({ [key]: Number(data.value) });
     },
     onBlur: () => setDrafts((d) => {
       const { [key]: _discard, ...rest } = d;
@@ -92,14 +107,15 @@ const PropertiesPanel = () => {
             <AccordionPanel className={styles.panel}>
               <Field label="Name">
                 <Input
+                  disabled={!store.editable}
                   value={store.floorData?.name || ''}
                   onChange={(e, data) => update({ name: data.value })}
                 />
               </Field>
-              <Field label="Width">
+              <Field label="Width" hint={SIZE_HINT} {...sizeFieldProps('width')}>
                 <Input {...numberProps('width')} />
               </Field>
-              <Field label="Height">
+              <Field label="Height" hint={SIZE_HINT} {...sizeFieldProps('height')}>
                 <Input {...numberProps('height')} />
               </Field>
             </AccordionPanel>
@@ -112,12 +128,18 @@ const PropertiesPanel = () => {
                 <>
                   <Field label="Name">
                     <Input
+                      disabled={!store.editable}
                       value={sel.name ?? ''}
                       onChange={(e, data) => store.updatePlanItem(sel.id, { name: data.value })}
                     />
                   </Field>
                   <Field label="Type">
-                    <Input value={store.floorItemTypes[sel.type]?.name ?? sel.type} readOnly />
+                    <TypeSelect
+                      types={store.floorItemTypes}
+                      value={sel.type}
+                      disabled={!store.editable}
+                      onChange={(type) => store.updatePlanItem(sel.id, { type })}
+                    />
                   </Field>
                   <Subtitle2 className={styles.groupTitle}>Position (grid units)</Subtitle2>
                   <Field label="X / Y">
@@ -130,6 +152,7 @@ const PropertiesPanel = () => {
                     <Input
                       type="number"
                       step={15}
+                      disabled={!store.editable}
                       value={rotationDraft ?? String(fmt(sel.rotation))}
                       onChange={(e, data) => {
                         setRotationDraft(data.value);

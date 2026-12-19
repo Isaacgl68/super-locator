@@ -1,0 +1,63 @@
+# Frontend
+
+React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-icons`), MobX, `konva` + `react-konva`, Sass.
+
+## Commands (`cd frontend`)
+- `npm run dev`: Vite dev server (needs the backend on `localhost:3001`: `vite.config.js` proxies `/super-api`)
+- `npm run build` / `npm run preview`
+- `npm run lint`: ESLint (flat config, `eslint.config.js`). Two old errors in `MockApis.js` are expected; `npx eslint src` should be clean.
+
+## Entry points (two apps)
+Vite multi-page (`build.rollupOptions.input` in `vite.config.js`):
+- `index.html` → `src/apps/user/` = end user app, the default (item search; placeholder for now).
+- `admin/index.html` → `src/apps/admin/` = admin app at `/admin/`.
+
+Any `/admin...` path without a file extension gets the admin page: in dev the `adminFallback` plugin in
+`vite.config.js`, on the single server the not-found handler in `backend/src/app.js`.
+
+### Admin app (`src/apps/admin/`)
+- `AdminApp.jsx` picks the module from the query string (no router library; `history.pushState` + `popstate`,
+  so reload and back/forward work): `/admin/` = stores (entry point), `/admin/?view=chains` = chains,
+  `/admin/?storeId=1000` = that store's floor editor (shown under Stores). Leaving the floor editor with
+  unsaved changes asks first (`floorEditorStore.isDirty`).
+- `NavRail.jsx`: left navigation rail (Stores, Chains); the selected section's icon is filled. Shown on the list
+  pages only: the floor editor has its own left toolbar instead (one left bar per screen), and the header's back
+  arrow returns to Stores.
+
+## Code layout
+- `src/modules/<name>/`: one folder per feature; each exports its public parts from `index.js`.
+  - `stores`: see `src/modules/stores/CLAUDE.md`.
+  - `chains`: see `src/modules/chains/CLAUDE.md`.
+  - `floorEditor`: see `src/modules/floorEditor/CLAUDE.md`.
+- `src/shared/`: used by both apps.
+  - `api.js`: all backend calls (see below).
+  - `ConfirmDeleteDialog.jsx`: "Delete X?" popup (`name`, `message`, `onConfirm` promise), used by chains and stores.
+  - `AppHeader.jsx`: top bar (`title`, optional `onBack`, children on the right).
+  - `ListPage.jsx`: loads data and shows a card grid with loading/error/empty states. Props: `load(signal)`
+    (keep it stable, e.g. module level, or it reloads every render), `rowsOf`, `renderRow`, optional `toolbar`
+    + `shownRows` (filters/sort, with an "N of M" count and "no match" text), `actions` (next to the title),
+    `reloadKey` (change it to load again; old rows stay shown meanwhile).
+  - `renderApp.jsx` (mounts an app in `FluentProvider` / `webLightTheme`), `index.css` (root layout: `.app-root`, `.app-body`).
+- Leftovers, unused: `src/TestComponent.jsx`, `src/test.scss`, `src/colors.scss`, `src/assets/react.svg`,
+  `modules/floorEditor/components/tenp.js`; mock wiring: `vite-plugin-mock` with an empty `mock/`, `MockApis.js`,
+  `data/` (the backend seed was copied from `data/`). All can be removed.
+
+## Styling
+Components use Fluent components and Griffel `makeStyles` with `tokens` (no Sass), except `MainPanel.scss`
+and `FloorEditor.scss` in the floor editor. Don't add global `button`/element CSS to `shared/index.css`: it
+would override Fluent styling.
+
+## API client (`src/shared/api.js`)
+GET helpers unwrap a `{ code, data, message }` envelope (code `0` = success) if present, else use the raw
+JSON (what the backend returns). `sendJSON` (POST/PUT/PATCH) and `deleteJSON` throw with the server's
+`message`. Calls: chains (list/create/update/delete), retail sectors, stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
+types, save floor plan. All functions take an optional `AbortSignal` last.
+
+## Gotchas
+- ESLint `no-unused-vars` doesn't see JSX use of a capitalised name destructured from arguments
+  (`({ Icon }) => <Icon/>`); assign it to a variable first. `react-refresh/only-export-components`: a
+  component file should export only components (name `observer(function Name() {...})`).
+- Fluent `Dropdown` doesn't support `clearable` with `multiselect` (console error); in multiselect mode
+  its options aren't `role="option"`, so pick them by text in browser tests.
+- Browser check: run Vite on a spare port (`npx vite --port 5299 --strictPort`) with the backend up, then
+  drive it with `playwright-cli run-code "<async page => {...}>"`.

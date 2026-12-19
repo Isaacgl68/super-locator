@@ -82,7 +82,7 @@ const PlanItemShape = observer(({ item }) => {
       offsetX={w / 2}
       offsetY={h / 2}
       rotation={item.rotation}
-      draggable
+      draggable={store.editable}
       onMouseDown={select}
       onTap={select}
       onDragStart={() => { select(); hideHover(); }}
@@ -90,7 +90,7 @@ const PlanItemShape = observer(({ item }) => {
       onDragEnd={onDragEnd}
       onTransformStart={hideHover}
       onTransformEnd={onTransformEnd}
-      onMouseEnter={(e) => { setCursor(e, 'move'); showHover(e); }}
+      onMouseEnter={(e) => { setCursor(e, store.editable ? 'move' : 'default'); showHover(e); }}
       onMouseMove={showHover}
       onMouseLeave={(e) => { setCursor(e, ''); hideHover(); }}
     >

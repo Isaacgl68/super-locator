@@ -5,6 +5,7 @@ import { store } from '../model';
 import { GRID_UNIT_SIZE } from '../model/constants';
 import FloorCanvas from '../components/FloorCanvas';
 import FloorTooltip from '../components/FloorTooltip';
+import MiniMap from '../components/MiniMap';
 
 const MainPanel = () => {
   const containerRef = useRef(null);
@@ -40,6 +41,7 @@ const MainPanel = () => {
     <div className="main-panel" ref={containerRef}>
       <div className="floor-canvas"><FloorCanvas /></div>
       <FloorTooltip />
+      <MiniMap />
     </div>
   );
 };

@@ -1,11 +1,16 @@
 import * as stores from '../../db/stores.js'
 import * as catalog from '../../db/catalog.js'
+import { tx } from '../../db/connection.js'
+
+// A new store gets one empty floor, so the floor editor can open it.
+const FIRST_FLOOR = { name: 'Floor 1', width: 45, height: 30 }
 
 const id = { type: 'integer', minimum: 0 }
 const nullableId = { type: ['integer', 'null'], minimum: 0 }
 const name = { type: 'string', minLength: 1, maxLength: 200 }
 const size = { type: 'integer', minimum: 1, maximum: 1000 }
-const coord = { type: 'integer', minimum: -1000, maximum: 1000 }
+const coord = { type: 'number', minimum: -1000, maximum: 1000 }
+const degrees = { type: 'number', minimum: 0, exclusiveMaximum: 360 }
 
 const idParams = { type: 'object', properties: { id }, required: ['id'] }
 const body = (properties, required = []) => ({
@@ -16,8 +21,17 @@ const body = (properties, required = []) => ({
 })
 const patchOf = (properties) => ({ ...body(properties), minProperties: 1 })
 
+const uuid = { type: 'string', format: 'uuid' }
+const sectorId = { type: ['string', 'null'], pattern: '^[a-z][a-z0-9-]{0,49}$' }
+const chainProps = { name, sectorId }
+const chainParams = { type: 'object', properties: { id: uuid }, required: ['id'] }
+const text = { type: ['string', 'null'], maxLength: 200 }
+// sectorId null = inherit the chain's sector
+const storeProps = {
+  name, chainId: { type: ['string', 'null'], format: 'uuid' }, sectorId, address1: text, address2: text, city: text,
+}
 const floorProps = { name, width: size, height: size }
-const planItemProps = { type: id, name: { type: 'string', maxLength: 200 }, x: coord, y: coord, width: size, height: size, rotation: { type: 'boolean' } }
+const planItemProps = { type: id, name: { type: 'string', maxLength: 200 }, x: coord, y: coord, width: size, height: size, rotation: degrees }
 const categoryProps = { name, parentId: nullableId }
 const itemProps = { name, categoryId: nullableId, planItemId: nullableId }
 const typeProps = { name, color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' } }
@@ -34,6 +48,28 @@ export default async function adminRoutes(fastify) {
     if (!deleted) throw notFound(`${what} not found`)
     return reply.code(204).send()
   }
+
+  // chains
+  fastify.post('/chains', { schema: { body: body({ id: uuid, ...chainProps }, ['name']) } },
+    async (req, reply) => reply.code(201).send(stores.createChain(db, req.body)))
+  fastify.patch('/chains/:id', { schema: { params: chainParams, body: patchOf(chainProps) } },
+    async (req) => found(stores.updateChain(db, req.params.id, req.body), 'chain'))
+  fastify.delete('/chains/:id', { schema: { params: chainParams } },
+    async (req, reply) => gone(stores.deleteChain(db, req.params.id), 'chain', reply))
+
+  // stores (chainId / sectorId must exist, else 409)
+  fastify.post('/stores', { schema: { body: body({ id, ...storeProps }, ['name']) } }, async (req, reply) => {
+    const store = tx(db, () => {
+      const created = stores.createStore(db, req.body)
+      stores.createFloor(db, created.id, FIRST_FLOOR)
+      return created
+    })
+    return reply.code(201).send(store)
+  })
+  fastify.patch('/stores/:id', { schema: { params: idParams, body: patchOf(storeProps) } },
+    async (req) => found(stores.updateStore(db, req.params.id, req.body), 'store'))
+  fastify.delete('/stores/:id', { schema: { params: idParams } },
+    async (req, reply) => gone(stores.deleteStore(db, req.params.id), 'store', reply))
 
   // floors
   fastify.post('/stores/:storeId/floors', {
@@ -56,6 +92,21 @@ export default async function adminRoutes(fastify) {
   })
   fastify.patch('/plan-items/:id', { schema: { params: idParams, body: patchOf(planItemProps) } },
     async (req) => found(stores.updatePlanItem(db, req.params.id, req.body), 'plan item'))
+  // Save the whole floor plan at once: floor props + its complete plan item list
+  // (listed with id = update, without = create, missing = delete).
+  fastify.put('/floors/:id/plan', {
+    schema: {
+      params: idParams,
+      body: body({
+        ...floorProps,
+        planItems: {
+          type: 'array',
+          maxItems: 5000,
+          items: body({ id, ...planItemProps }, ['type', 'x', 'y', 'width', 'height']),
+        },
+      }, ['planItems']),
+    },
+  }, async (req) => found(stores.saveFloorPlan(db, req.params.id, req.body), 'floor'))
   fastify.delete('/plan-items/:id', { schema: { params: idParams } },
     async (req, reply) => gone(stores.deletePlanItem(db, req.params.id), 'plan item', reply))
 

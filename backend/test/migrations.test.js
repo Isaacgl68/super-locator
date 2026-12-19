@@ -1,0 +1,95 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { MIGRATIONS } from '../src/db/schema.js'
+import { tx } from '../src/db/connection.js'
+
+test('migration 2: boolean rotation -> degrees, items keep their placement', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  db.exec(MIGRATIONS[0])
+  db.exec(`
+    INSERT INTO stores VALUES (1, 's');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+    INSERT INTO floor_item_types VALUES (1, 't', '#000000');
+    INSERT INTO plan_items (id, floor_id, type_id, x, y, width, height, rotation) VALUES
+      (1, 1, 1, 0, 10, 4, 1, 1), (2, 1, 1, 15, 10, 4, 1, 0);
+    INSERT INTO items (id, name, plan_item_id) VALUES (1, 'a', 1), (2, 'b', 2), (3, 'c', NULL);
+  `)
+  tx(db, () => db.exec(MIGRATIONS[1]))
+
+  const rows = db.prepare('SELECT id, x, y, width, height, rotation FROM plan_items ORDER BY id').all().map((r) => ({ ...r }))
+  assert.deepEqual(rows, [
+    { id: 1, x: -1.5, y: 11.5, width: 4, height: 1, rotation: 90 },
+    { id: 2, x: 15, y: 10, width: 4, height: 1, rotation: 0 },
+  ])
+  const places = db.prepare('SELECT id, plan_item_id FROM items ORDER BY id').all().map((r) => ({ ...r }))
+  assert.deepEqual(places, [{ id: 1, plan_item_id: 1 }, { id: 2, plan_item_id: 2 }, { id: 3, plan_item_id: null }])
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
+  // the FK from items still points at the rebuilt table
+  db.exec('DELETE FROM plan_items WHERE id = 1')
+  assert.equal(db.prepare('SELECT plan_item_id FROM items WHERE id = 1').get().plan_item_id, null)
+})
+
+test('migration 3: chains table, existing stores have no chain', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  db.exec(MIGRATIONS[0])
+  db.exec(`INSERT INTO stores VALUES (1, 's')`)
+  tx(db, () => db.exec(MIGRATIONS[1]))
+  tx(db, () => db.exec(MIGRATIONS[2]))
+
+  assert.equal(db.prepare('SELECT chain_id FROM stores WHERE id = 1').get().chain_id, null)
+  db.exec(`INSERT INTO chains VALUES (7, 'c'); UPDATE stores SET chain_id = 7`)
+  db.exec('DELETE FROM chains WHERE id = 7')
+  assert.equal(db.prepare('SELECT chain_id FROM stores WHERE id = 1').get().chain_id, null)
+})
+
+test('migration 4: chain ids become text, stores keep their chain, floors survive the rebuild', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 3; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO chains VALUES (7, 'c');
+    INSERT INTO stores (id, name, chain_id) VALUES (1, 's', 7), (2, 't', NULL);
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+  `)
+  runMigration(db, MIGRATIONS[3], 4)
+
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 4)
+  assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1)
+  assert.deepEqual({ ...db.prepare('SELECT id, name, sector_id FROM chains').get() }, { id: '7', name: 'c', sector_id: null })
+  const stores = db.prepare('SELECT id, chain_id FROM stores ORDER BY id').all().map((r) => ({ ...r }))
+  assert.deepEqual(stores, [{ id: 1, chain_id: '7' }, { id: 2, chain_id: null }])
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM floors').get().n, 1)
+  // the FKs point at the rebuilt tables
+  db.exec(`DELETE FROM chains WHERE id = '7'`)
+  assert.equal(db.prepare('SELECT chain_id FROM stores WHERE id = 1').get().chain_id, null)
+  db.exec('DELETE FROM stores WHERE id = 1')
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM floors').get().n, 0)
+})
+
+test('migration 5: store sector + address columns, existing stores inherit and keep their floors', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 4; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO retail_sectors VALUES ('supermarket', 'S'), ('pharmacy', 'P');
+    INSERT INTO chains VALUES ('c1', 'c', 'supermarket');
+    INSERT INTO stores (id, name, chain_id) VALUES (1, 's', 'c1');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+  `)
+  runMigration(db, MIGRATIONS[4], 5)
+
+  assert.deepEqual(
+    { ...db.prepare('SELECT sector_id, address1, address2, city FROM stores WHERE id = 1').get() },
+    { sector_id: null, address1: null, address2: null, city: null },
+  )
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM floors').get().n, 1)
+  db.exec(`UPDATE stores SET sector_id = 'pharmacy' WHERE id = 1`)
+  assert.throws(() => db.exec(`UPDATE stores SET sector_id = 'nope' WHERE id = 1`), /FOREIGN KEY/)
+  db.exec(`DELETE FROM retail_sectors WHERE id = 'pharmacy'`)
+  assert.equal(db.prepare('SELECT sector_id FROM stores WHERE id = 1').get().sector_id, null)
+})

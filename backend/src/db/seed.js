@@ -1,5 +1,8 @@
 // Demo data: floor item types + store 1000 come from the JSON files the
-// frontend mocks used; the catalog (categories/items) is a small demo set.
+// frontend mocks used; the catalog (categories/items) is a small demo set;
+// chains.json = retail sectors + real Israeli chains (fixed UUIDs);
+// stores.json = demo Shufersal + Super-Pharm stores (made-up addresses);
+// FLOOR_PLANS = demo floor plans (with catalog items) for some of those stores.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,9 +13,97 @@ const readSeed = (name) => JSON.parse(readFileSync(resolve(SEED_DIR, name), 'utf
 
 const STORE_ID = 1000
 const STORE_NAME = 'Demo Store'
+const FLOOR_PLANS = ['store-1004.json', 'store-1006.json']
 
 export function isEmpty(db) {
   return db.prepare('SELECT COUNT(*) AS n FROM stores').get().n === 0
+}
+
+/**
+ * Load retail sectors and chains from seed/chains.json. Rows that already exist
+ * (same id) are left alone, so it is safe on a DB that has data; the demo store
+ * gets its chain if it has none. Call inside a transaction (seed does).
+ * @returns {{ sectors: number, chains: number }} rows added
+ */
+export function seedChains(db) {
+  const { sectors, chains, demoStoreChain } = readSeed('chains.json')
+  const addSector = db.prepare('INSERT OR IGNORE INTO retail_sectors (id, name) VALUES (?, ?)')
+  const addChain = db.prepare('INSERT OR IGNORE INTO chains (id, name, sector_id) VALUES (?, ?, ?)')
+  const added = { sectors: 0, chains: 0 }
+  for (const t of sectors) added.sectors += addSector.run(t.id, t.name).changes
+  for (const c of chains) added.chains += addChain.run(c.id, c.name, c.sectorId ?? null).changes
+
+  const demoChain = chains.find((c) => c.name === demoStoreChain)
+  if (demoChain) {
+    db.prepare('UPDATE stores SET chain_id = ? WHERE id = ? AND chain_id IS NULL').run(demoChain.id, STORE_ID)
+  }
+  return added
+}
+
+/**
+ * Add the demo stores from seed/stores.json (Shufersal + Super-Pharm branches),
+ * each with one empty floor. Stores that already exist (same id) are left alone.
+ * Needs the chains (seedChains first). Call inside a transaction (seed does).
+ * @returns {number} stores added
+ */
+export function seedStores(db) {
+  const { floor, stores } = readSeed('stores.json')
+  const chainId = db.prepare('SELECT id FROM chains WHERE name = ?')
+  const addStore = db.prepare(
+    `INSERT OR IGNORE INTO stores (id, name, chain_id, sector_id, address1, address2, city)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  )
+  const addFloor = db.prepare('INSERT INTO floors (store_id, name, width, height) VALUES (?, ?, ?, ?)')
+  let added = 0
+  for (const s of stores) {
+    const chain = s.chain ? chainId.get(s.chain)?.id : null
+    if (chain === undefined) throw new Error(`stores.json: no chain named ${s.chain}`)
+    const { changes } = addStore.run(s.id, s.name, chain, s.sectorId ?? null, s.address1 ?? null, s.address2 ?? null, s.city ?? null)
+    if (changes) addFloor.run(s.id, floor.name, floor.width, floor.height)
+    added += changes
+  }
+  return added
+}
+
+/**
+ * Fill the first floor of the stores in FLOOR_PLANS (seed/store-*.json: floor
+ * size, plan items, catalog items placed on them). A store that is missing or
+ * whose first floor already has plan items is skipped. Adds the catalog.json
+ * categories that are missing, since the items use them. Call inside a
+ * transaction (seed does).
+ * @returns {number} floor plans filled
+ */
+export function seedFloorPlans(db) {
+  const addCat = db.prepare('INSERT OR IGNORE INTO categories (id, name, parent_id) VALUES (?, ?, ?)')
+  for (const c of readSeed('catalog.json').categories) addCat.run(c.id, c.name, c.parentId ?? null)
+
+  const firstFloor = db.prepare('SELECT id FROM floors WHERE store_id = ? ORDER BY sort_order, id LIMIT 1')
+  const hasItems = db.prepare('SELECT 1 FROM plan_items WHERE floor_id = ? LIMIT 1')
+  const setFloor = db.prepare('UPDATE floors SET name = ?, width = ?, height = ? WHERE id = ?')
+  const addPlan = db.prepare(
+    `INSERT INTO plan_items (floor_id, type_id, name, x, y, width, height, rotation)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+  const addItem = db.prepare('INSERT INTO items (name, category_id, plan_item_id) VALUES (?, ?, ?)')
+  let filled = 0
+  for (const file of FLOOR_PLANS) {
+    const { storeId, floor, planItems, items } = readSeed(file)
+    const floorId = firstFloor.get(storeId)?.id
+    if (floorId === undefined || hasItems.get(floorId)) continue
+    setFloor.run(floor.name, floor.width, floor.height, floorId)
+    const ids = new Map()
+    for (const p of planItems) {
+      const { lastInsertRowid } = addPlan.run(floorId, Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
+      ids.set(p.key, lastInsertRowid)
+    }
+    for (const i of items) {
+      const planItemId = i.planItem ? ids.get(i.planItem) : null
+      if (planItemId === undefined) throw new Error(`${file}: no plan item with key ${i.planItem}`)
+      addItem.run(i.name, i.categoryId ?? null, planItemId)
+    }
+    filled++
+  }
+  return filled
 }
 
 export function seed(db) {
@@ -25,6 +116,7 @@ export function seed(db) {
     for (const t of Object.values(types)) addType.run(Number(t.id), t.name, t.color)
 
     db.prepare('INSERT INTO stores (id, name) VALUES (?, ?)').run(STORE_ID, STORE_NAME)
+    seedChains(db)
     db.prepare('INSERT INTO floors (id, store_id, name, width, height) VALUES (?, ?, ?, ?, ?)')
       .run(Number(floor.id), STORE_ID, floor.name, floor.width, floor.height)
 
@@ -33,7 +125,7 @@ export function seed(db) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     for (const p of planItems) {
-      addPlan.run(Number(p.id), Number(floor.id), Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ? 1 : 0)
+      addPlan.run(Number(p.id), Number(floor.id), Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
     }
 
     // parents are listed before their children in catalog.json
@@ -42,13 +134,16 @@ export function seed(db) {
 
     const addItem = db.prepare('INSERT INTO items (name, category_id, plan_item_id) VALUES (?, ?, ?)')
     for (const i of items) addItem.run(i.name, i.categoryId ?? null, i.planItemId ?? null)
+
+    seedStores(db)
+    seedFloorPlans(db)
   })
 }
 
 /** Delete every row (children first) so the seed can be re-applied. */
 export function clear(db) {
   tx(db, () => {
-    for (const t of ['items', 'categories', 'plan_items', 'floors', 'stores', 'floor_item_types']) {
+    for (const t of ['items', 'categories', 'plan_items', 'floors', 'stores', 'chains', 'retail_sectors', 'floor_item_types']) {
       db.exec(`DELETE FROM ${t}`)
     }
   })

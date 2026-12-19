@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Text, makeStyles, tokens } from '@fluentui/react-components';
-import { NavigationRegular } from '@fluentui/react-icons';
+import { ArrowLeftRegular } from '@fluentui/react-icons';
 
 const useStyles = makeStyles({
   root: {
@@ -25,22 +25,31 @@ const useStyles = makeStyles({
   },
 });
 
-const HeaderPanel = () => {
+/**
+ * Top bar shared by the admin and end user apps.
+ * @param {string} title
+ * @param {() => void} [onBack] shows a back button when given
+ * @param {React.ReactNode} [children] extra content on the right
+ */
+const AppHeader = ({ title, onBack, children }) => {
   const styles = useStyles();
   return (
     <header className={styles.root}>
-      <Button
-        appearance="transparent"
-        className={styles.onBrand}
-        icon={<NavigationRegular />}
-        aria-label="menu"
-      />
+      {onBack && (
+        <Button
+          appearance="transparent"
+          className={styles.onBrand}
+          icon={<ArrowLeftRegular />}
+          aria-label="back"
+          onClick={onBack}
+        />
+      )}
       <Text as="h1" size={500} weight="semibold" className={styles.title}>
-        Super App
+        {title}
       </Text>
-      <Button appearance="transparent" className={styles.onBrand}>Login</Button>
+      {children}
     </header>
   );
 };
 
-export default HeaderPanel;
+export default AppHeader;

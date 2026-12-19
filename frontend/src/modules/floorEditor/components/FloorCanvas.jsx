@@ -7,31 +7,51 @@ import PlanItemShape from './PlanItemShape.jsx';
 
 const WHEEL_ZOOM_STEP = 1.1;
 const ROTATION_SNAPS = [0, 45, 90, 135, 180, 225, 270, 315];
+// Darker grid lines every MAJOR_GRID units (on top of the 1-unit grid).
+const MAJOR_GRID = 10;
 
-/** Floor background and grid lines (not interactive except for deselecting). */
+// Floor "shadow": a plain offset rect, SHADOW_PX on screen. A blurred Konva
+// shadow is recomputed on every pan/zoom frame, which is costly on big floors.
+const SHADOW_PX = 4;
+
+/** Floor background and grid lines (not interactive). */
 const FloorBackground = observer(() => {
   const w = (store.floorData?.width ?? 0) * U;
   const h = (store.floorData?.height ?? 0) * U;
+  const zoom = store.zoomLevel;
   if (!w || !h) return null;
+  const shadow = SHADOW_PX / zoom;
   return (
     <>
-      <Rect name="floor" width={w} height={h} fill="white" shadowColor="black" shadowOpacity={0.15} shadowBlur={12} />
-      <Shape
-        listening={false}
-        stroke="#e3e3e3"
-        strokeWidth={1}
-        strokeScaleEnabled={false}
-        sceneFunc={(ctx, shape) => {
-          ctx.beginPath();
-          for (let x = 0; x <= w; x += U) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-          for (let y = 0; y <= h; y += U) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-          ctx.strokeShape(shape);
-        }}
-      />
+      <Rect x={shadow} y={shadow} width={w} height={h} fill="rgba(0,0,0,0.12)" listening={false} perfectDrawEnabled={false} />
+      <Rect name="floor" width={w} height={h} fill="white" perfectDrawEnabled={false} />
+      <GridLines w={w} h={h} step={U} skip={MAJOR_GRID * U} stroke="#e3e3e3" />
+      <GridLines w={w} h={h} step={MAJOR_GRID * U} stroke="#c8c8c8" />
       <Rect width={w} height={h} stroke="#9e9e9e" strokeWidth={1} strokeScaleEnabled={false} listening={false} />
     </>
   );
 });
+
+/**
+ * One path of grid lines every `step` px (stage units) inside a w x h floor,
+ * leaving out lines on multiples of `skip` (drawn by the major grid).
+ */
+const GridLines = ({ w, h, step, skip, stroke }) => (
+  <Shape
+    listening={false}
+    stroke={stroke}
+    strokeWidth={1}
+    strokeScaleEnabled={false}
+    perfectDrawEnabled={false}
+    sceneFunc={(ctx, shape) => {
+      const keep = (v) => !skip || Math.round(v) % skip !== 0;
+      ctx.beginPath();
+      for (let x = step; x < w; x += step) if (keep(x)) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+      for (let y = step; y < h; y += step) if (keep(y)) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.strokeShape(shape);
+    }}
+  />
+);
 
 /** Resize/rotate handles, attached to the selected item's group. */
 const SelectionTransformer = observer(() => {
@@ -40,15 +60,25 @@ const SelectionTransformer = observer(() => {
 
   useEffect(() => {
     const tr = trRef.current;
-    if (!tr) return;
-    const node = sel ? tr.getStage()?.findOne(`#item-${sel.id}`) : null;
-    tr.nodes(node ? [node] : []);
-    tr.getLayer()?.batchDraw();
+    if (!tr) return undefined;
+    const attach = () => {
+      const node = sel ? tr.getStage()?.findOne(`#item-${sel.id}`) : null;
+      tr.nodes(node ? [node] : []);
+      tr.getLayer()?.batchDraw();
+      return node || !sel;
+    };
+    // A just-added item's group can be committed to the stage after this
+    // effect runs (separate observer render): try again on the next frame.
+    if (attach()) return undefined;
+    const frame = requestAnimationFrame(attach);
+    return () => cancelAnimationFrame(frame);
   }, [sel, sel?.x, sel?.y, sel?.width, sel?.height, sel?.rotation]);
 
   return (
     <Transformer
       ref={trRef}
+      resizeEnabled={store.editable}
+      rotateEnabled={store.editable}
       keepRatio={false}
       flipEnabled={false}
       ignoreStroke
@@ -57,6 +87,8 @@ const SelectionTransformer = observer(() => {
       borderStroke="#FF9800"
       anchorStroke="#FF9800"
       anchorSize={9}
+      // Keep the handles just outside the item so small items stay draggable.
+      padding={6}
       anchorCornerRadius={2}
       boundBoxFunc={(oldBox, newBox) =>
         Math.abs(newBox.width) < 10 || Math.abs(newBox.height) < 10 ? oldBox : newBox}
@@ -80,11 +112,6 @@ const FloorCanvas = observer(() => {
     if (e.target === e.target.getStage()) store.setStagePos(e.target.position());
   };
 
-  const onBackgroundDown = (e) => {
-    const t = e.target;
-    if (t === t.getStage() || t.name() === 'floor') store.setSelectedItem(null);
-  };
-
   if (!viewSize.width || !viewSize.height) return null;
 
   return (
@@ -99,8 +126,6 @@ const FloorCanvas = observer(() => {
       onWheel={onWheel}
       onDragStart={() => store.setHover(null)}
       onDragEnd={onStageDragEnd}
-      onMouseDown={onBackgroundDown}
-      onTouchStart={onBackgroundDown}
     >
       <Layer listening>
         <FloorBackground />

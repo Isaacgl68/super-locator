@@ -7,6 +7,8 @@ const id = { type: 'integer', minimum: 0 }
 export default async function publicRoutes(fastify) {
   const { db } = fastify
 
+  fastify.get('/chains', async () => stores.listChains(db))
+
   fastify.get('/stores', async () => stores.listStores(db))
 
   // Shape consumed by the frontend: { floor, planItems } plus store/floors.
@@ -30,6 +32,8 @@ export default async function publicRoutes(fastify) {
   )
 
   fastify.get('/metadata/floorItemTypes', async () => stores.listFloorItemTypes(db))
+
+  fastify.get('/metadata/retailSectors', async () => stores.listRetailSectors(db))
 
   fastify.get('/categories', async () => catalog.listCategories(db))
 
