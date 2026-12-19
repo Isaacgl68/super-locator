@@ -1,5 +1,5 @@
 import { makeObservable, observable, action, computed, runInAction } from 'mobx';
-import { center, fromApiPlanItem, fromCenter, normalizeAngle, snapCenter } from './geometry';
+import { center, fromApiPlanItem, fromCenter, halfExtents, normalizeAngle, snapCenter } from './geometry';
 import { getStore, saveFloorPlan } from '../../../shared/api.js';
 import { GRID_UNIT_SIZE } from './constants';
 
@@ -68,6 +68,7 @@ class Store {
       showMiniMap: observable,
       toggleMiniMap: action,
       centerOn: action,
+      revealItem: action,
       selectedItem: computed,
       setSelectedItem: action,
       setPlanItems: action,
@@ -266,6 +267,21 @@ class Store {
   centerOn(x, y) {
     const s = this.zoomLevel * GRID_UNIT_SIZE;
     this.setStagePos({ x: this.viewSize.width / 2 - x * s, y: this.viewSize.height / 2 - y * s });
+  }
+  /** Pan to the plan item if any part of it is outside the view (picked from the items list). */
+  revealItem(id) {
+    const item = this.planItems.find(i => i.id === id);
+    if (!item || !this.viewSize.width) return;
+    const s = this.zoomLevel * GRID_UNIT_SIZE;
+    const c = center(item);
+    const h = halfExtents(item.width, item.height, item.rotation);
+    const left = (c.x - h.x) * s + this.stagePos.x;
+    const top = (c.y - h.y) * s + this.stagePos.y;
+    const right = (c.x + h.x) * s + this.stagePos.x;
+    const bottom = (c.y + h.y) * s + this.stagePos.y;
+    if (left < 0 || top < 0 || right > this.viewSize.width || bottom > this.viewSize.height) {
+      this.centerOn(c.x, c.y);
+    }
   }
   /** Scale and center so the whole floor is visible. `unit` = px per grid unit. */
   fitFloor(unit) {

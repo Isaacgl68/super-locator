@@ -1,20 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Accordion,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  Caption1,
   Field,
   Input,
-  Subtitle2,
+  Caption1Strong,
+  Text,
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
+import { CursorClickRegular, GridRegular, ShapesRegular, TableSimpleRegular } from '@fluentui/react-icons';
 import { observer } from 'mobx-react';
 import { store } from '../model';
 import TypeSelect from '../components/TypeSelect';
+import PlanItemList from '../components/PlanItemList';
 import { MAX_FLOOR_SIZE } from '../model/constants';
+import TabbedPanel from '../../../shared/TabbedPanel';
 
 const SIZE_HINT = `Whole number, 1–${MAX_FLOOR_SIZE}`;
 const validSize = (text) => {
@@ -26,37 +25,67 @@ const fmt = (n) => Math.round(n * 100) / 100;
 
 const useStyles = makeStyles({
   root: {
-    width: '260px',
-    flexShrink: 0,
-    height: '100%',
-    boxSizing: 'border-box',
-    backgroundColor: tokens.colorNeutralBackground2,
-    borderLeft: `1px solid ${tokens.colorNeutralStroke2}`,
-    display: 'flex',
-    flexDirection: 'column',
-    textAlign: 'start',
+    width: '340px',
+    margin: tokens.spacingHorizontalS,
+    marginLeft: 0,
   },
-  header: {
-    padding: tokens.spacingHorizontalM,
-    backgroundColor: tokens.colorNeutralBackground3,
-    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
-  },
-  content: {
-    flex: 1,
-    overflowY: 'auto',
-    padding: tokens.spacingHorizontalS,
-  },
-  panel: {
+  fields: {
     display: 'flex',
     flexDirection: 'column',
     rowGap: tokens.spacingVerticalS,
-    paddingBottom: tokens.spacingVerticalM,
   },
   groupTitle: {
+    marginTop: tokens.spacingVerticalS,
     color: tokens.colorNeutralForeground3,
+  },
+  // Items tab: the list on the top half, the selected item on the bottom half.
+  split: {
+    flex: 1,
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  half: {
+    flex: 1,
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  details: {
+    flex: 1,
+    minHeight: 0,
+    overflowY: 'auto',
+    // room for focus outlines at the edges
+    paddingInline: '2px',
+  },
+  sectionTitle: {
+    marginTop: tokens.spacingVerticalM,
+    paddingTop: tokens.spacingVerticalM,
+    marginBottom: tokens.spacingVerticalS,
+    borderTop: '1px solid #d9dbe3',
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightBold,
+  },
+  empty: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    rowGap: tokens.spacingVerticalM,
+    paddingTop: tokens.spacingVerticalXL,
+    paddingInline: tokens.spacingHorizontalM,
+    textAlign: 'center',
+  },
+  emptyIcon: {
+    fontSize: '56px',
+    color: '#c9ccd8',
+  },
+  emptyText: {
+    color: '#7c8098',
+    fontWeight: tokens.fontWeightSemibold,
   },
 });
 
+/** Right panel of the floor editor: a Floor tab and an Items tab (items list + the selected item). */
 const PropertiesPanel = () => {
   const styles = useStyles();
 
@@ -69,6 +98,15 @@ const PropertiesPanel = () => {
 
   const sel = store.selectedItem;
   const [rotationDraft, setRotationDraft] = useState(null);
+  const [tab, setTab] = useState('floor');
+  // Items list filter/sort, kept here so it survives switching tabs.
+  const [listFilter, setListFilter] = useState({ query: '', type: '', sort: 'name' });
+
+  // Selecting an item on the canvas shows the items tab.
+  const selectedId = store.selectedItemId;
+  useEffect(() => {
+    if (selectedId != null) setTab('items');
+  }, [selectedId]);
 
   const update = (patch) => store.setFloorData({ ...store.floorData, ...patch });
 
@@ -97,82 +135,99 @@ const PropertiesPanel = () => {
     }),
   });
 
-  return (
-    <div className={styles.root}>
-      <Subtitle2 className={styles.header}>Properties</Subtitle2>
-      <div className={styles.content}>
-        <Accordion multiple collapsible defaultOpenItems={['floor', 'selected']}>
-          <AccordionItem value="floor">
-            <AccordionHeader>Floor</AccordionHeader>
-            <AccordionPanel className={styles.panel}>
-              <Field label="Name">
-                <Input
-                  disabled={!store.editable}
-                  value={store.floorData?.name || ''}
-                  onChange={(e, data) => update({ name: data.value })}
-                />
-              </Field>
-              <Field label="Width" hint={SIZE_HINT} {...sizeFieldProps('width')}>
-                <Input {...numberProps('width')} />
-              </Field>
-              <Field label="Height" hint={SIZE_HINT} {...sizeFieldProps('height')}>
-                <Input {...numberProps('height')} />
-              </Field>
-            </AccordionPanel>
-          </AccordionItem>
+  const floorTab = (
+    <div className={styles.fields}>
+      <Field size="small" label="Name">
+        <Input size="small"
+          disabled={!store.editable}
+          value={store.floorData?.name || ''}
+          onChange={(e, data) => update({ name: data.value })}
+        />
+      </Field>
+      <Field size="small" label="Width" hint={SIZE_HINT} {...sizeFieldProps('width')}>
+        <Input size="small" {...numberProps('width')} />
+      </Field>
+      <Field size="small" label="Height" hint={SIZE_HINT} {...sizeFieldProps('height')}>
+        <Input size="small" {...numberProps('height')} />
+      </Field>
+    </div>
+  );
 
-          <AccordionItem value="selected">
-            <AccordionHeader>Selected</AccordionHeader>
-            <AccordionPanel className={styles.panel}>
-              {sel ? (
-                <>
-                  <Field label="Name">
-                    <Input
-                      disabled={!store.editable}
-                      value={sel.name ?? ''}
-                      onChange={(e, data) => store.updatePlanItem(sel.id, { name: data.value })}
-                    />
-                  </Field>
-                  <Field label="Type">
-                    <TypeSelect
-                      types={store.floorItemTypes}
-                      value={sel.type}
-                      disabled={!store.editable}
-                      onChange={(type) => store.updatePlanItem(sel.id, { type })}
-                    />
-                  </Field>
-                  <Subtitle2 className={styles.groupTitle}>Position (grid units)</Subtitle2>
-                  <Field label="X / Y">
-                    <Input value={`${fmt(sel.x)} / ${fmt(sel.y)}`} readOnly />
-                  </Field>
-                  <Field label="Width / Height">
-                    <Input value={`${fmt(sel.width)} / ${fmt(sel.height)}`} readOnly />
-                  </Field>
-                  <Field label="Rotation (°)">
-                    <Input
-                      type="number"
-                      step={15}
-                      disabled={!store.editable}
-                      value={rotationDraft ?? String(fmt(sel.rotation))}
-                      onChange={(e, data) => {
-                        setRotationDraft(data.value);
-                        const n = Number(data.value);
-                        if (data.value !== '' && Number.isFinite(n)) {
-                          store.rotatePlanItem(sel.id, n);
-                        }
-                      }}
-                      onBlur={() => setRotationDraft(null)}
-                    />
-                  </Field>
-                </>
-              ) : (
-                <Caption1 className={styles.groupTitle}>Click an item on the floor to select it.</Caption1>
-              )}
-            </AccordionPanel>
-          </AccordionItem>
-        </Accordion>
+  const selectedDetails = sel ? (
+    <div className={styles.fields}>
+      <Field size="small" label="Name">
+        <Input size="small"
+          disabled={!store.editable}
+          value={sel.name ?? ''}
+          onChange={(e, data) => store.updatePlanItem(sel.id, { name: data.value })}
+        />
+      </Field>
+      <Field size="small" label="Type">
+        <TypeSelect
+          size="small"
+          types={store.floorItemTypes}
+          value={sel.type}
+          disabled={!store.editable}
+          onChange={(type) => store.updatePlanItem(sel.id, { type })}
+        />
+      </Field>
+      <Caption1Strong className={styles.groupTitle}>Position (grid units)</Caption1Strong>
+      <Field size="small" label="X / Y">
+        <Input size="small" value={`${fmt(sel.x)} / ${fmt(sel.y)}`} readOnly />
+      </Field>
+      <Field size="small" label="Width / Height">
+        <Input size="small" value={`${fmt(sel.width)} / ${fmt(sel.height)}`} readOnly />
+      </Field>
+      <Field size="small" label="Rotation (°)">
+        <Input size="small"
+          type="number"
+          step={15}
+          disabled={!store.editable}
+          value={rotationDraft ?? String(fmt(sel.rotation))}
+          onChange={(e, data) => {
+            setRotationDraft(data.value);
+            const n = Number(data.value);
+            if (data.value !== '' && Number.isFinite(n)) {
+              store.rotatePlanItem(sel.id, n);
+            }
+          }}
+          onBlur={() => setRotationDraft(null)}
+        />
+      </Field>
+    </div>
+  ) : (
+    <div className={styles.empty}>
+      <CursorClickRegular className={styles.emptyIcon} />
+      <Text className={styles.emptyText}>
+        No item is selected. Pick one from the list or on the floor.
+      </Text>
+    </div>
+  );
+
+  const itemsTab = (
+    <div className={styles.split}>
+      <div className={styles.half}>
+        <PlanItemList filter={listFilter} onFilterChange={setListFilter} />
+      </div>
+      <div className={styles.half}>
+        <Text className={styles.sectionTitle}>Selected item</Text>
+        <div className={styles.details}>{selectedDetails}</div>
       </div>
     </div>
+  );
+
+  return (
+    <TabbedPanel
+      className={styles.root}
+      title="Floor Details"
+      titleIcon={<TableSimpleRegular />}
+      selectedTab={tab}
+      onTabSelect={setTab}
+      tabs={[
+        { id: 'floor', label: 'Floor', icon: <GridRegular />, content: floorTab },
+        { id: 'items', label: 'Items', icon: <ShapesRegular />, content: itemsTab },
+      ]}
+    />
   );
 };
 const ObservedPropertiesPanel = observer(PropertiesPanel)

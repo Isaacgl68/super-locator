@@ -28,7 +28,7 @@ const useStyles = makeStyles({
  * Pick a floor item type. `types` = map id -> { id, name, color }, `value` = type id.
  * Calls onChange(typeId) when the user picks a type.
  */
-const TypeSelect = ({ types, value, onChange, disabled }) => {
+const TypeSelect = ({ types, value, onChange, disabled, size }) => {
   const styles = useStyles();
   // Text typed into the filter; null = not filtering (show the selected type's name).
   const [query, setQuery] = useState(null);
@@ -61,6 +61,7 @@ const TypeSelect = ({ types, value, onChange, disabled }) => {
     return (
       <Dropdown
         className={styles.root}
+        size={size}
         disabled={disabled}
         value={selectedName}
         selectedOptions={value ? [value] : []}
@@ -74,6 +75,7 @@ const TypeSelect = ({ types, value, onChange, disabled }) => {
   return (
     <Combobox
       className={styles.root}
+      size={size}
       disabled={disabled}
       placeholder="Type to filter"
       value={query ?? selectedName}

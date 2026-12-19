@@ -14,6 +14,12 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
 
 ## Layout and viewport
 - Three panels in `layout/` (Toolbar, Main, Properties) below the app's `AppHeader`; `FloorEditor.scss` lays them out.
+- `PropertiesPanel` is a `shared/TabbedPanel` ("Floor Details"): a Floor tab (name, size) and an Items tab split
+  in two halves: `components/PlanItemList.jsx` on top (all plan items; search, type filter, sort by
+  name/type/position; filter state kept in `PropertiesPanel` so it survives tab switches) and the selected item's
+  fields below (empty state when nothing is selected). Selection is shared: picking a row selects the item and
+  `store.revealItem` pans the canvas to it if it is off screen; selecting on the canvas switches to the Items tab and
+  scrolls its row into view. Add a tab = one more `tabs` entry.
 - `MainPanel` sizes a Konva `Stage` to the panel (`components/FloorCanvas.jsx`). 1 grid unit =
   `GRID_UNIT_SIZE` (50px, `model/constants.js`) in stage coordinates.
 - Viewport lives in the store: `zoomLevel` (0.32–2 = a grid square is 16–100px on screen,
