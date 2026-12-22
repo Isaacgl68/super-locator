@@ -1,0 +1,14 @@
+{
+  "comment": "Items of the demo store 1000 in Hebrew. The categories are in categories.json.",
+  "items": [
+    { "name": "חלב מלא 1 ליטר", "categoryId": 101, "planItemId": 10001 },
+    { "name": "חלב רזה 1 ליטר", "categoryId": 101, "planItemId": 10001 },
+    { "name": "גבינת צ'דר 200 גרם", "categoryId": 102, "planItemId": 10001 },
+    { "name": "יוגורט יווני", "categoryId": 100, "planItemId": 10001 },
+    { "name": "ספגטי 500 גרם", "categoryId": 111, "planItemId": 10000 },
+    { "name": "אורז בסמטי 1 ק\"ג", "categoryId": 111, "planItemId": 10000 },
+    { "name": "עגבניות משומרות", "categoryId": 112, "planItemId": 10000 },
+    { "name": "גרגרי חומוס (שימורים)", "categoryId": 112, "planItemId": 10000 },
+    { "name": "שמן זית 500 מ\"ל", "categoryId": 110 }
+  ]
+}

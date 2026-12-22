@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Button,
   Dialog,
@@ -16,12 +16,10 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import Api from '../../shared/api.js';
-import { pathOf, subtreeIds } from './tree.js';
+import { byName, pathOf } from './tree.js';
 
-const TOP_LEVEL = ''; // Dropdown option value for "no parent"
+const TOP_LEVEL = { id: '', path: 'None (top level)' };
 const MAX_NAME = 200; // same limit as the backend
-const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 const useStyles = makeStyles({
   form: {
@@ -37,34 +35,34 @@ const useStyles = makeStyles({
  * category gets the selected one. Closes once the server has saved.
  * Mount it only while open (the form starts from the props on mount).
  * @param {{ id: string, name: string, parentId: string|null } | null} category
- * @param {string|null} [parentId] parent of a new category (Add sub-category)
+ * @param {string|null} [parentId] its parent (of a new one: where "Add sub-category" was clicked)
  * @param {{ id: string, name: string }} sector the selected type
- * @param {{ id: string, name: string, parentId: string|null }[]} categories all categories of that type
- * @param {(category: any) => void} onSaved
+ * @param {{ id: string, name: string, parentId: string|null }[]} categories the categories of that type loaded
+ *   so far, with all the top-level ones (the possible parents)
+ * @param {(values: { name: string, parentId: string|null }) => Promise<any>} onSave creates (in `sector`)/updates the category and closes the popup; rejects on failure
  * @param {() => void} onClose
  */
-const CategoryDialog = ({ category, parentId: newParentId = null, sector, categories, onSaved, onClose }) => {
+const CategoryDialog = ({ category, parentId: startParentId = null, sector, categories, onSave, onClose }) => {
   const styles = useStyles();
   const isNew = !category;
   const [name, setName] = useState(category?.name ?? '');
-  const [parentId, setParentId] = useState((isNew ? newParentId : category.parentId) ?? TOP_LEVEL);
+  const [parent, setParent] = useState(() => (
+    startParentId ? { id: startParentId, path: pathOf(categories, startParentId) } : TOP_LEVEL
+  ));
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  // Possible parents, by full path; not the category itself or anything under it.
-  const parents = useMemo(() => {
-    const excluded = isNew ? new Set() : subtreeIds(categories, category.id);
-    return categories
-      .filter((c) => !excluded.has(c.id))
-      .map((c) => ({ id: c.id, path: pathOf(categories, c.id) }))
-      .sort((a, b) => collator.compare(a.path, b.path));
-  }, [categories, category, isNew]);
-
   const trimmed = name.trim();
   const nameError = touched && !trimmed ? 'Enter a name.' : undefined;
-  const unchanged = !isNew && trimmed === category.name && (parentId || null) === category.parentId;
-  const parentText = parents.find((p) => p.id === parentId)?.path ?? 'None (top level)';
+  const unchanged = !isNew && trimmed === category.name && (parent.id || null) === category.parentId;
+  // The levels are fixed (category › sub-category › product): a parent is a top-level category, a category with
+  // sub-categories stays top level and one with products stays under another.
+  const fixed = !isNew && category.childCount > 0;
+  const parents = [
+    ...(category?.productCount > 0 && category.parentId ? [] : [TOP_LEVEL]),
+    ...categories.filter((c) => !c.parentId && c.id !== category?.id).sort(byName).map((c) => ({ id: c.id, path: c.name })),
+  ];
 
   const submit = async (e) => {
     e.preventDefault();
@@ -73,11 +71,7 @@ const CategoryDialog = ({ category, parentId: newParentId = null, sector, catego
     setSaving(true);
     setError(null);
     try {
-      const values = { name: trimmed, parentId: parentId || null };
-      const saved = isNew
-        ? await Api.createCategory({ ...values, sectorId: sector.id })
-        : await Api.updateCategory(category.id, values);
-      onSaved(saved);
+      await onSave({ name: trimmed, parentId: parent.id || null });
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -85,7 +79,7 @@ const CategoryDialog = ({ category, parentId: newParentId = null, sector, catego
   };
 
   let title = `Edit ${category?.name}`;
-  if (isNew) title = newParentId ? `Add sub-category to ${pathOf(categories, newParentId)}` : 'Add category';
+  if (isNew) title = startParentId ? `Add sub-category to ${pathOf(categories, startParentId)}` : 'Add category';
 
   return (
     <Dialog open modalType="modal" onOpenChange={(_, d) => { if (!d.open && !saving) onClose(); }}>
@@ -111,16 +105,17 @@ const CategoryDialog = ({ category, parentId: newParentId = null, sector, catego
                   onBlur={() => setTouched(true)}
                 />
               </Field>
-              <Field label="Parent category">
+              <Field
+                label="Parent category"
+                hint={fixed ? 'It has sub-categories, so it stays at the top level.' : undefined}
+              >
                 <Dropdown
-                  selectedOptions={[parentId]}
-                  value={parentText}
-                  onOptionSelect={(_, d) => setParentId(d.optionValue ?? TOP_LEVEL)}
+                  disabled={fixed}
+                  selectedOptions={[parent.id]}
+                  value={parent.path}
+                  onOptionSelect={(_, d) => setParent(parents.find((p) => p.id === d.optionValue) ?? parent)}
                 >
-                  <Option value={TOP_LEVEL}>None (top level)</Option>
-                  {parents.map((p) => (
-                    <Option key={p.id} value={p.id}>{p.path}</Option>
-                  ))}
+                  {parents.map((p) => <Option key={p.id} value={p.id}>{p.path}</Option>)}
                 </Dropdown>
               </Field>
             </DialogContent>

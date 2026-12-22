@@ -16,7 +16,6 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import Api from '../../shared/api.js';
 
 const NO_TYPE = ''; // Dropdown option value for "no sector"
 const MAX_NAME = 200; // same limit as the backend
@@ -31,14 +30,14 @@ const useStyles = makeStyles({
 
 /**
  * Popup to add a chain (chain = null) or edit one. Save submits the form;
- * the popup closes once the server has saved it.
+ * the popup closes once the server has saved it (the store closes it: `editing` = null).
  * Mount it only while open (the form starts from `chain` on mount).
  * @param {{ id: string, name: string, sectorId: string|null } | null} chain
  * @param {{ id: string, name: string }[]} sectors
- * @param {(chain: any) => void} onSaved
+ * @param {(values: { name: string, sectorId: string|null }) => Promise<any>} onSave creates/updates the chain; rejects on failure
  * @param {() => void} onClose
  */
-const ChainDialog = ({ chain, sectors, onSaved, onClose }) => {
+const ChainDialog = ({ chain, sectors, onSave, onClose }) => {
   const styles = useStyles();
   const isNew = !chain;
   const [name, setName] = useState(chain?.name ?? '');
@@ -59,8 +58,7 @@ const ChainDialog = ({ chain, sectors, onSaved, onClose }) => {
     setError(null);
     try {
       const values = { name: trimmed, sectorId: sectorId || null };
-      const saved = isNew ? await Api.createChain(values) : await Api.updateChain(chain.id, values);
-      onSaved(saved);
+      await onSave(values);
     } catch (err) {
       setError(err.message);
       setSaving(false);

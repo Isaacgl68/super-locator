@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
+import { observer } from 'mobx-react';
 import {
   Button,
   Card,
@@ -8,15 +9,18 @@ import {
   Option,
   SearchBox,
   Text,
-  Tooltip,
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import { AddRegular, BuildingMultipleRegular, DeleteRegular, DismissRegular, EditRegular } from '@fluentui/react-icons';
-import Api from '../../shared/api.js';
+import { AddRegular, BuildingMultipleRegular, DismissRegular, GridRegular, TableRegular } from '@fluentui/react-icons';
+import { useRootStore } from '../../state/RootStoreContext.js';
 import ListPage from '../../shared/ListPage.jsx';
+import SegmentedToggle from '../../shared/SegmentedToggle.jsx';
+import ChainActions from './ChainActions.jsx';
 import ChainDialog from './ChainDialog.jsx';
+import ChainTable from './ChainTable.jsx';
 import DeleteChainDialog from './DeleteChainDialog.jsx';
+import { SORTS } from './ChainsStore.js';
 
 const useStyles = makeStyles({
   icon: {
@@ -24,162 +28,121 @@ const useStyles = makeStyles({
     color: tokens.colorBrandForeground1,
   },
   search: { width: '240px' },
-  cardActions: { display: 'flex', columnGap: tokens.spacingHorizontalXXS },
   dropdown: { minWidth: '220px' },
+  actions: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalM },
 });
 
+// Cards (default) or a plain table.
+const VIEWS = [
+  { value: 'cards', label: 'Cards', icon: <GridRegular /> },
+  { value: 'table', label: 'Table', icon: <TableRegular /> },
+];
+
 const storesText = (n) => (n === 1 ? '1 store' : `${n} stores`);
-const NO_SECTOR = 'No type';
-
-// Default: by type, then name; chains with no type go last.
-const SORTS = {
-  sector: {
-    label: 'Type, then name',
-    compare: (a, b) => (!a.sectorId - !b.sectorId) || byName(a.sectorName, b.sectorName) || byName(a.name, b.name),
-  },
-  name: { label: 'Name', compare: (a, b) => byName(a.name, b.name) },
-};
-const DEFAULT_SORT = 'sector';
-const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
-const byName = (a, b) => collator.compare(a, b);
-
-// Chains (with their sector name) plus the sectors, each with its number of chains.
-const load = async (signal) => {
-  const [chains, sectors] = await Promise.all([Api.getChains(signal), Api.getRetailSectors(signal)]);
-  const sectorNames = new Map(sectors.map((t) => [t.id, t.name]));
-  const rows = chains.map((c) => ({ ...c, sectorName: (c.sectorId && sectorNames.get(c.sectorId)) || NO_SECTOR }));
-  const counts = new Map();
-  for (const c of chains) counts.set(c.sectorId, (counts.get(c.sectorId) ?? 0) + 1);
-  return { chains: rows, sectors: sectors.map((t) => ({ ...t, chainCount: counts.get(t.id) ?? 0 })) };
-};
 
 /**
- * Admin: the list of retail chains (Shufersal, IKEA...): sort by name/type,
- * filter by name and type, add/edit in a popup, delete after confirming.
+ * Admin: the list of retail chains (Shufersal, IKEA...) as cards (default) or a table:
+ * sort by name/type, filter by name and type, add/edit in a popup, delete after confirming.
+ * All its state is in `rootStore.chains` (ChainsStore.js).
  */
-const ChainsPage = () => {
+const ChainsPage = observer(function ChainsPage() {
   const styles = useStyles();
-  const [editing, setEditing] = useState(null); // { chain: null (add) | chain } while the popup is open
-  const [deleting, setDeleting] = useState(null); // the chain whose delete is being confirmed
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = () => setReloadKey((k) => k + 1);
-  const openEditor = (chain) => setEditing({ chain });
-  const [query, setQuery] = useState('');
-  const [sectorIds, setSectorIds] = useState([]); // empty = all types
-  const [sortBy, setSortBy] = useState(DEFAULT_SORT);
+  const { chains: store } = useRootStore();
 
-  const shownRows = (chains) => {
-    const q = query.trim().toLocaleLowerCase();
-    return chains
-      .filter((c) => !q || c.name.toLocaleLowerCase().includes(q))
-      .filter((c) => sectorIds.length === 0 || sectorIds.includes(c.sectorId))
-      .sort(SORTS[sortBy].compare);
-  };
+  // Load on every visit; the last list (and filters) stay shown meanwhile.
+  useEffect(() => { store.load(); }, [store]);
 
-  const toolbar = ({ sectors }) => {
-    const selectedNames = sectors.filter((t) => sectorIds.includes(t.id)).map((t) => t.name).join(', ');
-    return (
-      <>
-        <Field label="Name">
-          <SearchBox
-            className={styles.search}
-            placeholder="Contains..."
-            value={query}
-            onChange={(_, d) => setQuery(d.value)}
-          />
-        </Field>
-        <Field label="Type">
-          <Dropdown
-            className={styles.dropdown}
-            multiselect
-            placeholder="All types"
-            selectedOptions={sectorIds}
-            value={selectedNames}
-            onOptionSelect={(_, d) => setSectorIds(d.selectedOptions)}
-          >
-            {sectors.map((t) => (
-              <Option key={t.id} value={t.id} text={t.name} disabled={t.chainCount === 0 && !sectorIds.includes(t.id)}>
-                {`${t.name} (${t.chainCount})`}
-              </Option>
-            ))}
-          </Dropdown>
-        </Field>
-        {(query || sectorIds.length > 0) && (
-          <Button
-            appearance="subtle"
-            icon={<DismissRegular />}
-            onClick={() => { setQuery(''); setSectorIds([]); }}
-          >
-            Clear filters
-          </Button>
-        )}
-        <Field label="Sort by">
-          <Dropdown
-            className={styles.dropdown}
-            selectedOptions={[sortBy]}
-            value={SORTS[sortBy].label}
-            onOptionSelect={(_, d) => d.optionValue && setSortBy(d.optionValue)}
-          >
-            {Object.entries(SORTS).map(([id, s]) => (
-              <Option key={id} value={id}>{s.label}</Option>
-            ))}
-          </Dropdown>
-        </Field>
-      </>
-    );
-  };
+  const handlers = { onEdit: store.openEdit, onDelete: store.openDelete };
+  const { sectors, sectorIds } = store;
+  const selectedNames = sectors.filter((t) => sectorIds.includes(t.id)).map((t) => t.name).join(', ');
+
+  const toolbar = (
+    <>
+      <Field label="Name">
+        <SearchBox
+          className={styles.search}
+          placeholder="Contains..."
+          value={store.query}
+          onChange={(_, d) => store.setQuery(d.value)}
+        />
+      </Field>
+      <Field label="Type">
+        <Dropdown
+          className={styles.dropdown}
+          multiselect
+          placeholder="All types"
+          selectedOptions={sectorIds}
+          value={selectedNames}
+          onOptionSelect={(_, d) => store.setSectorIds(d.selectedOptions)}
+        >
+          {sectors.map((t) => (
+            <Option key={t.id} value={t.id} text={t.name} disabled={t.chainCount === 0 && !sectorIds.includes(t.id)}>
+              {`${t.name} (${t.chainCount})`}
+            </Option>
+          ))}
+        </Dropdown>
+      </Field>
+      {store.filtered && (
+        <Button appearance="subtle" icon={<DismissRegular />} onClick={store.clearFilters}>
+          Clear filters
+        </Button>
+      )}
+      <Field label="Sort by">
+        <Dropdown
+          className={styles.dropdown}
+          selectedOptions={[store.sortBy]}
+          value={SORTS[store.sortBy].label}
+          onOptionSelect={(_, d) => d.optionValue && store.setSortBy(d.optionValue)}
+        >
+          {Object.entries(SORTS).map(([id, s]) => (
+            <Option key={id} value={id}>{s.label}</Option>
+          ))}
+        </Dropdown>
+      </Field>
+    </>
+  );
 
   return (
-    <ListPage
-      title="Chains"
-      load={load}
-      reloadKey={reloadKey}
-      actions={({ sectors }) => (
-        <>
-          <Button appearance="primary" icon={<AddRegular />} onClick={() => openEditor(null)}>
-            Add chain
-          </Button>
-          {editing && (
-            <ChainDialog
-              chain={editing.chain}
-              sectors={sectors}
-              onSaved={() => { setEditing(null); reload(); }}
-              onClose={() => setEditing(null)}
+    <>
+      <ListPage
+        title="Chains"
+        rows={store.rows}
+        shown={store.shownRows}
+        error={store.error}
+        actions={(
+          <div className={styles.actions}>
+            <SegmentedToggle label="View" options={VIEWS} value={store.view} onChange={store.setView} iconOnly />
+            <Button appearance="primary" icon={<AddRegular />} onClick={store.openAdd}>
+              Add chain
+            </Button>
+          </div>
+        )}
+        toolbar={toolbar}
+        renderList={store.view === 'table' ? (chains) => <ChainTable chains={chains} {...handlers} /> : undefined}
+        renderRow={(c) => (
+          <Card key={c.id}>
+            <CardHeader
+              image={<BuildingMultipleRegular className={styles.icon} />}
+              header={<Text weight="semibold">{c.name}</Text>}
+              description={<Text size={200}>{c.sectorName} · {storesText(c.storeCount)}</Text>}
+              action={<ChainActions chain={c} {...handlers} />}
             />
-          )}
-          {deleting && (
-            <DeleteChainDialog
-              chain={deleting}
-              onDeleted={() => { setDeleting(null); reload(); }}
-              onClose={() => setDeleting(null)}
-            />
-          )}
-        </>
+          </Card>
+        )}
+      />
+      {store.editing && (
+        <ChainDialog
+          chain={store.editing.chain}
+          sectors={sectors}
+          onSave={store.saveChain}
+          onClose={store.closeDialogs}
+        />
       )}
-      rowsOf={(d) => d.chains}
-      toolbar={toolbar}
-      shownRows={shownRows}
-      renderRow={(c) => (
-        <Card key={c.id}>
-          <CardHeader
-            image={<BuildingMultipleRegular className={styles.icon} />}
-            header={<Text weight="semibold">{c.name}</Text>}
-            description={<Text size={200}>{c.sectorName} · {storesText(c.storeCount)}</Text>}
-            action={
-              <div className={styles.cardActions}>
-                <Tooltip content="Edit" relationship="description" withArrow>
-                  <Button appearance="subtle" icon={<EditRegular />} aria-label={`Edit ${c.name}`} onClick={() => openEditor(c)} />
-                </Tooltip>
-                <Tooltip content="Delete" relationship="description" withArrow>
-                  <Button appearance="subtle" icon={<DeleteRegular />} aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c)} />
-                </Tooltip>
-              </div>
-            }
-          />
-        </Card>
+      {store.deleting && (
+        <DeleteChainDialog chain={store.deleting} onConfirm={store.deleteChain} onClose={store.closeDialogs} />
       )}
-    />
+    </>
   );
-};
+});
 
 export default ChainsPage;

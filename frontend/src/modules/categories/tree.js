@@ -1,74 +1,60 @@
-// Category tree helpers. The API gives one sector's categories as a flat list
-// (parentId = null for the top level); the page shows them as a tree.
+// Category tree helpers. The page loads the tree level by level: a node is a category as the API gives it; the
+// nodes of a search result also carry the part of their contents that matches (`children`, `productHits`).
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 export const byName = (a, b) => collator.compare(a.name, b.name);
 
-/**
- * Build the tree: top-level nodes, each { ...category, children: node[], total }, children by name;
- * total = number of categories below it at any depth (kept when the tree is filtered).
- * A category whose parent isn't in the list is shown at the top level.
- */
-export function buildTree(categories) {
-  const nodes = new Map(categories.map((c) => [c.id, { ...c, children: [] }]));
+/** The top-level nodes of a search result (flat categories + products), nested, children by name. */
+export function buildTree({ categories, products }) {
+  const nodes = new Map(categories.map((c) => [c.id, { ...c, children: [], productHits: [] }]));
   const roots = [];
   for (const node of nodes.values()) {
     const parent = node.parentId && nodes.get(node.parentId);
     (parent ? parent.children : roots).push(node);
   }
-  const sortDeep = (list) => {
-    list.sort(byName);
-    for (const n of list) {
-      sortDeep(n.children);
-      n.total = n.children.reduce((sum, c) => sum + 1 + c.total, 0);
-    }
-    return list;
-  };
-  return sortDeep(roots);
+  for (const node of nodes.values()) node.children.sort(byName);
+  for (const p of products) nodes.get(p.categoryId)?.productHits.push(p);
+  return roots;
 }
 
-/** Ids of a category and everything below it (a category can't be moved under these). */
-export function subtreeIds(categories, id) {
-  const ids = new Set([id]);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const c of categories) {
-      if (c.parentId && ids.has(c.parentId) && !ids.has(c.id)) { ids.add(c.id); grew = true; }
-    }
+/**
+ * What to show under a node: everything in it when it is open (`open`: category id → Loader of
+ * { children, products }), else only what the search found in it (nothing when not searching).
+ * @returns {{ children: object[], products: object[], isOpen: boolean, canToggle: boolean, loading: boolean, error: string|null }}
+ */
+export function contentsOf(node, open) {
+  const children = node.children ?? [];
+  const products = node.productHits ?? [];
+  const inside = node.childCount + node.productCount;
+  const loader = inside > 0 ? open.get(node.id) : undefined;
+  if (!loader) {
+    const canToggle = children.length + products.length < inside; // there is more to load
+    return { children, products, isOpen: false, canToggle, loading: false, error: null };
   }
-  return ids;
+  const { data, error } = loader;
+  const found = new Map(children.map((c) => [c.id, c])); // keep what the search found further down
+  return {
+    children: data ? data.children.map((c) => found.get(c.id) ?? c) : children,
+    products: data ? data.products : products,
+    isOpen: true,
+    canToggle: true,
+    loading: !data && !error,
+    error: data ? null : error,
+  };
 }
 
-/** "Dairy › Milk": a category's name after its parents'. */
+const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+/** "12 sub-categories, 3 products"; '' when there is nothing in it. */
+export const countText = ({ childCount, productCount }) => [
+  childCount > 0 && plural(childCount, 'sub-category', 'sub-categories'),
+  productCount > 0 && plural(productCount, 'product', 'products'),
+].filter(Boolean).join(', ');
+
+/** "Dairy › Milk": a category's name after its parents' (those in `categories`). */
 export function pathOf(categories, id) {
   const byId = new Map(categories.map((c) => [c.id, c]));
   const names = [];
   for (let c = byId.get(id), guard = 0; c && guard < 50; c = byId.get(c.parentId), guard++) names.unshift(c.name);
   return names.join(' › ');
 }
-
-/**
- * Keep the nodes whose name contains `q` (any case) with everything below them,
- * plus the parents leading to them. Matching nodes get `match: true`.
- * Returns the filtered tree (new objects), or the tree itself when q is empty.
- */
-export function filterTree(roots, q) {
-  const needle = q.trim().toLocaleLowerCase();
-  if (!needle) return roots;
-  const walk = (list) => list.flatMap((node) => {
-    if (node.name.toLocaleLowerCase().includes(needle)) {
-      return [{ ...node, match: true, children: markAll(node.children, needle) }];
-    }
-    const children = walk(node.children);
-    return children.length ? [{ ...node, children }] : [];
-  });
-  return walk(roots);
-}
-
-// Under a match everything is shown; still mark the descendants that match too.
-const markAll = (list, needle) => list.map((node) => ({
-  ...node,
-  match: node.name.toLocaleLowerCase().includes(needle),
-  children: markAll(node.children, needle),
-}));

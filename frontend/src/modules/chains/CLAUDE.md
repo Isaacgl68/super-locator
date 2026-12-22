@@ -1,17 +1,26 @@
 # Chains module
 
-Admin list of retail chains (Shufersal, IKEA...). Public part (`index.js`): `ChainsPage`.
+Admin list of retail chains (Shufersal, IKEA...). Public part (`index.js`): `ChainsPage`, `ChainsStore`.
 In the UI a chain's retail sector is called its **Type**.
 
+## `ChainsStore.js` (`rootStore.chains`)
+All the page state (see `src/state/CLAUDE.md`): the chain list (`Loader`: `getChains` + the shared retail sectors),
+`rows` (each chain + `sectorName`, "No type" when none), `sectors` (each + `chainCount`), filters/sort/view,
+`shownRows`, the open dialog (`editing` / `deleting`) and `saveChain` / `deleteChain` (API, close the popup, reload).
+Kept while the admin is on other pages, so filters, sort and view survive a visit elsewhere.
+
 ## `ChainsPage.jsx`
-- Built on `shared/ListPage.jsx`. `load` fetches chains + retail sectors and adds `sectorName` to each chain
-  ("No type" when none) and `chainCount` to each sector.
+- An `observer` built on `shared/ListPage.jsx`, reading and changing `rootStore.chains`; it calls `store.load()`
+  on mount (every visit reloads; the last list stays shown meanwhile).
 - Toolbar, all client-side (25 chains, no server filtering): Name = contains, any case (`SearchBox`); Type =
   multi-select `Dropdown` (none = all; sectors with no chains disabled; shows counts); "Clear filters" button
   while a filter is set; Sort by = "Type, then name" (default, `DEFAULT_SORT`; no-type chains last) or "Name".
   Filter state is not kept in the URL.
-- Each card: edit (pencil) and delete (trash) icon buttons; "Add chain" button next to the title (`actions`,
-  so it shows even with no chains). After a save/delete it bumps `reloadKey` so `ListPage` loads again
+- Two views, picked with `shared/SegmentedToggle.jsx` (icon only) next to "Add chain"; not kept in the URL.
+  **Cards** (default) or a plain **table** (`ChainTable.jsx`, `ListPage` `renderList`): Chain / Type / Stores
+  (count, "None") / actions, in the toolbar's sort order, sticky header (shared look: `shared/tableStyles.js`).
+- Each card / row: edit (pencil) and delete (trash) icon buttons (`ChainActions.jsx`); "Add chain" button next to the title (`actions`,
+  so it shows even with no chains). After a save/delete the store loads again
   (store counts and type counts stay right).
 
 ## Dialogs (mounted only while open, so each open starts fresh)

@@ -1,0 +1,171 @@
+{
+  "sectors": [
+    {
+      "id": "supermarket",
+      "name": "Supermarket"
+    },
+    {
+      "id": "pharmacy",
+      "name": "Pharmacy & Drugstore"
+    },
+    {
+      "id": "furniture",
+      "name": "Furniture & Home"
+    },
+    {
+      "id": "hardware",
+      "name": "Hardware & DIY"
+    },
+    {
+      "id": "electronics",
+      "name": "Electronics"
+    },
+    {
+      "id": "fashion",
+      "name": "Fashion & Clothing"
+    },
+    {
+      "id": "sports",
+      "name": "Sports & Outdoors"
+    },
+    {
+      "id": "books",
+      "name": "Books & Stationery"
+    },
+    {
+      "id": "variety",
+      "name": "Discount & Variety"
+    },
+    {
+      "id": "toys",
+      "name": "Toys & Baby"
+    }
+  ],
+  "chains": [
+    {
+      "id": "5e5443c1-300a-452b-806a-91822bb76930",
+      "name": "Shufersal",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "70dd838f-5f50-4874-b4c3-041f92a1fa9e",
+      "name": "Rami Levy",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "6c56e5ba-7f31-43d1-94d5-001c987cc149",
+      "name": "Yochananof",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "6e841bb8-0ee2-4a82-a4bf-42dc5c42b8cd",
+      "name": "Victory",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "b8618f51-084f-4c41-b04e-d6ce2afac6e3",
+      "name": "Osher Ad",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "80145fe9-1482-423b-9d6e-4bb388020998",
+      "name": "Tiv Taam",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "3b78b939-277c-4a69-be29-2903895d39be",
+      "name": "Carrefour Israel",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "8795a85a-f577-477a-9453-85ee9af75759",
+      "name": "Hatzi Hinam",
+      "sectorId": "supermarket"
+    },
+    {
+      "id": "c99017a4-edbc-4ef1-8b85-c69595e09c66",
+      "name": "Super-Pharm",
+      "sectorId": "pharmacy"
+    },
+    {
+      "id": "1d8ce30b-b35e-4a5b-a92b-294ae4d5cba2",
+      "name": "Be Pharm",
+      "sectorId": "pharmacy"
+    },
+    {
+      "id": "a492f05d-679b-4ea0-80fa-ee73be70bb69",
+      "name": "Good Pharm",
+      "sectorId": "pharmacy"
+    },
+    {
+      "id": "afdb13fb-4f40-44e8-810c-46dd1302c7b9",
+      "name": "IKEA",
+      "sectorId": "furniture"
+    },
+    {
+      "id": "045777ea-f4f6-478a-baa5-f9a9cb3f9677",
+      "name": "Golf & Co",
+      "sectorId": "furniture"
+    },
+    {
+      "id": "2e943f03-e558-4a78-ab1f-66e3c4385883",
+      "name": "Home Center",
+      "sectorId": "hardware"
+    },
+    {
+      "id": "0598d34a-e9a0-4ad3-8be8-c9f5fb53dedd",
+      "name": "ACE",
+      "sectorId": "hardware"
+    },
+    {
+      "id": "9a86964e-91fc-45ca-ba4d-7f01bafb1d8c",
+      "name": "KSP",
+      "sectorId": "electronics"
+    },
+    {
+      "id": "25d4ffb5-c05e-4ebd-96f6-f3adefb8bc11",
+      "name": "Bug",
+      "sectorId": "electronics"
+    },
+    {
+      "id": "533a1b49-a864-4421-bf0e-341c946345d7",
+      "name": "Ivory",
+      "sectorId": "electronics"
+    },
+    {
+      "id": "82169c73-fc0c-49f1-b0bb-8b6ec0ff2560",
+      "name": "Castro",
+      "sectorId": "fashion"
+    },
+    {
+      "id": "7ddeefe0-b7db-4005-a84c-cfa408506a0e",
+      "name": "Fox",
+      "sectorId": "fashion"
+    },
+    {
+      "id": "f1da0152-8f2f-42c0-8e18-cf506ea68d1c",
+      "name": "Renuar",
+      "sectorId": "fashion"
+    },
+    {
+      "id": "c25544f7-94a1-442b-a74b-9c8a2623dd31",
+      "name": "Decathlon",
+      "sectorId": "sports"
+    },
+    {
+      "id": "234594cc-3262-40f9-9c93-a294f983ea23",
+      "name": "Steimatzky",
+      "sectorId": "books"
+    },
+    {
+      "id": "92e335d9-b7b1-43cc-87aa-54dadacfc27c",
+      "name": "Tzomet Sfarim",
+      "sectorId": "books"
+    },
+    {
+      "id": "5ac674e8-ff39-4376-b218-be232c9e60cc",
+      "name": "Max Stock",
+      "sectorId": "variety"
+    }
+  ]
+}

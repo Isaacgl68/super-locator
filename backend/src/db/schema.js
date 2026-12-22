@@ -216,4 +216,67 @@ export const MIGRATIONS = [
   END;
   `,
   },
+  /* 7 */ `
+  -- Partitions of a plan item, side by side along its width, in sort_order.
+  -- width is relative: a partition's share of the item's width is its width
+  -- divided by the sum of the item's partition widths (a whole number 1-12, default 1 = equal parts).
+  -- Every plan item has at least one: a new plan item gets "Partition 1" (trigger),
+  -- and the API never removes the last one.
+  CREATE TABLE plan_item_partitions (
+    id           INTEGER PRIMARY KEY,
+    plan_item_id INTEGER NOT NULL REFERENCES plan_items(id) ON DELETE CASCADE,
+    name         TEXT    NOT NULL DEFAULT '',
+    sort_order   INTEGER NOT NULL DEFAULT 0,
+    width        INTEGER NOT NULL DEFAULT 1 CHECK (width BETWEEN 1 AND 12)
+  );
+  CREATE INDEX idx_partitions_plan_item ON plan_item_partitions(plan_item_id, sort_order);
+
+  INSERT INTO plan_item_partitions (plan_item_id, name, sort_order, width)
+    SELECT id, 'Partition 1', 1, 1 FROM plan_items;
+
+  CREATE TRIGGER plan_items_first_partition AFTER INSERT ON plan_items
+  BEGIN
+    INSERT INTO plan_item_partitions (plan_item_id, name, sort_order, width) VALUES (NEW.id, 'Partition 1', 1, 1);
+  END;
+  `,
+  /* 8 */ `
+  -- The item categories (top-level or sub-categories) a partition holds: 0..n per partition.
+  -- Deleting a partition or a category removes its links.
+  CREATE TABLE partition_categories (
+    partition_id INTEGER NOT NULL REFERENCES plan_item_partitions(id) ON DELETE CASCADE,
+    category_id  INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    PRIMARY KEY (partition_id, category_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX idx_partition_categories_category ON partition_categories(category_id);
+  `,
+  /* 9 */ `
+  -- A store's provision status: 'not-ready' (being set up), 'not-published' (ready, not shown
+  -- yet) or 'published'. New stores start not ready; existing stores with a floor plan
+  -- (any plan item) are published.
+  ALTER TABLE stores ADD COLUMN provision_status TEXT NOT NULL DEFAULT 'not-ready'
+    CHECK (provision_status IN ('not-ready', 'not-published', 'published'));
+  UPDATE stores SET provision_status = 'published'
+    WHERE id IN (SELECT f.store_id FROM floors f JOIN plan_items p ON p.floor_id = f.id);
+  `,
+  /* 10 */ `
+  -- Products: the level under the sub-categories, brand products like Nutella or Bamba.
+  -- They belong to the catalog, not to a store (items are what a store sells, placed on its plan).
+  -- Deleting a category keeps its products, without a category.
+  CREATE TABLE products (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL,
+    category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL
+  );
+  CREATE INDEX idx_products_category ON products(category_id);
+  `,
+  /* 11 */ `
+  -- The products a partition holds, next to its categories: 0..n per partition.
+  -- Deleting a partition or a product removes its links.
+  CREATE TABLE partition_products (
+    partition_id INTEGER NOT NULL REFERENCES plan_item_partitions(id) ON DELETE CASCADE,
+    product_id   INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    PRIMARY KEY (partition_id, product_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX idx_partition_products_product ON partition_products(product_id);
+  `,
 ]

@@ -30,11 +30,11 @@ const useStyles = makeStyles({
 
 /**
  * "Delete X?" confirmation (alert modal, red Delete). Runs `onConfirm` and calls
- * `onDeleted` once it resolves; errors show in the popup. Mount it only while open.
+ * `onDeleted` once it resolves (the page's store may close it itself); errors show in the popup. Mount it only while open.
  * @param {string} name what is deleted (in the title)
  * @param {string} message what happens to related data; "This can't be undone." is added
  * @param {() => Promise<void>} onConfirm does the delete
- * @param {() => void} onDeleted
+ * @param {() => void} [onDeleted]
  * @param {() => void} onClose
  */
 const ConfirmDeleteDialog = ({ name, message, onConfirm, onDeleted, onClose }) => {
@@ -47,7 +47,7 @@ const ConfirmDeleteDialog = ({ name, message, onConfirm, onDeleted, onClose }) =
     setError(null);
     try {
       await onConfirm();
-      onDeleted();
+      onDeleted?.();
     } catch (err) {
       setError(err.message);
       setDeleting(false);

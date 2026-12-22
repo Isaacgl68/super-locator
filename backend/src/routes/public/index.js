@@ -3,15 +3,15 @@ import * as catalog from '../../db/catalog.js'
 
 const id = { type: 'integer', minimum: 0 }
 
-// End-user (read-only) API, mounted at /super-api
-export default async function publicRoutes(fastify) {
-  const { db } = fastify
-
+// End-user (read-only) API, mounted at /super-api (and /super-api/<lang>);
+// db = that language's database
+export default async function publicRoutes(fastify, { db }) {
   fastify.get('/chains', async () => stores.listChains(db))
 
   fastify.get('/stores', async () => stores.listStores(db))
 
-  // Shape consumed by the frontend: { floor, planItems } plus store/floors.
+  // Shape consumed by the frontend: { floor, planItems } plus store/floors, and catalog = the
+  // categories and products in the partitions (with the categories above them).
   // The floor defaults to the store's first one; ?floorId= picks another.
   fastify.get(
     '/stores/:storeId',
@@ -27,7 +27,8 @@ export default async function publicRoutes(fastify) {
       const floors = stores.listFloors(db, store.id)
       const floor = req.query.floorId === undefined ? floors[0] : floors.find((f) => f.id === String(req.query.floorId))
       if (!floor) throw fastify.httpErrors.notFound('floor not found')
-      return { store, floors, floor, planItems: stores.listPlanItems(db, floor.id) }
+      const planItems = stores.listPlanItems(db, floor.id)
+      return { store, floors, floor, planItems, catalog: catalog.catalogOf(db, planItems) }
     },
   )
 
@@ -66,6 +67,28 @@ export default async function publicRoutes(fastify) {
     if (!catalog.getCategory(db, req.params.id)) throw fastify.httpErrors.notFound('category not found')
     return catalog.listSubCategories(db, req.params.id)
   })
+  // products directly in a category (loaded when it is expanded)
+  fastify.get('/categories/:id/products', {
+    schema: { params: { type: 'object', properties: { id }, required: ['id'] } },
+  }, async (req) => {
+    if (!catalog.getCategory(db, req.params.id)) throw fastify.httpErrors.notFound('category not found')
+    return catalog.listProducts(db, req.params.id)
+  })
+
+  // categories and products of a sector by name, with the categories above them
+  fastify.get('/categories/searchTree', {
+    schema: {
+      querystring: {
+        type: 'object',
+        properties: {
+          sectorId,
+          q: { type: 'string', minLength: 1, maxLength: 200 },
+          limit: { type: 'integer', minimum: 1, maximum: 200, default: 200 },
+        },
+        required: ['sectorId', 'q'],
+      },
+    },
+  }, async (req) => catalog.searchTree(db, req.query))
 
   // Where is it? Text matches item or category name; categoryId includes sub-categories.
   fastify.get(

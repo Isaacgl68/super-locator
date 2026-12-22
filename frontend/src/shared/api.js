@@ -1,5 +1,9 @@
 // API helpers shared by the admin and end user apps.
 // These hit the backend (/super-api), proxied by Vite during development.
+// Paths below are written for English data; other data languages have the same API under /super-api/<lang>.
+import { DEFAULT_DATA_LANG, dataLang } from './dataLang.js';
+
+const API = dataLang === DEFAULT_DATA_LANG ? '/super-api' : `/super-api/${dataLang}`;
 
 /**
  * Internal helper to GET a JSON endpoint and unwrap { code, data } shape used by mocks.
@@ -32,7 +36,7 @@ async function getJSON(url, signal) {
  * @returns {Promise<{ id: string, name: string, sectorId: string|null, storeCount: number }[]>}
  */
 export async function getChains(signal) {
-  return getJSON('/super-api/chains', signal);
+  return getJSON(`${API}/chains`, signal);
 }
 
 /**
@@ -42,7 +46,7 @@ export async function getChains(signal) {
  * @returns {Promise<{ id: string, name: string }[]>}
  */
 export async function getRetailSectors(signal) {
-  return getJSON('/super-api/metadata/retailSectors', signal);
+  return getJSON(`${API}/metadata/retailSectors`, signal);
 }
 
 /**
@@ -54,7 +58,7 @@ export async function getRetailSectors(signal) {
  *   effectiveSectorId: string|null, address1: string|null, address2: string|null, city: string|null }[]>}
  */
 export async function getStores(signal) {
-  return getJSON('/super-api/stores', signal);
+  return getJSON(`${API}/stores`, signal);
 }
 
 /**
@@ -64,7 +68,8 @@ export async function getStores(signal) {
  * @param {string|number|null} [floorId] the floor to load; omitted/null = the store's first floor
  * @param {AbortSignal} [signal]
  * @returns {Promise<{ store: any, floors: { id: string, storeId: string, name: string, width: number,
- *   height: number }[], floor: any, planItems: any[] }>} floors in display order
+ *   height: number }[], floor: any, planItems: any[], catalog: { categories: any[], products: any[] } }>} floors in
+ *   display order; catalog = the categories and products in the plan items' partitions, with the categories above them
  */
 export async function getStore(storeId, floorId, signal) {
   if (storeId === undefined || storeId === null || `${storeId}`.trim() === '') {
@@ -72,7 +77,7 @@ export async function getStore(storeId, floorId, signal) {
   }
   const safeId = encodeURIComponent(String(storeId));
   const query = floorId === undefined || floorId === null ? '' : `?floorId=${encodeURIComponent(String(floorId))}`;
-  return getJSON(`/super-api/stores/${safeId}${query}`, signal);
+  return getJSON(`${API}/stores/${safeId}${query}`, signal);
 }
 
 /**
@@ -82,7 +87,7 @@ export async function getStore(storeId, floorId, signal) {
  * @returns {Promise<any[]>}
  */
 export async function getFloorItemTypes(signal) {
-  return getJSON('/super-api/metadata/floorItemTypes', signal);
+  return getJSON(`${API}/metadata/floorItemTypes`, signal);
 }
 
 /**
@@ -111,7 +116,7 @@ async function sendJSON(method, url, payload, signal) {
  */
 export async function saveFloorPlan(floorId, { name, width, height, planItems }, signal) {
   const safeId = encodeURIComponent(String(floorId));
-  return sendJSON('PUT', `/super-api/admin/floors/${safeId}/plan`, { name, width, height, planItems }, signal);
+  return sendJSON('PUT', `${API}/admin/floors/${safeId}/plan`, { name, width, height, planItems }, signal);
 }
 
 /**
@@ -133,7 +138,7 @@ async function deleteJSON(url, signal) {
  * @returns {Promise<{ id: string, name: string, sectorId: string|null, storeCount: number }>}
  */
 export async function createChain({ name, sectorId }, signal) {
-  return sendJSON('POST', '/super-api/admin/chains', { name, sectorId }, signal);
+  return sendJSON('POST', `${API}/admin/chains`, { name, sectorId }, signal);
 }
 
 /**
@@ -142,7 +147,7 @@ export async function createChain({ name, sectorId }, signal) {
  */
 export async function updateChain(chainId, { name, sectorId }, signal) {
   const safeId = encodeURIComponent(String(chainId));
-  return sendJSON('PATCH', `/super-api/admin/chains/${safeId}`, { name, sectorId }, signal);
+  return sendJSON('PATCH', `${API}/admin/chains/${safeId}`, { name, sectorId }, signal);
 }
 
 /**
@@ -151,7 +156,7 @@ export async function updateChain(chainId, { name, sectorId }, signal) {
  */
 export async function deleteChain(chainId, signal) {
   const safeId = encodeURIComponent(String(chainId));
-  return deleteJSON(`/super-api/admin/chains/${safeId}`, signal);
+  return deleteJSON(`${API}/admin/chains/${safeId}`, signal);
 }
 
 /**
@@ -161,7 +166,7 @@ export async function deleteChain(chainId, signal) {
  *   address1: string|null, address2: string|null, city: string|null }} store
  */
 export async function createStore(store, signal) {
-  return sendJSON('POST', '/super-api/admin/stores', store, signal);
+  return sendJSON('POST', `${API}/admin/stores`, store, signal);
 }
 
 /**
@@ -170,7 +175,7 @@ export async function createStore(store, signal) {
  */
 export async function updateStore(storeId, patch, signal) {
   const safeId = encodeURIComponent(String(storeId));
-  return sendJSON('PATCH', `/super-api/admin/stores/${safeId}`, patch, signal);
+  return sendJSON('PATCH', `${API}/admin/stores/${safeId}`, patch, signal);
 }
 
 /**
@@ -179,7 +184,7 @@ export async function updateStore(storeId, patch, signal) {
  */
 export async function deleteStore(storeId, signal) {
   const safeId = encodeURIComponent(String(storeId));
-  return deleteJSON(`/super-api/admin/stores/${safeId}`, signal);
+  return deleteJSON(`${API}/admin/stores/${safeId}`, signal);
 }
 
 /**
@@ -188,10 +193,81 @@ export async function deleteStore(storeId, signal) {
  * GET /super-api/categories?sectorId=
  * @param {string} sectorId
  * @param {AbortSignal} [signal]
- * @returns {Promise<{ id: string, name: string, sectorId: string, parentId: string|null, childCount: number }[]>}
+ * @returns {Promise<{ id: string, name: string, sectorId: string, parentId: string|null, childCount: number,
+ *   productCount: number }[]>} productCount = products directly in the category
  */
 export async function getCategories(sectorId, signal) {
-  return getJSON(`/super-api/categories?sectorId=${encodeURIComponent(sectorId)}`, signal);
+  return getJSON(`${API}/categories?sectorId=${encodeURIComponent(sectorId)}`, signal);
+}
+
+/**
+ * The products directly in a category (the level under the sub-categories: Nutella, Bamba...), by name.
+ * GET /super-api/categories/{categoryId}/products
+ * @param {string} categoryId
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ id: string, name: string, categoryId: string }[]>}
+ */
+export async function getCategoryProducts(categoryId, signal) {
+  return getJSON(`${API}/categories/${encodeURIComponent(String(categoryId))}/products`, signal);
+}
+
+/**
+ * The top-level categories of a sector.
+ * GET /super-api/categories/roots?sectorId=
+ * @returns same shape as getCategories
+ */
+export async function getRootCategories(sectorId, signal) {
+  return getJSON(`${API}/categories/roots?sectorId=${encodeURIComponent(sectorId)}`, signal);
+}
+
+/**
+ * The direct sub-categories of a category.
+ * GET /super-api/categories/{categoryId}/children
+ * @returns same shape as getCategories
+ */
+export async function getSubCategories(categoryId, signal) {
+  return getJSON(`${API}/categories/${encodeURIComponent(String(categoryId))}/children`, signal);
+}
+
+/**
+ * Categories of a sector whose name contains q (at most 50), each with its `parent` ({ id, name } or null).
+ * GET /super-api/categories/search?sectorId=&q=
+ */
+export async function searchCategories(sectorId, q, signal) {
+  return getJSON(`${API}/categories/search?${new URLSearchParams({ sectorId, q })}`, signal);
+}
+
+/**
+ * Categories and products of a sector whose name contains q, with all the categories above them (flat).
+ * GET /super-api/categories/searchTree?sectorId=&q=
+ * @returns {Promise<{ categories: (object & { match: boolean })[], products: { id: string, name: string,
+ *   categoryId: string }[], truncated: boolean }>} truncated = there are more matches than the server returns
+ */
+export async function searchCategoryTree(sectorId, q, signal) {
+  return getJSON(`${API}/categories/searchTree?${new URLSearchParams({ sectorId, q })}`, signal);
+}
+
+/**
+ * Create a product in a sub-category (a top-level category → 409).
+ * POST /super-api/admin/products
+ * @param {{ name: string, categoryId: string }} product
+ */
+export async function createProduct({ name, categoryId }, signal) {
+  return sendJSON('POST', `${API}/admin/products`, { name, categoryId: Number(categoryId) }, signal);
+}
+
+/**
+ * Rename a product and/or move it to another sub-category.
+ * PATCH /super-api/admin/products/{productId}
+ */
+export async function updateProduct(productId, { name, categoryId }, signal) {
+  const safeId = encodeURIComponent(String(productId));
+  return sendJSON('PATCH', `${API}/admin/products/${safeId}`, { name, categoryId: Number(categoryId) }, signal);
+}
+
+/** DELETE /super-api/admin/products/{productId} */
+export async function deleteProduct(productId, signal) {
+  return deleteJSON(`${API}/admin/products/${encodeURIComponent(String(productId))}`, signal);
 }
 
 /**
@@ -200,7 +276,7 @@ export async function getCategories(sectorId, signal) {
  * @param {{ name: string, sectorId: string, parentId: string|null }} category
  */
 export async function createCategory({ name, sectorId, parentId }, signal) {
-  return sendJSON('POST', '/super-api/admin/categories', {
+  return sendJSON('POST', `${API}/admin/categories`, {
     name, sectorId, parentId: parentId === null ? null : Number(parentId),
   }, signal);
 }
@@ -211,7 +287,7 @@ export async function createCategory({ name, sectorId, parentId }, signal) {
  */
 export async function updateCategory(categoryId, { name, parentId }, signal) {
   const safeId = encodeURIComponent(String(categoryId));
-  return sendJSON('PATCH', `/super-api/admin/categories/${safeId}`, {
+  return sendJSON('PATCH', `${API}/admin/categories/${safeId}`, {
     name, parentId: parentId === null ? null : Number(parentId),
   }, signal);
 }
@@ -222,12 +298,13 @@ export async function updateCategory(categoryId, { name, parentId }, signal) {
  */
 export async function deleteCategory(categoryId, signal) {
   const safeId = encodeURIComponent(String(categoryId));
-  return deleteJSON(`/super-api/admin/categories/${safeId}`, signal);
+  return deleteJSON(`${API}/admin/categories/${safeId}`, signal);
 }
 
 const api = {
   getChains, createChain, updateChain, deleteChain, getRetailSectors,
   getStores, getStore, createStore, updateStore, deleteStore, getFloorItemTypes, saveFloorPlan,
-  getCategories, createCategory, updateCategory, deleteCategory,
+  getCategories, getCategoryProducts, createCategory, updateCategory, deleteCategory,
+  getRootCategories, getSubCategories, searchCategories, searchCategoryTree, createProduct, updateProduct, deleteProduct,
 };
 export default api;

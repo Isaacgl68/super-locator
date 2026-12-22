@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Text, makeStyles, tokens } from '@fluentui/react-components';
 import { ArrowLeftRegular } from '@fluentui/react-icons';
+import DataLangSwitch from './DataLangSwitch.jsx';
 
 const useStyles = makeStyles({
   root: {
@@ -29,9 +30,10 @@ const useStyles = makeStyles({
  * Top bar shared by the admin and end user apps.
  * @param {string} title
  * @param {() => void} [onBack] shows a back button when given
- * @param {React.ReactNode} [children] extra content on the right
+ * @param {() => boolean} [confirmLeave] asked before the data language is switched (the page reloads); false = stay
+ * @param {React.ReactNode} [children] extra content on the right, before the data language flags
  */
-const AppHeader = ({ title, onBack, children }) => {
+const AppHeader = ({ title, onBack, confirmLeave, children }) => {
   const styles = useStyles();
   return (
     <header className={styles.root}>
@@ -48,6 +50,7 @@ const AppHeader = ({ title, onBack, children }) => {
         {title}
       </Text>
       {children}
+      <DataLangSwitch confirmLeave={confirmLeave} />
     </header>
   );
 };

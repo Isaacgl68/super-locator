@@ -3,9 +3,16 @@ import { center, fromApiPlanItem, fromCenter, halfExtents, normalizeAngle, snapC
 import { getStore, saveFloorPlan } from '../../../shared/api.js';
 import { GRID_UNIT_SIZE } from './constants';
 
-// Plan items added in the editor get a temporary id until the floor is saved.
+// Plan items and partitions added in the editor get a temporary id until the floor is saved.
 const NEW_ID_PREFIX = 'new-';
 let newIdCounter = 0;
+const newId = () => `${NEW_ID_PREFIX}${++newIdCounter}`;
+const isNew = (id) => String(id).startsWith(NEW_ID_PREFIX);
+
+/** A new partition (relative width 1). */
+const newPartition = (name) => ({ id: newId(), name, width: 1, categoryIds: [], productIds: [] });
+/** Partitions in list order, with `order` = position (1, 2, ...). */
+const numbered = (partitions) => partitions.map((p, i) => ({ ...p, order: i + 1 }));
 
 /** The floor + plan items as they would be saved (also used for dirty checks). */
 function planPayload(floor, planItems) {
@@ -13,9 +20,16 @@ function planPayload(floor, planItems) {
     name: floor?.name,
     width: floor?.width,
     height: floor?.height,
-    planItems: planItems.map(({ id, type, name, x, y, width, height, rotation }) => ({
-      ...(String(id).startsWith(NEW_ID_PREFIX) ? {} : { id }),
+    planItems: planItems.map(({ id, type, name, x, y, width, height, rotation, partitions }) => ({
+      ...(isNew(id) ? {} : { id }),
       type, name: name ?? '', x, y, width, height, rotation,
+      partitions: (partitions ?? []).map((p) => ({
+        ...(isNew(p.id) ? {} : { id: p.id }),
+        name: p.name ?? '',
+        width: p.width,
+        categoryIds: p.categoryIds ?? [],
+        productIds: p.productIds ?? [],
+      })),
     })),
   };
 }
@@ -28,15 +42,23 @@ export const MAX_SQUARE_PX = 100;
 export const MIN_ZOOM = MIN_SQUARE_PX / GRID_UNIT_SIZE; // 0.32
 export const MAX_ZOOM = MAX_SQUARE_PX / GRID_UNIT_SIZE; // 2
 
-class Store {
+/**
+ * Floor editor module state (`rootStore.floorEditor`): the store being edited, its floors, the shown floor's
+ * plan items, selection, viewport and save state. Floor item types come from `rootStore.metadata`.
+ */
+export default class FloorEditorStore {
 
   // The store being edited and all its floors ({ id, name, width, height }, in order).
   // The demo has one floor per store, but the API and DB allow several.
   storeId = null;
+  // The store's retail sector (its own, else its chain's; null = none): partitions hold categories and products of it.
+  sectorId = null;
+  // Names of the categories and products in the partitions, by id (with the categories above them); not the whole
+  // sector's: the picker loads those level by level. Replaced, not changed.
+  catalog = { categories: new Map(), products: new Map() };
   floors = [];
   floorData
   planItems = [];
-  floorItemTypes = {};
   selectedItemId = null;
   // Viewport of the floor canvas: scale + stage offset (screen px) + visible size.
   zoomLevel = 1;
@@ -52,14 +74,17 @@ class Store {
   // While true the floor plan is read-only: user edits are ignored (see editable).
   saving = false;
 
-  constructor() {
+  constructor(root) {
+    this.root = root;
     makeObservable(this, {
       storeId: observable,
+      sectorId: observable,
+      catalog: observable.ref,
       floors: observable,
       floorOptions: computed,
       floorData: observable,
       planItems: observable,
-      floorItemTypes: observable,
+      floorItemTypes: computed,
       selectedItemId: observable,
       zoomLevel: observable,
       stagePos: observable,
@@ -75,8 +100,13 @@ class Store {
       setPlanItem: action,
       updatePlanItem: action,
       rotatePlanItem: action,
+      addPartition: action,
+      updatePartition: action,
+      setPartitionContents: action,
+      removePartition: action,
+      movePartition: action,
+      reorderPartition: action,
       setFloorData: action,
-      setFloorItemTypes: action,
       setZoomLevel: action,
       zoomTo: action,
       setStagePos: action,
@@ -92,6 +122,19 @@ class Store {
       saveFloor: action,
       setHover: action,
     });
+  }
+
+  /** Floor item types (shelf, fridge...) by id, shared app-wide (`rootStore.metadata`). */
+  get floorItemTypes() {
+    return this.root.metadata.floorItemTypes;
+  }
+
+  /**
+   * Open a store in the editor: its floors (showing the first) and the floor item types.
+   * Throws on failure (an AbortError when `signal` aborts).
+   */
+  async open(storeId, signal) {
+    await Promise.all([this.loadStoreFloor(storeId, null, signal), this.root.metadata.loadFloorItemTypes()]);
   }
 
   /** User edits to the floor / plan items are allowed (not while saving). */
@@ -127,8 +170,11 @@ class Store {
     // Another store: don't show the previous store's floors while loading.
     if (String(storeId) !== this.storeId) runInAction(() => { this.floors = []; });
     const data = await getStore(storeId, floorId, signal);
+    const mapOf = (list) => new Map((list ?? []).map((x) => [x.id, x]));
     runInAction(() => {
       this.storeId = String(storeId);
+      this.sectorId = data.store?.effectiveSectorId ?? null;
+      this.catalog = { categories: mapOf(data.catalog?.categories), products: mapOf(data.catalog?.products) };
       this.floors = data.floors ?? [data.floor];
       this.selectedItemId = null;
       this.hover = null;
@@ -160,11 +206,12 @@ class Store {
     const cy = (this.viewSize.height / 2 - this.stagePos.y) / scale;
     const s = snapCenter(cx, cy, width, height, 0, this.floorData);
     const item = {
-      id: `${NEW_ID_PREFIX}${++newIdCounter}`,
+      id: newId(),
       name: '',
       type,
       ...fromCenter(s.x, s.y, width, height),
       rotation: 0,
+      partitions: numbered([newPartition('Partition 1')]),
     };
     this.planItems = [...this.planItems, item];
     this.selectedItemId = item.id;
@@ -204,12 +251,6 @@ class Store {
     if (!this.editable) return;
     this.floorData = data;
   }
-  setFloorItemTypes(types) {
-    // API returns an array; keep a map by id.
-    this.floorItemTypes = Array.isArray(types)
-      ? Object.fromEntries(types.map(t => [t.id, t]))
-      : (types ?? {});
-  }
   setSelectedItem(item) {
     this.selectedItemId = item?.id ?? null;
   }
@@ -224,6 +265,48 @@ class Store {
   updatePlanItem(id, patch) {
     if (!this.editable) return;
     this.planItems = this.planItems.map(i => i.id === id ? { ...i, ...patch } : i);
+  }
+
+  // ---- partitions: side by side along the item's width, in list order; width is relative ----
+
+  /** Replace a plan item's partitions (renumbering `order`). */
+  setPartitions(itemId, fn) {
+    const item = this.planItems.find(i => i.id === itemId);
+    if (!item) return;
+    this.updatePlanItem(itemId, { partitions: numbered(fn(item.partitions ?? [])) });
+  }
+  /** Add a partition at the end, named after its position. */
+  addPartition(itemId) {
+    this.setPartitions(itemId, (parts) => [...parts, newPartition(`Partition ${parts.length + 1}`)]);
+  }
+  updatePartition(itemId, partitionId, patch) {
+    this.setPartitions(itemId, (parts) => parts.map(p => (p.id === partitionId ? { ...p, ...patch } : p)));
+  }
+  /** Set the categories and products a partition holds; `catalog` = the store's `catalog` with the new ones' names. */
+  setPartitionContents(itemId, partitionId, { categoryIds, productIds }, catalog) {
+    if (!this.editable) return;
+    this.catalog = catalog;
+    this.updatePartition(itemId, partitionId, { categoryIds, productIds });
+  }
+  /** Remove a partition; the last one stays (every plan item has at least one). */
+  removePartition(itemId, partitionId) {
+    this.setPartitions(itemId, (parts) => (parts.length > 1 ? parts.filter(p => p.id !== partitionId) : parts));
+  }
+  /** Move a partition `delta` places (-1 = up / left, 1 = down / right): keyboard reordering. */
+  movePartition(itemId, partitionId, delta) {
+    const parts = this.planItems.find(i => i.id === itemId)?.partitions ?? [];
+    const from = parts.findIndex(p => p.id === partitionId);
+    if (from >= 0) this.reorderPartition(itemId, partitionId, from + delta);
+  }
+  /** Move a partition to position `toIndex` (0-based, in the list without it): drag and drop. */
+  reorderPartition(itemId, partitionId, toIndex) {
+    this.setPartitions(itemId, (parts) => {
+      const from = parts.findIndex(p => p.id === partitionId);
+      if (from < 0 || toIndex < 0 || toIndex >= parts.length || toIndex === from) return parts;
+      const next = parts.filter(p => p.id !== partitionId);
+      next.splice(toIndex, 0, parts[from]);
+      return next;
+    });
   }
 
   /** Rotate around the item's center, then snap/keep it inside the floor. */
@@ -297,7 +380,3 @@ class Store {
   }
 }
 
-// Create a singleton instance
-const store = new Store();
-
-export default store;

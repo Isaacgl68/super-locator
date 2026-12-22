@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { makeStyles, tokens, Caption1, Body1Strong } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
-import store from '../model/Store.js';
+import { useFloorEditorStore } from '../model';
 
 const SHOW_DELAY_MS = 500; // hover this long on an item before the tooltip appears
 const GAP = 12; // px between the cursor and the tooltip
@@ -38,6 +38,7 @@ const clamp = (v, min, max) => (max < min ? min : Math.min(max, Math.max(min, v)
  * is no room above), and kept inside the canvas.
  */
 const FloorTooltip = observer(() => {
+  const store = useFloorEditorStore();
   const styles = useStyles();
   const ref = useRef(null);
   const { hover, viewSize } = store;
@@ -80,6 +81,11 @@ const FloorTooltip = observer(() => {
         {fmt(item.width)} × {fmt(item.height)}
         {item.rotation ? ` · ${fmt(item.rotation)}°` : ''}
       </Caption1>
+      {item.partitions?.length > 1 && (
+        <Caption1 className={styles.sub}>
+          {item.partitions.length} partitions: {item.partitions.map((p) => p.name || '—').join(' · ')}
+        </Caption1>
+      )}
     </div>
   );
 });

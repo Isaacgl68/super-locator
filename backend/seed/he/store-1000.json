@@ -1,0 +1,33 @@
+{
+  "store": { "name": "סופרסטור סוניה", "sectorId": "supermarket", "address1": "אחוזה 116", "city": "רעננה" },
+  "floor":  {
+    "id":"10000",
+    "name":"קומה 1",
+    "width": 45,
+    "height": 30
+  },
+  "planItems":[
+    {
+      "id": "10000",
+      "name": "",
+      "type": "2000",
+      "width": 4,
+      "height": 1,
+      "rotation": 0,
+      "x": 15,
+      "y": 10,
+      "partitions": [{ "name": "מחיצה 1", "productIds": [70, 71, 67, 69, 101, 102, 103, 104] }]
+    },
+    {
+      "id": "10001",
+      "name": "מקרר חלב",
+      "partitions": [{ "name": "חלב", "width": 2, "categoryIds": [101], "productIds": [105, 106, 107, 108, 65] }, { "name": "שמנת", "categoryIds": [10003], "productIds": [109, 110, 111] }, { "name": "יוגורט", "categoryIds": [10001], "productIds": [61, 62, 59, 60, 112] }],
+      "type": "2001",
+      "width": 4,
+      "height": 1,
+      "rotation": 90,
+      "x": -1.5,
+      "y": 11.5
+    }
+  ]
+}

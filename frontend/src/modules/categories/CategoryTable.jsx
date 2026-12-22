@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { observer } from 'mobx-react';
 import {
   Button,
   Table,
@@ -9,144 +10,104 @@ import {
   TableRow,
   Text,
   makeStyles,
-  tokens,
 } from '@fluentui/react-components';
-import {
-  ArrowMaximizeVerticalRegular,
-  ArrowMinimizeVerticalRegular,
-  ChevronDownRegular,
-  ChevronRightRegular,
-} from '@fluentui/react-icons';
+import { ArrowMinimizeVerticalRegular } from '@fluentui/react-icons';
+import { useRootStore } from '../../state/RootStoreContext.js';
+import useTableStyles from '../../shared/tableStyles.js';
 import CategoryActions from './CategoryActions.jsx';
+import { ContentsStatus, ContentsToggle, ProductActions, ProductName } from './CategoryContents.jsx';
 import Highlight from './Highlight.jsx';
+import { contentsOf, countText } from './tree.js';
 
 const INDENT = 28; // px per level
 
 const useStyles = makeStyles({
-  root: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    borderRadius: tokens.borderRadiusLarge,
-    boxShadow: tokens.shadow4,
-    // the page scrolls; keep the rounded corners
-    overflow: 'clip',
-  },
-  table: { tableLayout: 'fixed' },
-  head: {
-    position: 'sticky',
-    top: `calc(-1 * ${tokens.spacingHorizontalXXL})`, // the page's top padding
-    zIndex: 1,
-    backgroundColor: tokens.colorNeutralBackground1,
-  },
-  headName: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' },
-  countCol: { width: '160px' },
+  countCol: { width: '200px' },
   actionsCol: { width: '128px' },
-  group: {
-    backgroundColor: tokens.colorNeutralBackground3,
-    ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
-  },
-  name: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalXS, minWidth: 0 },
-  toggle: { minWidth: 'auto', flexShrink: 0 },
-  spacer: { width: '24px', flexShrink: 0 },
-  text: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  count: { color: tokens.colorNeutralForeground3 },
-  actions: { display: 'flex', justifyContent: 'flex-end' },
-  empty: { color: tokens.colorNeutralForeground3, fontStyle: 'italic' },
 });
 
-const subText = (n) => (n === 1 ? '1 sub-category' : `${n} sub-categories`);
-
 /**
- * Categories as a table grouped by top-level category: a group row per top-level
- * category (collapse/expand with the chevron, all at once from the header), its
- * sub-categories indented below. While searching everything is expanded.
- * @param {object[]} roots tree nodes (tree.js) to show, filtered and sorted
- * @param {string} query the search text (highlighted)
- * @param {{ onAddSub, onEdit, onDelete }} handlers called with a category
+ * One category's row, then the rows of what is shown in it (sub-categories, products). An observer of its own, so
+ * opening a category redraws this row and what is under it, not the whole table. The inner function has another name
+ * on purpose: a <CategoryRow> in it must be the observer, not the plain function.
  */
-const CategoryTable = ({ roots, query, onAddSub, onEdit, onDelete }) => {
-  const styles = useStyles();
-  const [collapsed, setCollapsed] = useState(() => new Set()); // ids; empty = all expanded
-  const searching = query.trim() !== '';
-  const handlers = { onAddSub, onEdit, onDelete };
-
-  const toggle = (id) => setCollapsed((set) => {
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
-  const allCollapsed = roots.every((r) => r.children.length === 0 || collapsed.has(r.id));
-
-  const rows = [];
-  const addRows = (node, depth) => {
-    const open = searching || !collapsed.has(node.id);
-    const hasChildren = node.children.length > 0;
-    const isGroup = depth === 0;
-    rows.push(
-      <TableRow key={node.id} className={isGroup ? styles.group : undefined} aria-level={depth + 1}>
+const CategoryRow = observer(function CategoryRowView({ node, depth }) {
+  const styles = { ...useTableStyles(), ...useStyles() };
+  const { categories: store } = useRootStore();
+  const { query } = store;
+  const contents = contentsOf(node, store.open);
+  const isGroup = depth === 0;
+  const count = countText(node);
+  const indent = { paddingInlineStart: (depth + 1) * INDENT + 24 }; // products: past the chevron of their level
+  return (
+    <>
+      <TableRow className={isGroup ? styles.group : undefined} aria-level={depth + 1}>
         <TableCell>
           <div className={styles.name} style={{ paddingInlineStart: depth * INDENT }}>
-            {hasChildren && !searching ? (
-              <Button
-                className={styles.toggle}
-                size="small"
-                appearance="transparent"
-                icon={open ? <ChevronDownRegular /> : <ChevronRightRegular />}
-                aria-expanded={open}
-                aria-label={`${open ? 'Collapse' : 'Expand'} ${node.name}`}
-                onClick={() => toggle(node.id)}
-              />
-            ) : <span className={styles.spacer} />}
+            <ContentsToggle category={node} contents={contents} />
             <Text className={styles.text} weight={isGroup || node.match ? 'semibold' : 'regular'} title={node.name}>
               <Highlight text={node.name} query={query} />
             </Text>
           </div>
         </TableCell>
         <TableCell>
-          {(isGroup || hasChildren) && (
-            <Text size={200} className={node.total ? styles.count : styles.empty}>
-              {node.total ? subText(node.total) : 'None'}
-            </Text>
+          {(count || isGroup) && (
+            <Text size={200} className={count ? styles.muted : styles.empty}>{count || 'None'}</Text>
           )}
         </TableCell>
         <TableCell>
           <div className={styles.actions}>
-            <CategoryActions category={node} size="small" {...handlers} />
+            <CategoryActions category={node} size="small" />
           </div>
         </TableCell>
-      </TableRow>,
-    );
-    if (open) for (const child of node.children) addRows(child, depth + 1);
-  };
-  for (const root of roots) addRows(root, 0);
+      </TableRow>
+      {contents.children.map((c) => <CategoryRow key={c.id} node={c} depth={depth + 1} />)}
+      {contents.products.map((p) => (
+        <TableRow key={`product-${p.id}`} aria-level={depth + 2}>
+          <TableCell colSpan={2}><div style={indent}><ProductName product={p} query={query} /></div></TableCell>
+          <TableCell><ProductActions product={p} /></TableCell>
+        </TableRow>
+      ))}
+      {(contents.loading || contents.error) && (
+        <TableRow aria-level={depth + 2}>
+          <TableCell colSpan={3}><div style={indent}><ContentsStatus contents={contents} /></div></TableCell>
+        </TableRow>
+      )}
+    </>
+  );
+});
 
+/**
+ * Categories as a table: a group row per top-level category, what is in it indented below once it is opened (loaded
+ * then). A search result is shown open down to the matches; the chevron then shows the rest of a category.
+ * @param {object[]} roots top-level nodes (tree.js) to show, filtered and sorted
+ */
+const CategoryTable = observer(function CategoryTable({ roots }) {
+  const styles = { ...useTableStyles(), ...useStyles() };
+  const { categories: store } = useRootStore();
   return (
     <div className={styles.root}>
       <Table size="small" className={styles.table} aria-label="Categories">
         <TableHeader className={styles.head}>
           <TableRow>
             <TableHeaderCell>
-              <div className={styles.headName}>
+              <div className={styles.headSplit}>
                 <span>Category</span>
-                {!searching && (
-                  <Button
-                    size="small"
-                    appearance="subtle"
-                    icon={allCollapsed ? <ArrowMaximizeVerticalRegular /> : <ArrowMinimizeVerticalRegular />}
-                    onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(roots.map((r) => r.id)))}
-                  >
-                    {allCollapsed ? 'Expand all' : 'Collapse all'}
+                {store.open.size > 0 && (
+                  <Button size="small" appearance="subtle" icon={<ArrowMinimizeVerticalRegular />} onClick={store.collapseAll}>
+                    Collapse all
                   </Button>
                 )}
               </div>
             </TableHeaderCell>
-            <TableHeaderCell className={styles.countCol}>Sub-categories</TableHeaderCell>
+            <TableHeaderCell className={styles.countCol}>Contents</TableHeaderCell>
             <TableHeaderCell className={styles.actionsCol} aria-label="Actions" />
           </TableRow>
         </TableHeader>
-        <TableBody>{rows}</TableBody>
+        <TableBody>{roots.map((r) => <CategoryRow key={r.id} node={r} depth={0} />)}</TableBody>
       </Table>
     </div>
   );
-};
+});
 
 export default CategoryTable;

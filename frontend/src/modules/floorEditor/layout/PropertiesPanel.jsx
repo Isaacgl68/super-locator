@@ -2,16 +2,20 @@ import React, { useEffect, useState } from 'react';
 import {
   Field,
   Input,
+  Caption1,
   Caption1Strong,
   Text,
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import { CursorClickRegular, GridRegular, ShapesRegular, TableSimpleRegular } from '@fluentui/react-icons';
+import {
+  ColumnTripleRegular, CursorClickRegular, GridRegular, ShapesRegular, TableSimpleRegular,
+} from '@fluentui/react-icons';
 import { observer } from 'mobx-react';
-import { store } from '../model';
+import { useFloorEditorStore } from '../model';
 import TypeSelect from '../components/TypeSelect';
 import PlanItemList from '../components/PlanItemList';
+import PartitionList from '../components/PartitionList';
 import { MAX_FLOOR_SIZE } from '../model/constants';
 import TabbedPanel from '../../../shared/TabbedPanel';
 
@@ -33,6 +37,9 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     rowGap: tokens.spacingVerticalS,
+  },
+  muted: {
+    color: tokens.colorNeutralForeground3,
   },
   groupTitle: {
     marginTop: tokens.spacingVerticalS,
@@ -87,6 +94,7 @@ const useStyles = makeStyles({
 
 /** Right panel of the floor editor: a Floor tab and an Items tab (items list + the selected item). */
 const PropertiesPanel = () => {
+  const store = useFloorEditorStore();
   const styles = useStyles();
 
   useEffect(() => {
@@ -94,7 +102,7 @@ const PropertiesPanel = () => {
     if (!store.floorData) {
       store.init();
     }
-  }, []);
+  }, [store]);
 
   const sel = store.selectedItem;
   const [rotationDraft, setRotationDraft] = useState(null);
@@ -105,7 +113,8 @@ const PropertiesPanel = () => {
   // Selecting an item on the canvas shows the items tab.
   const selectedId = store.selectedItemId;
   useEffect(() => {
-    if (selectedId != null) setTab('items');
+    // (the Partitions tab stays open: it shows the newly selected item's partitions)
+    if (selectedId != null) setTab((t) => (t === 'partitions' ? t : 'items'));
   }, [selectedId]);
 
   const update = (patch) => store.setFloorData({ ...store.floorData, ...patch });
@@ -153,6 +162,15 @@ const PropertiesPanel = () => {
     </div>
   );
 
+  const noSelection = (
+    <div className={styles.empty}>
+      <CursorClickRegular className={styles.emptyIcon} />
+      <Text className={styles.emptyText}>
+        No item is selected. Pick one from the list or on the floor.
+      </Text>
+    </div>
+  );
+
   const selectedDetails = sel ? (
     <div className={styles.fields}>
       <Field size="small" label="Name">
@@ -194,15 +212,28 @@ const PropertiesPanel = () => {
           onBlur={() => setRotationDraft(null)}
         />
       </Field>
+      <Field size="small" label="Partitions">
+        <Input size="small" value={String(sel.partitions?.length ?? 0)} readOnly
+          contentAfter={<Text size={200} className={styles.muted}>see the Partitions tab</Text>} />
+      </Field>
     </div>
-  ) : (
-    <div className={styles.empty}>
-      <CursorClickRegular className={styles.emptyIcon} />
-      <Text className={styles.emptyText}>
-        No item is selected. Pick one from the list or on the floor.
-      </Text>
+  ) : noSelection;
+
+  // Partitions tab: the selected item's partitions (side by side along its width, left to right).
+  const partitionsTab = sel ? (
+    <div className={styles.details}>
+      <div className={styles.fields}>
+        <Text weight="semibold" truncate wrap={false}>
+          {sel.name || store.floorItemTypes[sel.type]?.name || 'Unnamed item'}
+        </Text>
+        <Caption1 className={styles.muted}>
+          Left to right along the item's width. Widths are relative, 1–12: a partition with width 2 is twice
+          as wide as one with width 1.
+        </Caption1>
+        <PartitionList item={sel} />
+      </div>
     </div>
-  );
+  ) : noSelection;
 
   const itemsTab = (
     <div className={styles.split}>
@@ -226,6 +257,7 @@ const PropertiesPanel = () => {
       tabs={[
         { id: 'floor', label: 'Floor', icon: <GridRegular />, content: floorTab },
         { id: 'items', label: 'Items', icon: <ShapesRegular />, content: itemsTab },
+        { id: 'partitions', label: 'Partitions', icon: <ColumnTripleRegular />, content: partitionsTab },
       ]}
     />
   );
