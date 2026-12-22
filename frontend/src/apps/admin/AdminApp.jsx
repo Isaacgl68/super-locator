@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react'
 import AppHeader from '../../shared/AppHeader.jsx'
+import DemoDisclaimer from '../../shared/DemoDisclaimer.jsx'
 import { useRootStore } from '../../state/RootStoreContext.js'
 import NavRail from './NavRail.jsx'
 import { StoresPage } from '../../modules/stores'
@@ -32,13 +33,18 @@ const AdminApp = observer(function AdminApp() {
 
   return (
     <div className="app-root">
-      <AppHeader title={title} onBack={inFloorEditor ? () => navigation.go({}) : undefined}>
+      <AppHeader
+        title={title}
+        onBack={inFloorEditor ? () => navigation.go({}) : undefined}
+        confirmLeave={navigation.confirmLeave}
+      >
         {inFloorEditor && <FloorSelect />}
       </AppHeader>
       <div className="app-body">
         {!inFloorEditor && <NavRail selected={view.section} onSelect={navigation.goToSection} />}
         {content}
       </div>
+      <DemoDisclaimer />
     </div>
   )
 })

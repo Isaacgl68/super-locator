@@ -41,7 +41,12 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `tableStyles.js`: `useTableStyles` (makeStyles) for the admin list tables: panel, sticky header (`head`),
     `headSplit`, shaded `group` rows, `name`/`toggle`/`spacer` (chevron cell), `text` (one line, ellipsis),
     `muted`, `empty`, `actions`. Merge with the table's own column widths.
-  - `AppHeader.jsx`: top bar (`title`, optional `onBack`, children on the right).
+  - `AppHeader.jsx`: top bar (`title`, optional `onBack`, `confirmLeave`, children on the right), always ending with
+    `DataLangSwitch.jsx`: US / Israeli flags (SVG; Windows has no flag emojis) that switch between the English and the
+    Hebrew database. Only the data changes, the UI labels stay in English.
+  - `dataLang.js`: `dataLang` = `en` (default) / `he`, from localStorage `super.dataLang`, read once per page load;
+    `switchDataLang(lang)` stores it and reloads the page (so no store keeps the other database's data).
+  - `DemoDisclaimer.jsx`: bottom bar of both apps saying the data is demo data and may not be real or current.
   - `TabbedPanel.jsx`: floating side panel card: slate title bar, vertical rail of icon tabs on the left (selected =
     coral bar + pink background, tooltip = label, Up/Down keys), content with the tab's label as heading. Props:
     `title`, `titleIcon`, `tabs` (`{ id, label, icon, content }`), `selectedTab`, `onTabSelect`, `className`,
@@ -64,10 +69,11 @@ and `FloorEditor.scss` in the floor editor. Don't add global `button`/element CS
 would override Fluent styling.
 
 ## API client (`src/shared/api.js`)
+Every URL starts with `API` = `/super-api`, or `/super-api/he` when `dataLang` is Hebrew: start new calls with `${API}` too.
 GET helpers unwrap a `{ code, data, message }` envelope (code `0` = success) if present, else use the raw
 JSON (what the backend returns). `sendJSON` (POST/PUT/PATCH) and `deleteJSON` throw with the server's
 `message`. Calls: chains (list/create/update/delete), retail sectors, stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
-types, save floor plan, categories of a sector (list/create/update/delete; ids sent to the backend as numbers). All functions take an optional `AbortSignal` last.
+types, save floor plan, categories of a sector (all / top level / sub-categories of one / search / search with products; create/update/delete; ids sent to the backend as numbers), products (of a category; create/update/delete). All functions take an optional `AbortSignal` last.
 
 ## Gotchas
 - ESLint `no-unused-vars` doesn't see JSX use of a capitalised name destructured from arguments

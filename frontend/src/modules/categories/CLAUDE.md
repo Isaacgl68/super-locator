@@ -1,45 +1,48 @@
 # Categories module
 
-Admin list of item categories and sub-categories. Public part (`index.js`): `CategoriesPage`, `CategoriesStore`.
+Admin list of item categories, sub-categories and products. Public part (`index.js`): `CategoriesPage`, `CategoriesStore`,
+and the tree helpers + `Highlight` that the floor editor's picker shares.
 Each retail sector (called **Store type** here, like the stores page's "Type") has its own category tree, even
 where sectors have similar ones (the backend's `categories.sector_id`), so the page shows one type at a time.
+The lists are expected to get large: **never load a whole type here**, everything is loaded level by level or searched
+on the server. For the user, products (Nutella, Bamba...) are just one more level, under the sub-categories.
 
 ## `CategoriesStore.js` (`rootStore.categories`)
-All the page state (see `src/state/CLAUDE.md`): the selected store type `sectorId` (default `supermarket`,
-`DEFAULT_SECTOR`; `setSectorId` loads that type), the `Loader` (`getCategories(sectorId)` flat + the shared retail
-sectors; the data records which type it is of: `loadedSector`, `isCurrent`), `categories` (flat, for the dialogs),
-`rows` (`buildTree`: the top-level categories), search/Show/sort/view, `shownRows`, the open dialog
-(`editing` = `{ category, parentId }`, `deleting`) and `saveCategory` (a new one goes in `loadedSector`) /
-`deleteCategory`. Kept while the admin is on other pages.
+All the page state (see `src/state/CLAUDE.md`), kept while the admin is on other pages:
+- `sectorId` (default `supermarket`), `loader` = the type's top level only (`rows`); the data records which type it is of:
+  `loadedSector`, `isCurrent`.
+- Open categories: `browseOpen` / `searchOpen` = category id → `Loader` of `{ children, products }`, fetched when it is
+  opened (`openCategory`, `toggleCategory`) and dropped when closed; `open` = the one in use. A search has its own, emptied
+  on each new text, so clearing the search gives back what was open.
+- Search: `setQuery` fetches `results` 250 ms after the last key (`/categories/searchTree`: matches + the categories above
+  them, max 200 of each; `truncated` shows a hint). `found` = the result to show; until the first answer the tree stays.
+- `load()` refreshes the top level, all open categories and the search. A type switch closes everything.
+- The open dialog (`editing`, `deleting`, `editingProduct`, `deletingProduct`) and save/delete actions; after a save the
+  parent / category is opened and all reloaded. `knownCategories` = all loaded so far, for the paths in the dialogs.
+
+## `tree.js`
+`buildTree` (search result → nested nodes with `children` and `productHits`), `contentsOf(node, open)` (what to show under a
+node: all of it when open, else only what the search found; `canToggle` = there is more), `countText`, `pathOf`, `byName`.
 
 ## `CategoriesPage.jsx`
 - Store type dropdown next to the title (in `ListPage`'s `actions`, so it shows even when a type has no
-  categories); not kept in the URL. The page is an `observer` reading `rootStore.categories` and calls
-  `store.load()` on mount. The rows are the top-level categories.
-  While the old type's data is still shown after a switch (`!isCurrent`), "Add category" is disabled.
-- Two views of the same rows, picked with a segmented toggle (`shared/SegmentedToggle.jsx`, icon only) next to the
-  store type; not kept in the URL. **Grouped table** (default, `CategoryTable.jsx`, given to `ListPage` as
-  `renderList`): a shaded group row per top-level category with a chevron to collapse it, its sub-categories
-  indented below (any depth, 28px per level); columns Category / Sub-categories (count) / actions; the header sticks
-  while the page scrolls and has Expand all / Collapse all. Collapsed groups are table state (empty = all open),
-  kept across reloads and filters (reset by switching to cards and back); styles shared via `shared/tableStyles.js`; while searching everything is open. **Cards**: one card per top-level category
-  with its sub-categories as an indented list.
-- Toolbar, all client-side: Search = contains, any case, over categories and sub-categories (`filterTree`:
-  a match keeps everything below it, a sub-category match keeps its parents; the match is highlighted);
-  Show = All / With / Without sub-categories (top level); "Clear filters"; Sort by = Name (default) or Most
-  sub-categories. The count is of top-level categories (`ListPage` `countLabel`).
-- Each category (group row, table row, card header or card list row): add sub-category, edit, delete
-  (`CategoryActions.jsx`); search matches are highlighted by `Highlight.jsx`. After a save/delete the store
-  loads again.
-
-## `tree.js`
-`buildTree` (flat → nodes with `children` + `total` = all descendants, counted before filtering), `filterTree`,
-`subtreeIds` (a category and everything under it), `pathOf` ("Dairy › Milk"), `byName`.
+  categories); not kept in the URL. While the old type's data is still shown after a switch, "Add category" is disabled.
+- Two views of the same rows (`shared/SegmentedToggle.jsx`), both start closed: **grouped table** (default,
+  `CategoryTable.jsx`: shaded top-level rows, contents indented 28px per level, columns Category / Contents (counts) /
+  actions, "Collapse all" once something is open; no "Expand all", which would load everything) and **cards**
+  (`CategoryCard.jsx`). Rows / cards are recursive observers that read the store; shared parts are in `CategoryContents.jsx`.
+- Toolbar: Search (contains, any case, over categories, sub-categories and products; a match is bold + highlighted and
+  shown under the categories above it; what is in it can be opened); Show = All / With / Without sub-categories (top
+  level); Sort by = Name (default) or Most sub-categories (direct ones).
+- Actions (`CategoryActions.jsx`): add (+), edit, delete. The levels are fixed, category › sub-category › product:
+  + adds a sub-category in a top-level category and a product in a sub-category.
 
 ## Dialogs (mounted only while open)
-- `CategoryDialog.jsx`: add (`category = null`, optional `parentId` for "Add sub-category") or edit: Store type
-  (read-only: a new category gets the selected type, the backend doesn't let it change), Name (required, trimmed,
-  max 200), Parent category ("None (top level)" or any category of the type by full path, minus the category
-  itself and its sub-categories, since the backend refuses a loop with 409). Same Save/error behaviour as `ChainDialog`.
-- `DeleteCategoryDialog.jsx`: uses `shared/ConfirmDeleteDialog.jsx`; says its direct sub-categories become top
-  level (the backend's ON DELETE SET NULL) and its items stay, without a category.
+- `CategoryDialog.jsx`: add (`category = null`, optional `parentId`) or edit: Store type (read-only: the backend doesn't let
+  it change), Name (required, trimmed, max 200), Parent category (a dropdown of the top-level ones; disabled for a
+  category with sub-categories, no "None" for one with products). The backend refuses the same with 409.
+- `ProductDialog.jsx`: name and sub-category (top-level ones can't be picked; the backend refuses them).
+- `CategoryPicker.jsx`: the combobox it uses: type to search on the server (max 50 hits, "Parent › Name").
+- `DeleteCategoryDialog.jsx` / `DeleteProductDialog.jsx`: use `shared/ConfirmDeleteDialog.jsx`. Deleting a category makes its
+  direct sub-categories top level (ON DELETE SET NULL); its products and items stay, without a category (such products
+  aren't reachable in the UI).

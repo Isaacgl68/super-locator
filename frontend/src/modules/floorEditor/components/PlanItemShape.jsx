@@ -1,9 +1,9 @@
 import React from 'react';
-import { Group, Rect, Text } from 'react-konva';
+import { Group, Line, Rect, Text } from 'react-konva';
 import { observer } from 'mobx-react';
 import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
-import { center, fromCenter, normalizeAngle, snapCenter } from '../model/geometry';
+import { center, fromCenter, normalizeAngle, partitionDividers, snapCenter } from '../model/geometry';
 
 const FALLBACK_COLOR = '#90A4AE';
 const LABEL_SCREEN_PX = 13; // label font size on screen, at any zoom
@@ -107,6 +107,16 @@ const PlanItemShape = observer(({ item }) => {
         shadowOpacity={selected ? 0.3 : 0}
         shadowBlur={8}
       />
+      {partitionDividers(item).map((dx, i) => (
+        <Line
+          key={i}
+          points={[dx * U, 0, dx * U, h]}
+          stroke="rgba(255,255,255,0.85)"
+          strokeWidth={1.5 / zoom}
+          dash={[4 / zoom, 3 / zoom]}
+          listening={false}
+        />
+      ))}
       {showLabel && (
         <Text
           text={label}

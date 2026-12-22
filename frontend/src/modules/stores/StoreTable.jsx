@@ -19,6 +19,7 @@ import {
 } from '@fluentui/react-icons';
 import useTableStyles from '../../shared/tableStyles.js';
 import StoreActions from './StoreActions.jsx';
+import ProvisionStatusDot from './ProvisionStatusDot.jsx';
 
 const NO_CHAIN_KEY = ''; // group key of the stores without a chain
 
@@ -92,7 +93,10 @@ const StoreTable = ({ stores, ...handlers }) => {
       rows.push(
         <TableRow key={s.id} aria-level={2}>
           <TableCell>
-            <Text block className={mergeClasses(styles.text, styles.storeName)} title={s.name}>{s.name}</Text>
+            <div className={mergeClasses(styles.name, styles.storeName)}>
+              <ProvisionStatusDot status={s.provisionStatus} />
+              <Text block className={styles.text} title={s.name}>{s.name}</Text>
+            </div>
           </TableCell>
           <TableCell><Text className={styles.muted}>{s.id}</Text></TableCell>
           <TableCell>

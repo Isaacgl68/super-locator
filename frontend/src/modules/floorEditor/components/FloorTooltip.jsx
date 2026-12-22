@@ -81,6 +81,11 @@ const FloorTooltip = observer(() => {
         {fmt(item.width)} × {fmt(item.height)}
         {item.rotation ? ` · ${fmt(item.rotation)}°` : ''}
       </Caption1>
+      {item.partitions?.length > 1 && (
+        <Caption1 className={styles.sub}>
+          {item.partitions.length} partitions: {item.partitions.map((p) => p.name || '—').join(' · ')}
+        </Caption1>
+      )}
     </div>
   );
 });

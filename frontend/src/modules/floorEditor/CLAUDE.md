@@ -20,7 +20,12 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
   name/type/position; filter state kept in `PropertiesPanel` so it survives tab switches) and the selected item's
   fields below (empty state when nothing is selected). Selection is shared: picking a row selects the item and
   `store.revealItem` pans the canvas to it if it is off screen; selecting on the canvas switches to the Items tab and
-  scrolls its row into view. Add a tab = one more `tabs` entry.
+  scrolls its row into view (unless the Partitions tab is open: it stays). A Partitions tab
+  (`components/PartitionList.jsx`) edits the selected item's partitions, one card each (bordered, shadow lifts on hover; order = round badge; drop position = a line in the gap; 3 columns: drag handle | fields | delete, the side buttons centered in the card's height): drag handle (HTML5 drag and
+  drop, the card is draggable only while the handle is pressed; Up/Down keys on the handle), name, relative width
+  (integer 1–12, tooltip = its % of the item), delete (disabled for the last one), and below them what it holds
+  (`components/PartitionContents.jsx`: removable tags + "Choose...", which opens `PartitionContentsDialog.jsx`); add at the end.
+  Add a tab = one more `tabs` entry.
 - `MainPanel` sizes a Konva `Stage` to the panel (`components/FloorCanvas.jsx`). 1 grid unit =
   `GRID_UNIT_SIZE` (50px, `model/constants.js`) in stage coordinates.
 - Viewport lives in the store: `zoomLevel` (0.32–2 = a grid square is 16–100px on screen,
@@ -29,7 +34,7 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
   `fitFloor()` fits, and `autoFit` re-fits on resize until the user zooms/pans.
 - Grid: always 1 square = 1 grid unit (items line up with it), drawn as two `Shape` paths: light lines every
   unit, darker every 10 units. Don't thin the grid out when zoomed out: users rely on squares = units.
-- `components/MiniMap.jsx` (SVG, bottom-right of `MainPanel`): whole floor (no grid), items (at least
+- `components/MiniMap.jsx` (SVG, bottom-left of `MainPanel`): whole floor (no grid), items (at least
   `MIN_ITEM_PX` so they stay visible on big floors) and the visible area; click/drag calls `store.centerOn`.
   Shown only while part of the floor is off screen and `store.showMiniMap` (toolbar toggle) is on.
 - Floor width/height are capped at `MAX_FLOOR_SIZE` (1000, same as the backend).
@@ -41,9 +46,24 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
   `model/geometry.js` `fromApiPlanItem` still converts a legacy boolean `rotation`.
 - Drag/resize/rotate snap via `snapCenter` (bounding box on grid lines, kept inside the floor). One Konva
   `Transformer` is attached to `store.selectedItemId`. `type` ids refer to `store.floorItemTypes` (colors);
-  `components/TypeSelect.jsx` picks a type in the Properties panel. `components/FloorTooltip.jsx` = delayed hover tooltip.
+  `components/TypeSelect.jsx` picks a type in the Properties panel. `components/FloorTooltip.jsx` = delayed hover tooltip
+  (lists the partitions when there are several).
+- Partitions (`item.partitions`, `[{ id, name, order, width, categoryIds, productIds }]`): side by side along the item's width, left to right
+  in the unrotated item; `width` is relative (share = width / sum). `geometry.partitionDividers` gives the split
+  offsets; `PlanItemShape` draws them as dashed lines. Store actions `addPartition`, `updatePartition`,
+  `removePartition` (keeps the last one), `movePartition` (by ±1) and `reorderPartition` (to an index); they renumber
+  `order`. New ones get `new-N` ids too.
+- What a partition holds: categories, sub-categories and products, each picked on its own (a sub-category and some of its
+  products can both be picked). `store.catalog` (Maps by id) has the names of those in the plan and the categories above
+  them, from the store response; the sector's whole tree is never loaded here.
+- `PartitionContentsDialog.jsx` picks them in two lists: left the tree of the store's sector (`store.sectorId` = its
+  `effectiveSectorId`; none = can't pick), loaded level by level or searched on the server like the categories page (shares
+  its `contentsOf`, `buildTree`, `contentsLoader`); right the picked ones as a tree (italic = not picked itself, its ×
+  removes all in it). + / × or a double-click moves a row. State: `model/CatalogPickerStore.js`, one per opening; Apply →
+  `store.setPartitionContents` (stored by Save, like all edits), Cancel drops it.
 
 ## Editing and saving
-- Toolbar Add (`store.addPlanItem`) adds a 2x1 item of the first type at the view center with a temporary `new-N` id.
-- Save (`store.saveFloor`) PUTs the floor + full plan item list to `/super-api/admin/floors/:id/plan` and
+- Toolbar Add (`store.addPlanItem`) adds a 2x1 item of the first type at the view center with a temporary `new-N` id
+  and one partition ("Partition 1").
+- Save (`store.saveFloor`) PUTs the floor + full plan item list (each with its partitions; `new-` ids left out) to `/super-api/admin/floors/:id/plan` and
   reloads from the response. `store.loadFloorPlan` records the saved state; `store.isDirty` compares against it.

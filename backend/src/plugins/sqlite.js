@@ -3,18 +3,23 @@ import { openDb } from '../db/connection.js'
 import { isEmpty, seed } from '../db/seed.js'
 
 /**
- * Opens the SQLite database and decorates fastify with `db` (a node:sqlite
- * DatabaseSync). The API is synchronous, so handlers can use it directly.
- * Options: file (path or ':memory:'), seedIfEmpty (default true).
+ * Opens one SQLite database per data language and decorates fastify with `dbs`
+ * (language -> node:sqlite DatabaseSync). The API is synchronous, so handlers can use it directly.
+ * Options: files (language -> path or ':memory:'), seedIfEmpty (default true: an
+ * empty database gets its language's demo data).
  */
-async function sqlitePlugin(fastify, { file, seedIfEmpty = true }) {
-  const db = openDb(file)
-  if (seedIfEmpty && isEmpty(db)) {
-    seed(db)
-    fastify.log.info('database was empty: loaded demo seed data')
+async function sqlitePlugin(fastify, { files, seedIfEmpty = true }) {
+  const dbs = {}
+  fastify.addHook('onClose', async () => Object.values(dbs).forEach((db) => db.close()))
+  for (const [lang, file] of Object.entries(files)) {
+    const db = openDb(file)
+    dbs[lang] = db
+    if (seedIfEmpty && isEmpty(db)) {
+      seed(db, lang)
+      fastify.log.info(`${lang} database was empty: loaded demo seed data`)
+    }
   }
-  fastify.decorate('db', db)
-  fastify.addHook('onClose', async () => db.close())
+  fastify.decorate('dbs', dbs)
 }
 
 export default fp(sqlitePlugin, { name: 'sqlite' })

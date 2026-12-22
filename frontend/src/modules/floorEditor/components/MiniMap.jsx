@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, shorthands, tokens } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
 import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
@@ -15,17 +15,20 @@ const MIN_ITEM_PX = 4;
 const useStyles = makeStyles({
   root: {
     position: 'absolute',
-    right: tokens.spacingHorizontalM,
+    left: tokens.spacingHorizontalM,
     bottom: tokens.spacingVerticalM,
     zIndex: 1,
     padding: tokens.spacingHorizontalXS,
     backgroundColor: tokens.colorNeutralBackground1,
     borderRadius: tokens.borderRadiusMedium,
-    boxShadow: tokens.shadow8,
+    // stands out from the floor plan behind it
+    ...shorthands.border('2px', 'solid', tokens.colorNeutralStrokeAccessible),
+    boxShadow: tokens.shadow16,
     lineHeight: 0,
   },
   svg: {
     display: 'block',
+    overflow: 'visible', // the outlines on the floor's edge are drawn at full width
     cursor: 'pointer',
     touchAction: 'none',
     userSelect: 'none',
@@ -63,6 +66,12 @@ const MiniMap = observer(() => {
     && view.x + view.w >= floor.width && view.y + view.h >= floor.height;
   if (wholeFloorVisible) return null;
 
+  // The on-screen part as drawn: cut at the floor's edges, so all four sides of its outline show.
+  const left = Math.min(Math.max(view.x, 0), floor.width);
+  const top = Math.min(Math.max(view.y, 0), floor.height);
+  const right = Math.min(Math.max(view.x + view.w, 0), floor.width);
+  const bottom = Math.min(Math.max(view.y + view.h, 0), floor.height);
+
   const moveView = (e) => {
     const r = svgRef.current.getBoundingClientRect();
     store.centerOn((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
@@ -89,7 +98,7 @@ const MiniMap = observer(() => {
         role="img"
         aria-label="Floor overview: click to move the view"
       >
-        <rect width={floor.width} height={floor.height} fill="#fafafa" stroke="#bdbdbd" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <rect width={floor.width} height={floor.height} fill="#fafafa" stroke="#616161" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {store.planItems.map(item => {
           const selected = item.id === store.selectedItemId;
           const minSize = MIN_ITEM_PX / scale;
@@ -113,14 +122,14 @@ const MiniMap = observer(() => {
           );
         })}
         <rect
-          x={view.x}
-          y={view.y}
-          width={view.w}
-          height={view.h}
+          x={left}
+          y={top}
+          width={right - left}
+          height={bottom - top}
           fill={tokens.colorBrandBackground}
           fillOpacity={0.08}
           stroke={tokens.colorBrandStroke1}
-          strokeWidth={1.5}
+          strokeWidth={2.5}
           vectorEffect="non-scaling-stroke"
         />
       </svg>

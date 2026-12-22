@@ -16,6 +16,8 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
+import ProvisionStatusDot from './ProvisionStatusDot.jsx';
+import { DEFAULT_PROVISION_STATUS, PROVISION_STATUSES, provisionStatusLabel } from './provisionStatus.js';
 
 const NONE = ''; // Dropdown option value for "no chain" / "type from chain"
 const MAX_TEXT = 200; // same limit as the backend
@@ -31,17 +33,25 @@ const useStyles = makeStyles({
     gridTemplateColumns: '1fr 1fr',
     columnGap: tokens.spacingHorizontalM,
   },
+  status: { display: 'inline-flex', alignItems: 'center', columnGap: tokens.spacingHorizontalS },
 });
 
-const FIELDS = ['name', 'chainId', 'sectorId', 'address1', 'address2', 'city'];
+const FIELDS = ['name', 'chainId', 'sectorId', 'address1', 'address2', 'city', 'provisionStatus'];
+const TEXT_FIELDS = FIELDS.filter((f) => f !== 'provisionStatus');
 
-// Form state (all strings) <-> API values (trimmed, '' = null).
-const toForm = (store) => Object.fromEntries(FIELDS.map((f) => [f, store?.[f] ?? '']));
-const toValues = (form) => Object.fromEntries(FIELDS.map((f) => [f, form[f].trim() || null]));
+// Form state (all strings) <-> API values (text trimmed, '' = null; provisionStatus always set).
+const toForm = (store) => ({
+  ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, store?.[f] ?? ''])),
+  provisionStatus: store?.provisionStatus ?? DEFAULT_PROVISION_STATUS,
+});
+const toValues = (form) => ({
+  ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, form[f].trim() || null])),
+  provisionStatus: form.provisionStatus,
+});
 
 /**
- * Popup to add a store (store = null) or edit one: name, chain, type (inherited
- * from the chain unless set), address. Closes once the server has saved it.
+ * Popup to add a store (store = null) or edit one: name, provision status, chain, type
+ * (inherited from the chain unless set), address. Closes once the server has saved it.
  * Mount it only while open (the form starts from `store` on mount).
  * @param {object|null} store a store from GET /stores
  * @param {{ id: string, name: string, sectorId: string|null }[]} chains sorted by name
@@ -101,10 +111,36 @@ const StoreDialog = ({ store, chains, sectors, onSave, onClose }) => {
                   <MessageBarBody>Could not save: {error}</MessageBarBody>
                 </MessageBar>
               )}
-              {text('name', 'Name', {
-                field: { required: true, validationMessage: nameError },
-                input: { autoFocus: true, onBlur: () => setTouched(true) },
-              })}
+              <div className={styles.row}>
+                {text('name', 'Name', {
+                  field: { required: true, validationMessage: nameError },
+                  input: { autoFocus: true, onBlur: () => setTouched(true) },
+                })}
+                <Field label="Status">
+                  <Dropdown
+                    selectedOptions={[form.provisionStatus]}
+                    value={provisionStatusLabel(form.provisionStatus)}
+                    button={{
+                      children: (
+                        <span className={styles.status}>
+                          <ProvisionStatusDot status={form.provisionStatus} decorative />
+                          {provisionStatusLabel(form.provisionStatus)}
+                        </span>
+                      ),
+                    }}
+                    onOptionSelect={(_, d) => d.optionValue && set('provisionStatus')(null, { value: d.optionValue })}
+                  >
+                    {PROVISION_STATUSES.map((o) => (
+                      <Option key={o.value} value={o.value} text={o.label}>
+                        <span className={styles.status}>
+                          <ProvisionStatusDot status={o.value} decorative />
+                          {o.label}
+                        </span>
+                      </Option>
+                    ))}
+                  </Dropdown>
+                </Field>
+              </div>
               <div className={styles.row}>
                 <Field label="Chain">
                   <Dropdown

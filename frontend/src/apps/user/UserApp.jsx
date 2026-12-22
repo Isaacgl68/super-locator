@@ -1,5 +1,6 @@
 import { Body1, Link, Title2, makeStyles, tokens } from '@fluentui/react-components'
 import AppHeader from '../../shared/AppHeader.jsx'
+import DemoDisclaimer from '../../shared/DemoDisclaimer.jsx'
 
 const useStyles = makeStyles({
   body: {
@@ -24,6 +25,7 @@ export default function UserApp() {
         <Body1>The item search is coming soon.</Body1>
         <Link href="/admin/">Go to the admin app</Link>
       </main>
+      <DemoDisclaimer />
     </div>
   )
 }

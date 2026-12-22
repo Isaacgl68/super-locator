@@ -12,7 +12,7 @@ before(async () => {
   mkdirSync(join(dir, 'admin'))
   writeFileSync(join(dir, 'index.html'), 'USER APP')
   writeFileSync(join(dir, 'admin', 'index.html'), 'ADMIN APP')
-  app = await buildApp({ dbFile: ':memory:', staticDir: dir, logger: false })
+  app = await buildApp({ dbFiles: { en: ':memory:' }, staticDir: dir, logger: false })
 })
 after(async () => {
   await app.close()

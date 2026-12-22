@@ -27,12 +27,16 @@ prefixed output, installs missing `node_modules` first; Ctrl+C (or either server
 URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in each project's `CLAUDE.md`.
 
 ## Cross-cutting conventions
+- Two data languages, each with its own SQLite file and seed folder: English (`/super-api`) and Hebrew (the same API under
+  `/super-api/he`). The flags in the header switch; the UI labels are English in both. Seeds have the same ids and
+  structure in both languages: change both sets together (a test compares them).
 - API under `/super-api` (public, read-only) and `/super-api/admin` (editing, no auth yet). JSON in the API
   shape: ids as strings, camelCase fields. The frontend and backend must agree on it; backend tests pin it.
 - Domain: chain (retail chain, UUID id, has a retail sector = its main store type) → store (chain optional;
   sector inherited from the chain unless the store sets its own; address) → floors →
   plan items (shelves, fridges... on the grid) ← items (what is sold, placed on a plan item) + categories
-  (a tree of categories / sub-categories per retail sector, even where sectors have similar ones).
+  (a tree of categories / sub-categories per retail sector, even where sectors have similar ones) ← products
+  (brand products like Nutella, under a sub-category; not tied to a store).
 
 ## Where the details are
 | File | Covers |
@@ -42,7 +46,7 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | `frontend/src/modules/floorEditor/CLAUDE.md` | floor plan editor: MobX store, Konva canvas, zoom/pan, grid, mini map, plan item geometry, saving |
 | `frontend/src/modules/chains/CLAUDE.md` | chains page: cards or table, filters/sort, add/edit/delete dialogs |
 | `frontend/src/modules/stores/CLAUDE.md` | stores page: cards or table grouped by chain, filters/sort, add/edit/delete dialogs, type inheritance in the UI |
-| `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, grouped table (default) or cards, search/filter/sort, dialogs |
+| `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, tree loaded level by level (sub-categories, products), table or cards, server search, dialogs |
 | `backend/CLAUDE.md` | backend commands/env, app setup, routes, static serving, tests |
 | `backend/src/db/CLAUDE.md` | SQLite schema + migrations, query modules, seed data |
 

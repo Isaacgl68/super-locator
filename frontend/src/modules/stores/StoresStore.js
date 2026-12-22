@@ -1,6 +1,7 @@
 import { makeAutoObservable } from 'mobx';
 import Api from '../../shared/api.js';
 import Loader from '../../state/Loader.js';
+import { PROVISION_STATUSES } from './provisionStatus.js';
 
 // Filter value for stores without a chain / type / city (not a real id).
 export const NONE = '\u0000none';
@@ -58,6 +59,7 @@ export default class StoresStore {
   chainIds = []; // filters (NONE = without one); empty = all
   sectorIds = [];
   cities = [];
+  statuses = []; // provision statuses
   sortBy = DEFAULT_SORT;
   editing = null; // { store: null (add) | store } while the add/edit popup is open
   deleting = null; // the store whose delete is being confirmed
@@ -111,8 +113,16 @@ export default class StoresStore {
   get sectorOptions() { return optionsOf(this.rows ?? [], (s) => s.effectiveSectorId, (s) => s.sectorName, NO_TYPE); }
   get cityOptions() { return optionsOf(this.rows ?? [], (s) => s.city, (s) => s.city, NO_CITY); }
 
+  /** All provision statuses in workflow order (also those no store has). */
+  get statusOptions() {
+    const rows = this.rows ?? [];
+    return PROVISION_STATUSES.map((o) => ({ ...o, count: rows.filter((s) => s.provisionStatus === o.value).length }));
+  }
+
   get filtered() {
-    return Boolean(this.query || this.chainIds.length || this.sectorIds.length || this.cities.length);
+    return Boolean(
+      this.query || this.chainIds.length || this.sectorIds.length || this.cities.length || this.statuses.length,
+    );
   }
 
   /** The rows after the toolbar's filters, in its sort order. */
@@ -123,6 +133,7 @@ export default class StoresStore {
       .filter((s) => inFilter(this.chainIds, s.chainId))
       .filter((s) => inFilter(this.sectorIds, s.effectiveSectorId))
       .filter((s) => inFilter(this.cities, s.city))
+      .filter((s) => inFilter(this.statuses, s.provisionStatus))
       .sort(SORTS[this.sortBy].compare);
   }
 
@@ -131,8 +142,15 @@ export default class StoresStore {
   setChainIds(ids) { this.chainIds = ids; }
   setSectorIds(ids) { this.sectorIds = ids; }
   setCities(cities) { this.cities = cities; }
+  setStatuses(statuses) { this.statuses = statuses; }
   setSortBy(sortBy) { this.sortBy = sortBy; }
-  clearFilters() { this.query = ''; this.chainIds = []; this.sectorIds = []; this.cities = []; }
+  clearFilters() {
+    this.query = '';
+    this.chainIds = [];
+    this.sectorIds = [];
+    this.cities = [];
+    this.statuses = [];
+  }
 
   openAdd() { this.editing = { store: null }; }
   openEdit(store) { this.editing = { store }; }

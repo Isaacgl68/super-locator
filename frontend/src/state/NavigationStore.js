@@ -37,10 +37,15 @@ export default class NavigationStore {
     this.view = readView();
   }
 
+  /** False = stay: the floor editor has unsaved changes and the user doesn't want to lose them. */
+  confirmLeave() {
+    return this.view.module !== 'floorEditor' || !this.root.floorEditor.isDirty
+      || window.confirm('Discard unsaved floor plan changes?');
+  }
+
   /** Go to a view (query params); leaving the floor editor with unsaved changes asks first. */
   go(params) {
-    if (this.view.module === 'floorEditor' && this.root.floorEditor.isDirty
-      && !window.confirm('Discard unsaved floor plan changes?')) return;
+    if (!this.confirmLeave()) return;
     const search = new URLSearchParams(params).toString();
     window.history.pushState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}`);
     this.sync();

@@ -1,0 +1,33 @@
+{
+  "store": { "name": "Sonya Superstore", "sectorId": "supermarket", "address1": "Ahuza St 116", "city": "Ra'anana" },
+  "floor":  {
+    "id":"10000",
+    "name":"Floor 1",
+    "width": 45,
+    "height": 30
+  },
+  "planItems":[
+    {
+      "id": "10000",
+      "name": "",
+      "type": "2000",
+      "width": 4,
+      "height": 1,
+      "rotation": 0,
+      "x": 15,
+      "y": 10,
+      "partitions": [{ "name": "Partition 1", "productIds": [70, 71, 67, 69, 101, 102, 103, 104] }]
+    },
+    {
+      "id": "10001",
+      "name": "milk refrigerator",
+      "partitions": [{ "name": "Milk", "width": 2, "categoryIds": [101], "productIds": [105, 106, 107, 108, 65] }, { "name": "Cream", "categoryIds": [10003], "productIds": [109, 110, 111] }, { "name": "Yogurt", "categoryIds": [10001], "productIds": [61, 62, 59, 60, 112] }],
+      "type": "2001",
+      "width": 4,
+      "height": 1,
+      "rotation": 90,
+      "x": -1.5,
+      "y": 11.5
+    }
+  ]
+}

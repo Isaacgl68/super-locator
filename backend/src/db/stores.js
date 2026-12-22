@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto'
 import { plain, updateById, deleteById, tx } from './connection.js'
 
+const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 })
 const str = (v) => (v === null || v === undefined ? null : String(v))
 
 const toSector = (r) => r && { id: r.id, name: r.name }
@@ -21,6 +22,7 @@ const toStore = (r) =>
     address1: r.address1,
     address2: r.address2,
     city: r.city,
+    provisionStatus: r.provision_status, // 'not-ready' | 'not-published' | 'published'
   }
 const toFloor = (r) => r && { id: str(r.id), storeId: str(r.store_id), name: r.name, width: r.width, height: r.height }
 const toType = (r) => r && { id: str(r.id), name: r.name, color: r.color }
@@ -75,6 +77,7 @@ const STORE_SELECT = `SELECT s.*, COALESCE(s.sector_id, c.sector_id) AS effectiv
   FROM stores s LEFT JOIN chains c ON c.id = s.chain_id`
 const STORE_COLUMNS = {
   name: 'name', chainId: 'chain_id', sectorId: 'sector_id', address1: 'address1', address2: 'address2', city: 'city',
+  provisionStatus: 'provision_status',
 }
 
 export function listStores(db) {
@@ -88,10 +91,13 @@ export function getStore(db, id) {
 export function createStore(db, s) {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO stores (id, name, chain_id, sector_id, address1, address2, city)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO stores (id, name, chain_id, sector_id, address1, address2, city, provision_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(s.id ?? null, s.name, s.chainId ?? null, s.sectorId ?? null, s.address1 ?? null, s.address2 ?? null, s.city ?? null)
+    .run(
+      s.id ?? null, s.name, s.chainId ?? null, s.sectorId ?? null, s.address1 ?? null, s.address2 ?? null, s.city ?? null,
+      s.provisionStatus ?? 'not-ready',
+    )
   return getStore(db, lastInsertRowid)
 }
 
@@ -164,15 +170,79 @@ export function deleteFloorItemType(db, id) {
 
 // ---- plan items ------------------------------------------------------------
 
+// Partitions: side by side along the plan item's width, in `order` (1, 2, ...).
+// `width` is relative (a whole number 1-12): the share of the item's width is width / sum of widths.
+// `categoryIds` / `productIds`: the item categories (any level) and products the partition holds, ascending id.
+const idList = (ids) => (ids ? ids.split(',').map(Number).sort((a, b) => a - b).map(String) : [])
+const toPartition = (r) => ({
+  id: str(r.id), name: r.name, order: r.sort_order, width: r.width,
+  categoryIds: idList(r.category_ids), productIds: idList(r.product_ids),
+})
+const PARTITION_SELECT = `SELECT pp.*,
+  (SELECT GROUP_CONCAT(category_id) FROM partition_categories pc WHERE pc.partition_id = pp.id) AS category_ids,
+  (SELECT GROUP_CONCAT(product_id) FROM partition_products pr WHERE pr.partition_id = pp.id) AS product_ids
+  FROM plan_item_partitions pp`
+
+/** Plan item rows → API plan items, each with its `partitions` (in order). */
+function withPartitions(db, rows, where, param) {
+  const byItem = new Map()
+  for (const r of db.prepare(`${PARTITION_SELECT} WHERE ${where} ORDER BY sort_order, id`).all(param)) {
+    if (!byItem.has(r.plan_item_id)) byItem.set(r.plan_item_id, [])
+    byItem.get(r.plan_item_id).push(toPartition(r))
+  }
+  return rows.map((r) => ({ ...toPlanItem(r), partitions: byItem.get(r.id) ?? [] }))
+}
+
 export function listPlanItems(db, floorId) {
-  return db
-    .prepare('SELECT * FROM plan_items WHERE floor_id = ? ORDER BY id')
-    .all(floorId)
-    .map(toPlanItem)
+  const rows = db.prepare('SELECT * FROM plan_items WHERE floor_id = ? ORDER BY id').all(floorId)
+  return withPartitions(db, rows, 'plan_item_id IN (SELECT id FROM plan_items WHERE floor_id = ?)', floorId)
 }
 
 export function getPlanItem(db, id) {
-  return toPlanItem(plain(db.prepare('SELECT * FROM plan_items WHERE id = ?').get(id)))
+  const row = plain(db.prepare('SELECT * FROM plan_items WHERE id = ?').get(id))
+  return row && withPartitions(db, [row], 'plan_item_id = ?', id)[0]
+}
+
+/**
+ * Make a plan item's partitions exactly `partitions` (at least one; with `id` = update that
+ * partition, without = create, the item's partitions not listed = delete). Their order is the
+ * list order. Call inside a transaction.
+ */
+export function setPartitions(db, planItemId, partitions) {
+  if (!partitions?.length) throw badRequest('a plan item needs at least one partition')
+  const existing = new Set(
+    db.prepare('SELECT id FROM plan_item_partitions WHERE plan_item_id = ?').all(planItemId).map((r) => r.id),
+  )
+  const kept = new Set()
+  const insert = db.prepare(
+    'INSERT INTO plan_item_partitions (plan_item_id, name, sort_order, width) VALUES (?, ?, ?, ?)',
+  )
+  const update = db.prepare('UPDATE plan_item_partitions SET name = ?, sort_order = ?, width = ? WHERE id = ?')
+  partitions.forEach(({ id, name = '', width = 1, categoryIds, productIds }, i) => {
+    let partitionId = id
+    if (id === undefined) {
+      partitionId = insert.run(planItemId, name, i + 1, width).lastInsertRowid
+    } else {
+      if (!existing.has(id)) throw badRequest(`partition ${id} is not in plan item ${planItemId}`)
+      if (kept.has(id)) throw badRequest(`partition ${id} is listed twice`)
+      kept.add(id)
+      update.run(name, i + 1, width, id)
+    }
+    if (categoryIds) setPartitionLinks(db, 'partition_categories', 'category_id', partitionId, categoryIds)
+    if (productIds) setPartitionLinks(db, 'partition_products', 'product_id', partitionId, productIds)
+  })
+  const del = db.prepare('DELETE FROM plan_item_partitions WHERE id = ?')
+  for (const id of existing) if (!kept.has(id)) del.run(id)
+}
+
+/**
+ * Make a partition's categories / products (a link table and its column) exactly `ids` (one that doesn't
+ * exist → FOREIGN KEY error = 409). Their sector is not checked against the store's.
+ */
+function setPartitionLinks(db, table, column, partitionId, ids) {
+  db.prepare(`DELETE FROM ${table} WHERE partition_id = ?`).run(partitionId)
+  const add = db.prepare(`INSERT OR IGNORE INTO ${table} (partition_id, ${column}) VALUES (?, ?)`)
+  for (const id of ids) add.run(partitionId, Number(id))
 }
 
 /** The floor a plan item lives on (needed to look up its store), or null. */
@@ -180,6 +250,7 @@ export function getPlanItemFloorId(db, id) {
   return db.prepare('SELECT floor_id FROM plan_items WHERE id = ?').get(id)?.floor_id ?? null
 }
 
+/** A new plan item gets "Partition 1" (DB trigger) unless `p.partitions` is given. */
 export function createPlanItem(db, floorId, p) {
   const { lastInsertRowid } = db
     .prepare(
@@ -187,6 +258,7 @@ export function createPlanItem(db, floorId, p) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(floorId, p.type, p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
+  if (p.partitions) setPartitions(db, lastInsertRowid, p.partitions)
   return getPlanItem(db, lastInsertRowid)
 }
 
@@ -194,14 +266,14 @@ export function updatePlanItem(db, id, patch) {
   const columns = {
     type: 'type_id', name: 'name', x: 'x', y: 'y', width: 'width', height: 'height', rotation: 'rotation',
   }
-  return updateById(db, 'plan_items', id, columns, patch) ? getPlanItem(db, id) : null
+  if (!updateById(db, 'plan_items', id, columns, patch)) return null
+  if (patch.partitions) setPartitions(db, id, patch.partitions)
+  return getPlanItem(db, id)
 }
 
 export function deletePlanItem(db, id) {
   return deleteById(db, 'plan_items', id)
 }
-
-const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 })
 
 /**
  * Save a whole floor plan in one transaction: patch the floor's name/size and

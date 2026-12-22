@@ -20,6 +20,7 @@ import StoreActions from './StoreActions.jsx';
 import StoreDialog from './StoreDialog.jsx';
 import StoreTable from './StoreTable.jsx';
 import DeleteStoreDialog from './DeleteStoreDialog.jsx';
+import ProvisionStatusDot from './ProvisionStatusDot.jsx';
 import { SORTS } from './StoresStore.js';
 
 const useStyles = makeStyles({
@@ -30,6 +31,7 @@ const useStyles = makeStyles({
   search: { width: '240px' },
   dropdown: { minWidth: '180px' },
   actions: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalM },
+  cardTitle: { display: 'inline-flex', alignItems: 'center', columnGap: tokens.spacingHorizontalS },
 });
 
 // Cards (default) or a table grouped by chain.
@@ -57,7 +59,7 @@ const MultiFilter = ({ label, placeholder, options, selected, onChange, classNam
 );
 
 /**
- * Admin landing page: the list of stores, as cards (default) or a table grouped by chain. Filter by text/chain/type/city, sort,
+ * Admin landing page: the list of stores, as cards (default) or a table grouped by chain. Filter by text/chain/type/city/status, sort,
  * add/edit in a popup, delete after confirming; "Floor plan" opens the store's editor.
  * All its state is in `rootStore.stores` (StoresStore.js).
  */
@@ -95,6 +97,10 @@ const StoresPage = observer(function StoresPage() {
       <MultiFilter
         label="City" placeholder="All cities" className={styles.dropdown}
         options={store.cityOptions} selected={store.cities} onChange={store.setCities}
+      />
+      <MultiFilter
+        label="Status" placeholder="All statuses" className={styles.dropdown}
+        options={store.statusOptions} selected={store.statuses} onChange={store.setStatuses}
       />
       {store.filtered && (
         <Button appearance="subtle" icon={<DismissRegular />} onClick={store.clearFilters}>
@@ -137,7 +143,12 @@ const StoresPage = observer(function StoresPage() {
           <Card key={s.id}>
             <CardHeader
               image={<BuildingShopRegular className={styles.icon} />}
-              header={<Text weight="semibold">{s.name}</Text>}
+              header={(
+                <span className={styles.cardTitle}>
+                  <ProvisionStatusDot status={s.provisionStatus} />
+                  <Text weight="semibold">{s.name}</Text>
+                </span>
+              )}
               description={
                 <Text size={200}>
                   {[s.chainName, s.sectorName, s.address, `Store #${s.id}`].filter(Boolean).join(' · ')}

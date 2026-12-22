@@ -130,3 +130,119 @@ test('migration 5: store sector + address columns, existing stores inherit and k
   db.exec(`DELETE FROM retail_sectors WHERE id = 'pharmacy'`)
   assert.equal(db.prepare('SELECT sector_id FROM stores WHERE id = 1').get().sector_id, null)
 })
+
+test('migration 7: each existing plan item gets one partition, new ones get one too, deleted with the item', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 6; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO stores (id, name) VALUES (1, 's');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+    INSERT INTO floor_item_types VALUES (1, 't', '#000000');
+    INSERT INTO plan_items (id, floor_id, type_id, x, y, width, height) VALUES (1, 1, 1, 0, 0, 4, 1), (2, 1, 1, 5, 5, 2, 1);
+  `)
+  runMigration(db, MIGRATIONS[6], 7)
+
+  const rows = () => db.prepare('SELECT plan_item_id, name, sort_order, width FROM plan_item_partitions ORDER BY plan_item_id')
+    .all().map((r) => ({ ...r }))
+  assert.deepEqual(rows(), [
+    { plan_item_id: 1, name: 'Partition 1', sort_order: 1, width: 1 },
+    { plan_item_id: 2, name: 'Partition 1', sort_order: 1, width: 1 },
+  ])
+  db.exec('INSERT INTO plan_items (id, floor_id, type_id, x, y, width, height) VALUES (3, 1, 1, 9, 9, 1, 1)')
+  assert.equal(rows().length, 3)
+  db.exec('DELETE FROM plan_items WHERE id = 1')
+  assert.deepEqual(rows().map((r) => r.plan_item_id), [2, 3])
+  assert.throws(() => db.exec('UPDATE plan_item_partitions SET width = 0'), /CHECK/)
+  assert.throws(() => db.exec('UPDATE plan_item_partitions SET width = 13'), /CHECK/)
+})
+
+test('migration 8: partition categories, removed with the partition or the category', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 7; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO retail_sectors VALUES ('supermarket', 'S');
+    INSERT INTO categories (id, sector_id, name) VALUES (1, 'supermarket', 'a'), (2, 'supermarket', 'b');
+    INSERT INTO stores (id, name) VALUES (1, 's');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+    INSERT INTO floor_item_types VALUES (1, 't', '#000000');
+    INSERT INTO plan_items (id, floor_id, type_id, x, y, width, height) VALUES (1, 1, 1, 0, 0, 4, 1);
+  `)
+  runMigration(db, MIGRATIONS[7], 8)
+  const partition = db.prepare('SELECT id FROM plan_item_partitions').get().id
+  db.prepare('INSERT INTO partition_categories VALUES (?, 1), (?, 2)').run(partition, partition)
+  const count = () => db.prepare('SELECT COUNT(*) AS n FROM partition_categories').get().n
+  assert.throws(() => db.prepare('INSERT INTO partition_categories VALUES (?, 3)').run(partition), /FOREIGN KEY/)
+  db.exec('DELETE FROM categories WHERE id = 1')
+  assert.equal(count(), 1)
+  db.exec('DELETE FROM plan_items')
+  assert.equal(count(), 0)
+})
+
+test('migration 10: products in a category, kept without one when it is deleted', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 9; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO retail_sectors VALUES ('supermarket', 'S');
+    INSERT INTO categories (id, sector_id, name, parent_id) VALUES (1, 'supermarket', 'a', NULL), (2, 'supermarket', 'b', 1);
+  `)
+  runMigration(db, MIGRATIONS[9], 10)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM categories').get().n, 2)
+  db.exec(`INSERT INTO products (id, name, category_id) VALUES (1, 'Nutella', 2)`)
+  assert.throws(() => db.exec(`INSERT INTO products (name, category_id) VALUES ('x', 3)`), /FOREIGN KEY/)
+  db.exec('DELETE FROM categories WHERE id = 2')
+  assert.deepEqual({ ...db.prepare('SELECT * FROM products').get() }, { id: 1, name: 'Nutella', category_id: null })
+})
+
+test('migration 11: partition products, removed with the partition or the product', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 10; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO products (id, name) VALUES (1, 'a'), (2, 'b');
+    INSERT INTO stores (id, name) VALUES (1, 's');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20);
+    INSERT INTO floor_item_types VALUES (1, 't', '#000000');
+    INSERT INTO plan_items (id, floor_id, type_id, x, y, width, height) VALUES (1, 1, 1, 0, 0, 4, 1);
+  `)
+  runMigration(db, MIGRATIONS[10], 11)
+  const partition = db.prepare('SELECT id FROM plan_item_partitions').get().id
+  db.prepare('INSERT INTO partition_products VALUES (?, 1), (?, 2)').run(partition, partition)
+  const count = () => db.prepare('SELECT COUNT(*) AS n FROM partition_products').get().n
+  assert.throws(() => db.prepare('INSERT INTO partition_products VALUES (?, 3)').run(partition), /FOREIGN KEY/)
+  db.exec('DELETE FROM products WHERE id = 1')
+  assert.equal(count(), 1)
+  db.exec('DELETE FROM plan_items')
+  assert.equal(count(), 0)
+})
+
+test('migration 9: store provision status, stores with a floor plan are published', async () => {
+  const { runMigration } = await import('../src/db/connection.js')
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  for (let v = 0; v < 8; v++) runMigration(db, MIGRATIONS[v], v + 1)
+  db.exec(`
+    INSERT INTO stores (id, name) VALUES (1, 'with plan'), (2, 'empty floor'), (3, 'no floor');
+    INSERT INTO floors (id, store_id, name, width, height) VALUES (1, 1, 'f', 20, 20), (2, 2, 'f', 20, 20);
+    INSERT INTO floor_item_types VALUES (1, 't', '#000000');
+    INSERT INTO plan_items (floor_id, type_id, x, y, width, height) VALUES (1, 1, 0, 0, 4, 1), (1, 1, 5, 5, 2, 1);
+  `)
+  runMigration(db, MIGRATIONS[8], 9)
+  const status = () => db.prepare('SELECT id, provision_status FROM stores ORDER BY id').all().map((r) => ({ ...r }))
+  assert.deepEqual(status(), [
+    { id: 1, provision_status: 'published' },
+    { id: 2, provision_status: 'not-ready' },
+    { id: 3, provision_status: 'not-ready' },
+  ])
+  db.exec(`INSERT INTO stores (id, name) VALUES (4, 'new')`)
+  assert.equal(status()[3].provision_status, 'not-ready')
+  db.exec(`UPDATE stores SET provision_status = 'not-published' WHERE id = 2`)
+  assert.throws(() => db.exec(`UPDATE stores SET provision_status = 'live' WHERE id = 2`), /CHECK/)
+  assert.throws(() => db.exec('UPDATE stores SET provision_status = NULL WHERE id = 2'), /NOT NULL/)
+})

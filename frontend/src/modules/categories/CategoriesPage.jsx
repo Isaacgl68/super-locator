@@ -2,8 +2,6 @@ import React, { useEffect } from 'react';
 import { observer } from 'mobx-react';
 import {
   Button,
-  Card,
-  CardHeader,
   Dropdown,
   Field,
   Option,
@@ -12,15 +10,16 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import { AddRegular, DismissRegular, GridRegular, TableRegular, TagMultipleRegular } from '@fluentui/react-icons';
+import { AddRegular, DismissRegular, GridRegular, TableRegular } from '@fluentui/react-icons';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import ListPage from '../../shared/ListPage.jsx';
 import SegmentedToggle from '../../shared/SegmentedToggle.jsx';
-import CategoryActions from './CategoryActions.jsx';
+import CategoryCard from './CategoryCard.jsx';
 import CategoryDialog from './CategoryDialog.jsx';
 import CategoryTable from './CategoryTable.jsx';
 import DeleteCategoryDialog from './DeleteCategoryDialog.jsx';
-import Highlight from './Highlight.jsx';
+import DeleteProductDialog from './DeleteProductDialog.jsx';
+import ProductDialog from './ProductDialog.jsx';
 import { SHOW, SORTS } from './CategoriesStore.js';
 
 // Grouped table (default) or a card per top-level category.
@@ -30,39 +29,16 @@ const VIEWS = [
 ];
 
 const useStyles = makeStyles({
-  icon: { fontSize: '32px', color: tokens.colorBrandForeground1 },
-  search: { width: '240px' },
+  search: { width: '300px' },
   dropdown: { minWidth: '220px' },
   actions: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalM },
   typeLabel: { color: tokens.colorNeutralForeground2 },
-  tree: { listStyleType: 'none', margin: 0, paddingInlineStart: 0 },
-  subTree: {
-    listStyleType: 'none',
-    margin: 0,
-    paddingInlineStart: tokens.spacingHorizontalXL,
-    borderInlineStartWidth: tokens.strokeWidthThin,
-    borderInlineStartStyle: 'solid',
-    borderInlineStartColor: tokens.colorNeutralStroke2,
-    marginInlineStart: tokens.spacingHorizontalS,
-  },
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: tokens.spacingHorizontalS,
-    paddingInlineStart: tokens.spacingHorizontalS,
-    borderRadius: tokens.borderRadiusMedium,
-    ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover },
-  },
 });
-
-const subText = (n) => (n === 0 ? 'No sub-categories' : n === 1 ? '1 sub-category' : `${n} sub-categories`);
-
 
 /**
  * Admin: the item categories of one store type (retail sector; Supermarket first).
  * Two views of the same tree: a table grouped by top-level category (default) or a
- * card per top-level category. Search, filter, sort, add/edit in a popup, delete
+ * card per top-level category, loaded level by level as categories are opened. Search, filter, sort, add/edit in a popup, delete
  * after confirming. All its state is in `rootStore.categories` (CategoriesStore.js).
  */
 const CategoriesPage = observer(function CategoriesPage() {
@@ -73,14 +49,17 @@ const CategoriesPage = observer(function CategoriesPage() {
   // Load on every visit; the last tree (and filters) stay shown meanwhile.
   useEffect(() => { store.load(); }, [store]);
 
-  const handlers = { onAddSub: store.openAddSub, onEdit: store.openEdit, onDelete: store.openDelete };
-
   const toolbar = (
     <>
-      <Field label="Search">
+      <Field
+        label="Search"
+        validationState={store.searchError ? 'error' : 'none'}
+        validationMessage={store.searchError ? 'Could not search.' : undefined}
+        hint={store.found?.truncated ? 'Not all matches are shown: type more.' : undefined}
+      >
         <SearchBox
           className={styles.search}
-          placeholder="Category or sub-category..."
+          placeholder="Category, sub-category or product..."
           value={query}
           onChange={(_, d) => store.setQuery(d.value)}
         />
@@ -113,23 +92,6 @@ const CategoriesPage = observer(function CategoriesPage() {
     </>
   );
 
-  // Cards view: the sub-categories of a card as an indented list.
-  const subTree = (nodes, className) => nodes.length > 0 && (
-    <ul className={className}>
-      {nodes.map((n) => (
-        <li key={n.id}>
-          <div className={styles.row}>
-            <Text weight={n.match ? 'semibold' : 'regular'}>
-              <Highlight text={n.name} query={query} />
-            </Text>
-            <CategoryActions category={n} size="small" {...handlers} />
-          </div>
-          {subTree(n.children, styles.subTree)}
-        </li>
-      ))}
-    </ul>
-  );
-
   return (
     <>
       <ListPage
@@ -157,37 +119,34 @@ const CategoriesPage = observer(function CategoriesPage() {
           </div>
         )}
         toolbar={toolbar}
-        renderList={store.view === 'table'
-          ? (roots) => <CategoryTable roots={roots} query={query} {...handlers} />
-          : undefined}
-        renderRow={(c) => (
-          <Card key={c.id}>
-            <CardHeader
-              image={<TagMultipleRegular className={styles.icon} />}
-              header={(
-                <Text weight="semibold">
-                  <Highlight text={c.name} query={query} />
-                </Text>
-              )}
-              description={<Text size={200}>{subText(c.total)}</Text>}
-              action={<CategoryActions category={c} {...handlers} />}
-            />
-            {subTree(c.children, styles.tree)}
-          </Card>
-        )}
+        renderList={store.view === 'table' ? (roots) => <CategoryTable roots={roots} /> : undefined}
+        renderRow={(c) => <CategoryCard key={c.id} node={c} />}
       />
       {store.editing && (
         <CategoryDialog
           category={store.editing.category}
           parentId={store.editing.parentId}
           sector={store.loadedSector}
-          categories={store.categories}
+          categories={store.knownCategories}
           onSave={store.saveCategory}
           onClose={store.closeDialogs}
         />
       )}
       {store.deleting && (
         <DeleteCategoryDialog category={store.deleting} onConfirm={store.deleteCategory} onClose={store.closeDialogs} />
+      )}
+      {store.editingProduct && (
+        <ProductDialog
+          product={store.editingProduct.product}
+          categoryId={store.editingProduct.categoryId}
+          sector={store.loadedSector}
+          categories={store.knownCategories}
+          onSave={store.saveProduct}
+          onClose={store.closeDialogs}
+        />
+      )}
+      {store.deletingProduct && (
+        <DeleteProductDialog product={store.deletingProduct} onConfirm={store.deleteProduct} onClose={store.closeDialogs} />
       )}
     </>
   );

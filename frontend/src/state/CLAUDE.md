@@ -17,12 +17,12 @@ sort, view, which dialog is open, navigation) instead of React `useState`.
 
 ## Pieces
 - `Loader.js`: observable `data` / `error` / `loading` for one fetch. `load()` again = latest call wins (an older
-  one is aborted), old data stays shown meanwhile, never throws (failure → `error`). The list stores wrap one.
+  one is aborted), old data stays shown meanwhile, never throws (failure → `error`); `reset()` drops the data. The list stores wrap one.
 - `MetadataStore.js`: reference data loaded once per page load and shared: `retailSectors` (+ `sectorNames` map),
   `floorItemTypes` (by id). `loadRetailSectors()` / `loadFloorItemTypes()` return the same promise on later calls;
   they are not aborted with a page's signal (another page may wait on the same request).
 - `NavigationStore.js`: the admin view from the URL (`?view=`, `?storeId=`; `pushState` + `popstate`, started by
-  `start()` in `main.jsx`). `go(params)`, `goToSection(id)`, `openFloorEditor(storeId)`; leaving the floor editor
+  `start()` in `main.jsx`). `confirmLeave()` (false = keep the unsaved floor plan; also asked by the header's data language switch), `go(params)`, `goToSection(id)`, `openFloorEditor(storeId)`; leaving the floor editor
   with unsaved changes asks first.
 
 ## Conventions

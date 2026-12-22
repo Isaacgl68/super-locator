@@ -1,4 +1,4 @@
-// Categories, items and the search that joins an item to its place on the map.
+// Categories, their products, items and the search that joins an item to its place on the map.
 import { plain, updateById, deleteById } from './connection.js'
 import { toPlanItem } from './stores.js'
 
@@ -11,7 +11,9 @@ const toCategory = (r) =>
     sectorId: r.sector_id,
     parentId: str(r.parent_id),
     childCount: r.child_count,
+    productCount: r.product_count,
   }
+const toProduct = (r) => ({ id: str(r.id), name: r.name, categoryId: str(r.category_id) })
 const toItem = (r) =>
   r && { id: str(r.id), name: r.name, categoryId: str(r.category_id), planItemId: str(r.plan_item_id) }
 
@@ -21,8 +23,12 @@ const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 // Each retail sector (store type) has its own category tree; a sub-category is
 // in its parent's sector (DB triggers enforce it).
 
+const COUNTS = `
+  (SELECT COUNT(*) FROM categories k WHERE k.parent_id = c.id) AS child_count,
+  (SELECT COUNT(*) FROM products pr WHERE pr.category_id = c.id) AS product_count`
+
 const CATEGORY_SQL = `
-  SELECT c.*, (SELECT COUNT(*) FROM categories k WHERE k.parent_id = c.id) AS child_count
+  SELECT c.*, ${COUNTS}
   FROM categories c`
 
 /** All categories (flat), optionally of one sector. */
@@ -58,8 +64,7 @@ export function searchCategories(db, { sectorId, q, limit = 50 }) {
   const text = q.trim()
   return db
     .prepare(
-      `SELECT c.*, p.name AS parent_name,
-              (SELECT COUNT(*) FROM categories k WHERE k.parent_id = c.id) AS child_count
+      `SELECT c.*, p.name AS parent_name, ${COUNTS}
        FROM categories c
        LEFT JOIN categories p ON p.id = c.parent_id
        WHERE c.sector_id = :sectorId AND c.name LIKE :pattern ESCAPE '\\'
@@ -88,21 +93,6 @@ export function createCategory(db, { name, sectorId, parentId }) {
   return getCategory(db, lastInsertRowid)
 }
 
-/** True if putting category `id` under `parentId` would make a loop (parent is it or one of its descendants). */
-export function wouldMakeCycle(db, id, parentId) {
-  const row = db
-    .prepare(
-      `WITH RECURSIVE up(id) AS (
-         SELECT :parentId
-         UNION
-         SELECT c.parent_id FROM categories c JOIN up ON c.id = up.id WHERE c.parent_id IS NOT NULL
-       )
-       SELECT 1 FROM up WHERE id = :id`,
-    )
-    .get({ id: Number(id), parentId: Number(parentId) })
-  return row !== undefined
-}
-
 export function updateCategory(db, id, patch) {
   return updateById(db, 'categories', id, { name: 'name', parentId: 'parent_id' }, patch)
     ? getCategory(db, id)
@@ -111,6 +101,99 @@ export function updateCategory(db, id, patch) {
 
 export function deleteCategory(db, id) {
   return deleteById(db, 'categories', id)
+}
+
+// ---- products --------------------------------------------------------------
+// The level under the sub-categories: brand products (Nutella, Bamba...), the
+// same for every store. Not the same as items (what a store sells, on its plan).
+
+/** The products directly in a category (not those of its sub-categories). */
+export function listProducts(db, categoryId) {
+  return db
+    .prepare('SELECT * FROM products WHERE category_id = ? ORDER BY name COLLATE NOCASE')
+    .all(categoryId)
+    .map(toProduct)
+}
+
+/**
+ * Products of a sector whose name contains `q` (case insensitive), names starting
+ * with it first. Each carries its category ({ id, name }).
+ */
+export function searchProducts(db, { sectorId, q, limit = 50 }) {
+  const text = q.trim()
+  return db
+    .prepare(
+      `SELECT p.*, c.name AS category_name
+       FROM products p JOIN categories c ON c.id = p.category_id
+       WHERE c.sector_id = :sectorId AND p.name LIKE :pattern ESCAPE '\\'
+       ORDER BY (p.name NOT LIKE :prefix ESCAPE '\\'), p.name COLLATE NOCASE
+       LIMIT :limit`,
+    )
+    .all({ sectorId, pattern: `%${escapeLike(text)}%`, prefix: `${escapeLike(text)}%`, limit })
+    .map((r) => ({ ...toProduct(r), category: { id: str(r.category_id), name: r.category_name } }))
+}
+
+/**
+ * Search a sector's whole tree: categories and products by name, as one partial tree. For a page that loads
+ * the tree level by level and so can't search it itself.
+ * @returns {{ categories: object[], products: object[], truncated: boolean }} categories = the matching ones
+ *   (match: true) and every category above a match, flat; truncated = more than `limit` categories or products match
+ */
+export function searchTree(db, { sectorId, q, limit = 200 }) {
+  const found = searchCategories(db, { sectorId, q, limit: limit + 1 })
+  const products = searchProducts(db, { sectorId, q, limit: limit + 1 })
+  const truncated = found.length > limit || products.length > limit
+  const matches = new Set(found.slice(0, limit).map((c) => c.id))
+  const hits = products.slice(0, limit)
+  const categories = withParents(db, [...matches, ...hits.map((p) => p.categoryId)])
+  return { categories: categories.map((c) => ({ ...c, match: matches.has(c.id) })), products: hits, truncated }
+}
+
+/** The categories with these ids and every category above them, flat, by name. */
+function withParents(db, ids) {
+  return db
+    .prepare(
+      `WITH RECURSIVE up(id) AS (
+         SELECT value FROM json_each(?)
+         UNION
+         SELECT c.parent_id FROM categories c JOIN up ON c.id = up.id WHERE c.parent_id IS NOT NULL
+       )
+       ${CATEGORY_SQL} WHERE c.id IN (SELECT id FROM up) ORDER BY c.name COLLATE NOCASE`,
+    )
+    .all(JSON.stringify(ids.map(Number)))
+    .map(toCategory)
+}
+
+/**
+ * The names behind the ids in plan items' partitions: the products and categories they hold, with every
+ * category above those. So the floor editor doesn't need the store type's whole tree.
+ */
+export function catalogOf(db, planItems) {
+  const partitions = planItems.flatMap((p) => p.partitions)
+  const products = db
+    .prepare('SELECT * FROM products WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name COLLATE NOCASE')
+    .all(JSON.stringify(partitions.flatMap((p) => p.productIds).map(Number)))
+    .map(toProduct)
+  const above = products.map((p) => p.categoryId).filter((id) => id !== null)
+  return { categories: withParents(db, [...partitions.flatMap((p) => p.categoryIds), ...above]), products }
+}
+
+export function getProduct(db, id) {
+  const row = db.prepare('SELECT * FROM products WHERE id = ?').get(id)
+  return row ? toProduct(row) : null
+}
+
+export function createProduct(db, { name, categoryId }) {
+  const { lastInsertRowid } = db.prepare('INSERT INTO products (name, category_id) VALUES (?, ?)').run(name, categoryId)
+  return getProduct(db, lastInsertRowid)
+}
+
+export function updateProduct(db, id, patch) {
+  return updateById(db, 'products', id, { name: 'name', categoryId: 'category_id' }, patch) ? getProduct(db, id) : null
+}
+
+export function deleteProduct(db, id) {
+  return deleteById(db, 'products', id)
 }
 
 // ---- items -----------------------------------------------------------------

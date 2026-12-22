@@ -26,21 +26,37 @@ const sectorId = { type: ['string', 'null'], pattern: '^[a-z][a-z0-9-]{0,49}$' }
 const chainProps = { name, sectorId }
 const chainParams = { type: 'object', properties: { id: uuid }, required: ['id'] }
 const text = { type: ['string', 'null'], maxLength: 200 }
-// sectorId null = inherit the chain's sector
+// sectorId null = inherit the chain's sector; a new store without provisionStatus is 'not-ready'
+const provisionStatus = { type: 'string', enum: ['not-ready', 'not-published', 'published'] }
 const storeProps = {
   name, chainId: { type: ['string', 'null'], format: 'uuid' }, sectorId, address1: text, address2: text, city: text,
+  provisionStatus,
 }
 const floorProps = { name, width: size, height: size }
-const planItemProps = { type: id, name: { type: 'string', maxLength: 200 }, x: coord, y: coord, width: size, height: size, rotation: degrees }
+// Partitions side by side along the plan item's width, in list order; width is relative (default 1).
+// With id = update that partition, without = create, the item's partitions not listed = delete.
+const partition = body({
+  id,
+  name: { type: 'string', maxLength: 200 },
+  width: { type: 'integer', minimum: 1, maximum: 12 }, // relative, whole numbers 1-12
+  // the item categories (any level) it holds; left out = keep (a new partition: none)
+  categoryIds: { type: 'array', maxItems: 500, items: id },
+  productIds: { type: 'array', maxItems: 2000, items: id }, // the products it holds, same rules
+})
+const partitions = { type: 'array', minItems: 1, maxItems: 200, items: partition }
+const planItemProps = {
+  type: id, name: { type: 'string', maxLength: 200 }, x: coord, y: coord, width: size, height: size, rotation: degrees,
+  partitions,
+}
 // A category's sector is set when it is made (or taken from its parent) and not changed.
 const categoryProps = { name, parentId: nullableId }
 const newCategoryProps = { ...categoryProps, sectorId: { type: 'string', pattern: sectorId.pattern } }
+const productProps = { name, categoryId: id }
 const itemProps = { name, categoryId: nullableId, planItemId: nullableId }
 const typeProps = { name, color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' } }
 
-// Admin API, mounted at /super-api/admin (no auth yet: demo stage)
-export default async function adminRoutes(fastify) {
-  const { db } = fastify
+// Admin API, mounted at /super-api[/<lang>]/admin on that language's db (no auth yet: demo stage)
+export default async function adminRoutes(fastify, { db }) {
   const { notFound } = fastify.httpErrors
   const found = (value, what) => {
     if (value === null || value === undefined) throw notFound(`${what} not found`)
@@ -90,10 +106,10 @@ export default async function adminRoutes(fastify) {
     schema: { params: idParams, body: body(planItemProps, ['type', 'x', 'y', 'width', 'height']) },
   }, async (req, reply) => {
     found(stores.getFloor(db, req.params.id), 'floor')
-    return reply.code(201).send(stores.createPlanItem(db, req.params.id, req.body))
+    return reply.code(201).send(tx(db, () => stores.createPlanItem(db, req.params.id, req.body)))
   })
   fastify.patch('/plan-items/:id', { schema: { params: idParams, body: patchOf(planItemProps) } },
-    async (req) => found(stores.updatePlanItem(db, req.params.id, req.body), 'plan item'))
+    async (req) => found(tx(db, () => stores.updatePlanItem(db, req.params.id, req.body)), 'plan item'))
   // Save the whole floor plan at once: floor props + its complete plan item list
   // (listed with id = update, without = create, missing = delete).
   fastify.put('/floors/:id/plan', {
@@ -121,22 +137,57 @@ export default async function adminRoutes(fastify) {
     async (req, reply) => gone(stores.deleteFloorItemType(db, req.params.id), 'floor item type', reply))
 
   // categories: one tree per retail sector; a sub-category is in its parent's
-  // sector (else 409), a new one without sectorId takes its parent's.
+  // sector (else 409), a new one without sectorId takes its parent's. The levels are
+  // fixed: category > sub-category > product, so a parent is always a top-level one.
+  const checkParent = (parentId) => {
+    const parent = catalog.getCategory(db, parentId)
+    if (!parent) throw fastify.httpErrors.conflict('parent category not found')
+    if (parent.parentId !== null) throw fastify.httpErrors.conflict('a sub-category cannot have sub-categories, only products')
+  }
   fastify.post('/categories', { schema: { body: body(newCategoryProps, ['name']) } }, async (req, reply) => {
     const { sectorId: sector, parentId } = req.body
     if (parentId == null && !sector) throw fastify.httpErrors.badRequest('sectorId or parentId is required')
-    if (parentId != null && !catalog.getCategory(db, parentId)) throw fastify.httpErrors.conflict('parent category not found')
+    if (parentId != null) checkParent(parentId)
     return reply.code(201).send(catalog.createCategory(db, req.body))
   })
   fastify.patch('/categories/:id', { schema: { params: idParams, body: patchOf(categoryProps) } }, async (req) => {
+    const { conflict } = fastify.httpErrors
+    const category = found(catalog.getCategory(db, req.params.id), 'category')
     const { parentId } = req.body
-    if (parentId != null && catalog.getCategory(db, req.params.id) && catalog.wouldMakeCycle(db, req.params.id, parentId)) {
-      throw fastify.httpErrors.conflict('a category cannot be under itself or one of its sub-categories')
+    // only when it moves: older data may not follow the rules, but can still be renamed
+    if (parentId !== undefined && (parentId === null ? null : String(parentId)) !== category.parentId) {
+      if (parentId === null) {
+        if (category.productCount > 0) throw conflict('a category with products cannot be top level')
+      } else {
+        if (String(parentId) === category.id) throw conflict('a category cannot be under itself')
+        if (category.childCount > 0) throw conflict('a category with sub-categories cannot be under another one')
+        checkParent(parentId)
+      }
     }
-    return found(catalog.updateCategory(db, req.params.id, req.body), 'category')
+    return catalog.updateCategory(db, req.params.id, req.body)
   })
   fastify.delete('/categories/:id', { schema: { params: idParams } },
     async (req, reply) => gone(catalog.deleteCategory(db, req.params.id), 'category', reply))
+
+  // products: put in a sub-category (else 409)
+  const checkProductCategory = (categoryId) => {
+    const category = catalog.getCategory(db, categoryId)
+    if (!category) throw fastify.httpErrors.conflict('category not found')
+    if (category.parentId === null) throw fastify.httpErrors.conflict('a product must be in a sub-category')
+  }
+  fastify.post('/products', { schema: { body: body(productProps, ['name', 'categoryId']) } }, async (req, reply) => {
+    checkProductCategory(req.body.categoryId)
+    return reply.code(201).send(catalog.createProduct(db, req.body))
+  })
+  fastify.patch('/products/:id', { schema: { params: idParams, body: patchOf(productProps) } }, async (req) => {
+    const product = found(catalog.getProduct(db, req.params.id), 'product')
+    const { categoryId } = req.body
+    // only when it moves: its own category may have become top level (parent deleted)
+    if (categoryId !== undefined && String(categoryId) !== product.categoryId) checkProductCategory(categoryId)
+    return catalog.updateProduct(db, req.params.id, req.body)
+  })
+  fastify.delete('/products/:id', { schema: { params: idParams } },
+    async (req, reply) => gone(catalog.deleteProduct(db, req.params.id), 'product', reply))
 
   // items
   fastify.get('/items', async () => catalog.listItems(db))

@@ -18,6 +18,23 @@ export function fromApiPlanItem(p) {
   };
 }
 
+/**
+ * Where the partitions split a plan item: the x offsets (grid units, from the unrotated left edge) of the
+ * lines between partitions. Partitions sit side by side along the width; each gets width / sum of widths.
+ */
+export function partitionDividers(item) {
+  const parts = item.partitions ?? [];
+  const total = parts.reduce((sum, p) => sum + p.width, 0);
+  if (parts.length < 2 || !(total > 0)) return [];
+  const out = [];
+  let acc = 0;
+  for (const p of parts.slice(0, -1)) {
+    acc += p.width;
+    out.push((acc / total) * item.width);
+  }
+  return out;
+}
+
 export function center(p) {
   return { x: p.x + p.width / 2, y: p.y + p.height / 2 };
 }

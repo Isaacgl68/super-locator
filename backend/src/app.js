@@ -7,19 +7,19 @@ import sqlitePlugin from './plugins/sqlite.js'
 import liveRoutes from './routes/live.js'
 import publicRoutes from './routes/public/index.js'
 import adminRoutes from './routes/admin/index.js'
-import { resolveDbFile, resolveStaticDir } from './config.js'
+import { DEFAULT_LANG, resolveDbFiles, resolveStaticDir } from './config.js'
 
 const API_PREFIX = '/super-api'
 
 // SQLite extended result codes for constraint failures
 const SQLITE_CONSTRAINT = { 275: 'check', 787: 'foreign key', 1299: 'not null', 1555: 'primary key', 1811: 'trigger', 2067: 'unique' }
 
-export async function buildApp({ dbFile = resolveDbFile(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true } = {}) {
+export async function buildApp({ dbFiles = resolveDbFiles(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true } = {}) {
   const app = Fastify({ logger })
 
   await app.register(cors, { origin: true })
   await app.register(sensible)
-  await app.register(sqlitePlugin, { file: dbFile, seedIfEmpty })
+  await app.register(sqlitePlugin, { files: dbFiles, seedIfEmpty })
 
   app.setErrorHandler((err, req, reply) => {
     const kind = SQLITE_CONSTRAINT[err.errcode]
@@ -30,13 +30,17 @@ export async function buildApp({ dbFile = resolveDbFile(), staticDir = resolveSt
   })
 
   await app.register(liveRoutes)
-  await app.register(
-    async (api) => {
-      await api.register(publicRoutes)
-      await api.register(adminRoutes, { prefix: '/admin' })
-    },
-    { prefix: API_PREFIX },
-  )
+  // The same API once per data language, each on its own database:
+  // /super-api = the default language, /super-api/he = Hebrew.
+  for (const [lang, db] of Object.entries(app.dbs)) {
+    await app.register(
+      async (api) => {
+        await api.register(publicRoutes, { db })
+        await api.register(adminRoutes, { prefix: '/admin', db })
+      },
+      { prefix: lang === DEFAULT_LANG ? API_PREFIX : `${API_PREFIX}/${lang}` },
+    )
+  }
 
   // Single-server deployment: serve the built frontend if it exists.
   if (existsSync(staticDir)) {

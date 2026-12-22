@@ -17,6 +17,13 @@ export default class Loader {
     makeObservable(this, { data: observable.ref, error: observable, loading: observable });
   }
 
+  /** Drop the data (and a fetch still running). */
+  reset() {
+    this.ctrl?.abort();
+    this.ctrl = null;
+    runInAction(() => { this.data = null; this.error = null; this.loading = false; });
+  }
+
   async load() {
     this.ctrl?.abort();
     const ctrl = new AbortController();
