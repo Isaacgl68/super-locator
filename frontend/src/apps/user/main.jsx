@@ -4,6 +4,7 @@ import { RootStoreContext } from '../../state/RootStoreContext.js'
 import UserApp from './UserApp.jsx'
 
 const rootStore = new UserRootStore()
+rootStore.navigation.start()
 if (import.meta.env.DEV) window.rootStore = rootStore // for debugging in the browser console
 
 renderApp(

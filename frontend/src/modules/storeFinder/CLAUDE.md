@@ -14,4 +14,4 @@ All filtering is on the server (`/metadata/retailSectors`, `/chains`, `/cities`,
 
 More than 25 stores found: a hint (`narrowHint`) suggests the selects that are still empty.
 
-Stores of every provision status are shown.
+Stores of every provision status are shown; only `published` ones have the map icon, which opens the floor plan page (`modules/floorPlan`).

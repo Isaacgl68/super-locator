@@ -77,10 +77,12 @@ const FloorTooltip = observer(() => {
     <div ref={ref} className={styles.root} role="tooltip">
       <Body1Strong>{title}</Body1Strong>
       {item.name && type?.name && <Caption1 className={styles.sub}>{type.name}</Caption1>}
-      <Caption1 className={styles.sub}>
-        {fmt(item.width)} × {fmt(item.height)}
-        {item.rotation ? ` · ${fmt(item.rotation)}°` : ''}
-      </Caption1>
+      {!store.readOnly && (
+        <Caption1 className={styles.sub}>
+          {fmt(item.width)} × {fmt(item.height)}
+          {item.rotation ? ` · ${fmt(item.rotation)}°` : ''}
+        </Caption1>
+      )}
       {item.partitions?.length > 1 && (
         <Caption1 className={styles.sub}>
           {item.partitions.length} partitions: {item.partitions.map((p) => p.name || '—').join(' · ')}

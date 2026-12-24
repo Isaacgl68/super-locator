@@ -1,8 +1,12 @@
+import { observer } from 'mobx-react'
 import { Link, makeStyles, tokens } from '@fluentui/react-components'
 import AppHeader from '../../shared/AppHeader.jsx'
 import DemoDisclaimer from '../../shared/DemoDisclaimer.jsx'
-import { Chat } from '../../modules/chat'
+import { StoreChat } from '../../modules/chat'
+import { FloorSelect } from '../../modules/floorEditor/viewer.js'
+import { FloorPlanPage } from '../../modules/floorPlan'
 import { StoreFinder } from '../../modules/storeFinder'
+import { useRootStore } from '../../state/RootStoreContext.js'
 
 const useStyles = makeStyles({
   // The chat floats over the page, above the bottom bar.
@@ -20,9 +24,22 @@ const useStyles = makeStyles({
   },
 })
 
-/** End user app (default entry point): find a store. The item search on its floor plan comes later. */
-export default function UserApp() {
+/** End user app (default entry point): find a store, then a category or product on its floor plan (`navigation.storeId`). */
+const UserApp = observer(function UserApp() {
   const styles = useStyles()
+  const { navigation, floorPlan, floorEditor } = useRootStore()
+  const { storeId } = navigation
+  if (storeId) {
+    return (
+      <div className="app-root">
+        <AppHeader title={floorPlan.storeName ?? 'Floor plan'} onBack={navigation.openStoreFinder}>
+          {floorPlan.ready && floorEditor.floors.length > 1 && <FloorSelect />}
+        </AppHeader>
+        <FloorPlanPage storeId={storeId} />
+        <DemoDisclaimer />
+      </div>
+    )
+  }
   return (
     <div className="app-root">
       <AppHeader title="Super" />
@@ -31,9 +48,11 @@ export default function UserApp() {
           <StoreFinder />
           <Link href="/admin/">Go to the admin app</Link>
         </main>
-        <Chat />
+        <StoreChat />
       </div>
       <DemoDisclaimer />
     </div>
   )
-}
+})
+
+export default UserApp

@@ -54,7 +54,7 @@ One SQLite file per data language (`super.sqlite` = English, `super.he.sqlite` =
   `setPartitions` = make an item's partitions exactly a list: with id = update, without = create, missing = delete,
   order = list order, `categoryIds` / `productIds` given = replace the links, left out = keep; `saveFloorPlan`) and
   `catalog.js` (categories: all/roots/sub-categories/`searchCategories` by sector, with `childCount` + `productCount`; products: `listProducts` of a category, `searchProducts` by sector, `searchTree` = matching categories + products + the categories above them; `catalogOf` = the names behind plan items' partitions; create/update/delete; items, `searchItems` = the "where is it?" query: item/category text match,
-  category incl. sub-categories, joined to plan item + floor). They map rows to the API shape (ids as
+  category incl. sub-categories, joined to plan item + floor). `storePlan.js` (`openStorePlan`): what is where in one store, for the AI chat. They map rows to the API shape (ids as
   strings, camelCase). `createChain` generates the UUID (`node:crypto`).
 
 ## Seed (`seed.js` + `backend/seed/<lang>/*.json`)
@@ -65,11 +65,13 @@ One SQLite file per data language (`super.sqlite` = English, `super.he.sqlite` =
 - `chains.json`: 10 retail sectors + 25 Israeli chains with fixed UUIDs (so reseeding keeps ids). Written from
   memory, not verified.
 - The demo store (id 1000, `store` in `store-1000.json`): "Sonya Superstore", Ahuza St 116, Ra'anana; independent (no
-  chain), so it has its own type (`supermarket`). Not ready (`not-ready`), though it has a floor plan.
+  chain), so it has its own type (`supermarket`). Published; it shares the floor plan `floor-supermarket-4.json`
+  (`store-1000.json` has only the store and its floor's fixed id 10000).
 - `stores.json`: 25 Shufersal + 25 Super-Pharm + 20 Victory stores (ids 1001–1070, chain by name, made-up addresses);
   `seedStores(db)` adds them with `INSERT OR IGNORE` + one empty floor each (needs the chains first); they start
-  `not-ready` unless they have a `provisionStatus` (15 are `not-published`), and `seedFloorPlans` publishes the ones it gives a floor plan (1004, 1006).
-- `floorItemTypes.json`, `store-1000.json` (copied from the old frontend mocks), `catalog.json` (store 1000's items).
+  `not-ready` unless they have a `provisionStatus`, and `seedFloorPlans` publishes the ones it gives a floor plan: all but
+  1007, 1029 (`not-ready`) and 1070 (`not-published`), which keep an empty floor.
+- `floorItemTypes.json` (copied from the old frontend mocks).
 - `categories.json`: the item categories, per retail sector: 20–25 top-level categories, each with its sub-categories
   (two levels; 500 sub-categories for supermarket and for pharmacy, 150–200 for the other sectors; ~2,450 in all, made up). Ids 100–349 are the first demo set, used
   by the items (supermarket 100–220, pharmacy 300–340); newer ones are per sector: supermarket 10001+, pharmacy
@@ -83,13 +85,18 @@ One SQLite file per data language (`super.sqlite` = English, `super.he.sqlite` =
   first floor of each store in `FLOOR_PLANS` if it has no plan items yet (also adds missing
   categories); run by `seed` and `npm run seed -- --stores`. A seed plan item may have
   `partitions` (`[{ name, width?, categoryIds?, productIds? }]`, left to right); without it, it gets the default "Partition 1".
-  The demo shelves, fridges and counters of 1004/1006 (and store 1000's milk refrigerator) have them, each linked to
+  The demo shelves, fridges and counters have them, each linked to
   its categories and products of the store's sector (the products by `seedPartitionProducts(db)`, matched by plan item +
-  partition name, only where a partition holds none, so it also works on a DB that has data: `npm run seed -- --products`) (`seed()` sets store 1000's after `seedCategories`: the links need them). Store 1000 and 1004 both use the supermarket
-  categories, so tests that count search hits scope them with `storeId=1000`.
+  partition name, only where a partition holds none, so it also works on a DB that has data: `npm run seed -- --products`). Most stores use the supermarket
+  categories, so tests that count search hits scope them with `storeId`. `api.test.js` replaces store 1000's plan in the English test DB with
+  `test/fixtures/small-floor.json` (2 plan items with fixed ids).
 - `store-1006.json`: same format, a made-up pharmacy / drugstore for store 1006 (0.5 m units, 40 x 30 = 20 m x 15 m;
   35 plan items, 72 catalog items). Middle gondolas are two 1-deep shelves back to back,
   each named by the aisle (walkway) it faces. New floor plans: add the file to `FLOOR_PLANS` in `seed.js`.
+- `floor-supermarket-1..6.json` (30 x 20 up to 120 x 70 units) and `floor-pharmacy-1..4.json` (24 x 18 up to 64 x 44): same format, but
+  `storeIds` (a list) instead of `storeId`: 5–9 stores share each (1000 is in `floor-supermarket-4`). A floor belongs to one store in the DB, so every store gets its
+  own copy (editing one doesn't change the others). Every plan item names its partitions in both languages. So the same catalog item is in many
+  stores: tests that search items scope them with `storeId`.
 - `seed(db)` loads everything into an empty DB; `seedChains(db)` adds sectors + chains with `INSERT OR IGNORE`
   (used by `seed` and `npm run seed -- --chains`); `seed` then calls `seedStores` and `seedFloorPlans`; `clear(db)`
   deletes all rows, children first; `isEmpty(db)` = no stores.

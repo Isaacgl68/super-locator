@@ -1,15 +1,17 @@
 import { makeAutoObservable } from 'mobx';
-import { askChat } from '../../shared/api.js';
 
 // The backend rejects more than this (backend/src/routes/public/chat.js).
 export const MAX_MESSAGE_LENGTH = 300;
 const MAX_SENT_MESSAGES = 10;
 
-/** The AI chat: one conversation, kept until the page is reloaded or it is cleared. */
+/**
+ * An AI chat: one conversation, kept until the page is reloaded or it is cleared. The user app has two, each with its own agent on
+ * the backend: `rootStore.chat` finds stores, `rootStore.itemChat` finds things in the store whose floor plan is shown.
+ */
 export default class ChatStore {
   isOpen = false;
-  /** `filter`: the store search a reply is about (see askChat), or null.
-   * @type {{ id: number, role: 'user'|'assistant', content: string, filter?: object|null }[]} */
+  /** A reply also has what the UI can show of it: `filter` (see askChat) or `findings` (see askItemChat).
+   * @type {{ id: number, role: 'user'|'assistant', content: string, filter?: object|null, findings?: object[] }[]} */
   messages = [];
   draft = '';
   sending = false;
@@ -17,9 +19,10 @@ export default class ChatStore {
   nextId = 1;
   ctrl = null;
 
-  constructor(root) {
-    this.root = root;
-    makeAutoObservable(this, { root: false, ctrl: false, nextId: false }, { autoBind: true });
+  /** @param {(messages: object[], signal: AbortSignal) => Promise<{ message: string }>} ask gets the next reply */
+  constructor(ask) {
+    this.ask = ask;
+    makeAutoObservable(this, { ask: false, ctrl: false, nextId: false }, { autoBind: true });
   }
 
   get canSend() {
@@ -58,6 +61,13 @@ export default class ChatStore {
     this.error = null;
   }
 
+  /** Forget everything, as on a new page. */
+  reset() {
+    this.clear();
+    this.draft = '';
+    this.close();
+  }
+
   *reply() {
     const ctrl = new AbortController();
     this.ctrl = ctrl;
@@ -66,19 +76,13 @@ export default class ChatStore {
     const sent = this.messages.slice(-MAX_SENT_MESSAGES).map(({ role, content }) => ({ role, content }));
     if (sent[0].role === 'assistant') sent.shift(); // some models want the user first
     try {
-      const { message, filter } = yield askChat(sent, ctrl.signal);
+      const { message, ...found } = yield this.ask(sent, ctrl.signal);
       if (ctrl.signal.aborted) return;
-      this.messages.push({ id: this.nextId++, role: 'assistant', content: message, filter });
+      this.messages.push({ id: this.nextId++, role: 'assistant', content: message, ...found });
     } catch (e) {
       if (ctrl.signal.aborted) return;
       this.error = e.message;
     }
     if (this.ctrl === ctrl) this.stop();
-  }
-
-  /** List the stores of a reply's filter in the store finder; the panel closes, as it covers part of the page. */
-  showStores(filter) {
-    this.root.storeFinder.apply(filter);
-    this.close();
   }
 }

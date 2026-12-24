@@ -1,9 +1,9 @@
 import React from 'react';
 import { observer } from 'mobx-react';
 import {
-  Button, Card, CardHeader, Field, Input, MessageBar, MessageBarBody, Text, Title2, makeStyles, tokens,
+  Button, Card, CardHeader, Field, Input, MessageBar, MessageBarBody, Text, Title2, Tooltip, makeStyles, tokens,
 } from '@fluentui/react-components';
-import { BuildingShopRegular, SearchRegular } from '@fluentui/react-icons';
+import { BuildingShopRegular, MapRegular, SearchRegular } from '@fluentui/react-icons';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import FilterCombobox from './FilterCombobox.jsx';
 
@@ -32,7 +32,7 @@ const useStyles = makeStyles({
 /** Find stores by type, chain, city and/or words of their name or address. State: `rootStore.storeFinder` (StoreFinderStore.js). */
 const StoreFinder = observer(function StoreFinder() {
   const styles = useStyles();
-  const { storeFinder: store } = useRootStore();
+  const { storeFinder: store, navigation } = useRootStore();
   const { stores, loader, narrowHint } = store;
 
   const filterProps = (filter) => ({
@@ -80,6 +80,16 @@ const StoreFinder = observer(function StoreFinder() {
                 image={<BuildingShopRegular className={styles.icon} />}
                 header={<Text weight="semibold">{s.name}</Text>}
                 description={<Text size={200}>{[s.sectorName, s.address].filter(Boolean).join(' · ')}</Text>}
+                action={s.provisionStatus === 'published' ? (
+                  <Tooltip content="Floor plan" relationship="description">
+                    <Button
+                      appearance="subtle"
+                      icon={<MapRegular />}
+                      aria-label={`Floor plan of ${s.name}`}
+                      onClick={() => navigation.openFloorPlan(s.id)}
+                    />
+                  </Tooltip>
+                ) : undefined}
               />
             </Card>
           ))}

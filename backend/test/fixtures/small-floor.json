@@ -1,0 +1,132 @@
+{
+  "comment": "A small floor with fixed ids that api.test.js puts in store 1000 (instead of its demo floor plan).",
+  "floor": {
+    "id": "10000",
+    "name": "Floor 1",
+    "width": 45,
+    "height": 30
+  },
+  "planItems": [
+    {
+      "id": "10000",
+      "name": "",
+      "type": "2000",
+      "width": 4,
+      "height": 1,
+      "rotation": 0,
+      "x": 15,
+      "y": 10,
+      "partitions": [
+        {
+          "name": "Partition 1",
+          "productIds": [
+            70,
+            71,
+            67,
+            69,
+            101,
+            102,
+            103,
+            104
+          ]
+        }
+      ]
+    },
+    {
+      "id": "10001",
+      "name": "milk refrigerator",
+      "partitions": [
+        {
+          "name": "Milk",
+          "width": 2,
+          "categoryIds": [
+            101
+          ],
+          "productIds": [
+            105,
+            106,
+            107,
+            108,
+            65
+          ]
+        },
+        {
+          "name": "Cream",
+          "categoryIds": [
+            10003
+          ],
+          "productIds": [
+            109,
+            110,
+            111
+          ]
+        },
+        {
+          "name": "Yogurt",
+          "categoryIds": [
+            10001
+          ],
+          "productIds": [
+            61,
+            62,
+            59,
+            60,
+            112
+          ]
+        }
+      ],
+      "type": "2001",
+      "width": 4,
+      "height": 1,
+      "rotation": 90,
+      "x": -1.5,
+      "y": 11.5
+    }
+  ],
+  "items": [
+    {
+      "name": "Whole Milk 1L",
+      "categoryId": 101,
+      "planItemId": 10001
+    },
+    {
+      "name": "Skim Milk 1L",
+      "categoryId": 101,
+      "planItemId": 10001
+    },
+    {
+      "name": "Cheddar Cheese 200g",
+      "categoryId": 102,
+      "planItemId": 10001
+    },
+    {
+      "name": "Greek Yogurt",
+      "categoryId": 100,
+      "planItemId": 10001
+    },
+    {
+      "name": "Spaghetti 500g",
+      "categoryId": 111,
+      "planItemId": 10000
+    },
+    {
+      "name": "Basmati Rice 1kg",
+      "categoryId": 111,
+      "planItemId": 10000
+    },
+    {
+      "name": "Canned Tomatoes",
+      "categoryId": 112,
+      "planItemId": 10000
+    },
+    {
+      "name": "Chickpeas (can)",
+      "categoryId": 112,
+      "planItemId": 10000
+    },
+    {
+      "name": "Olive Oil 500ml",
+      "categoryId": 110
+    }
+  ]
+}

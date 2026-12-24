@@ -4,11 +4,13 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { getGlobalTraceProvider } from '@openai/agents'
 import { buildApp } from '../src/app.js'
-import { resolveAi } from '../src/config.js'
+import { resolveAi, resolveChatLimits } from '../src/config.js'
 
 // The AI chat against a fake OpenRouter / OpenAI (no network, no key), on the seed data.
 let fake, app, base, requests, respond
-const build = (ai) => buildApp({ dbFiles: { en: ':memory:', he: ':memory:' }, staticDir: '/nonexistent', logger: false, ai })
+const NO_LIMITS = { perMinute: 1000, perDay: 1000, totalPerDay: 1000 }
+const build = (ai, limits = NO_LIMITS) =>
+  buildApp({ dbFiles: { en: ':memory:', he: ':memory:' }, staticDir: '/nonexistent', logger: false, ai, limits })
 
 before(async () => {
   fake = createServer(async (req, res) => {
@@ -158,6 +160,108 @@ test('a wrong filter is an error for the model, which can correct its answer', a
   assert.match(toolResult(2).error, /No store/)
 })
 
+// ---- the item agent: a store's floor plan (store 1000's is the seed's) ----
+
+const itemChat = (messages, storeId = 1000, lang = '') => chat(messages, { path: `/super-api${lang}/stores/${storeId}/chat` })
+const show = (message, ...findings) => call('answer_user', { message, show: findings })
+
+test('item chat: searches the store and returns findings to highlight', async () => {
+  const { planItems, catalog, floor } = await get('/stores/1000')
+  const milk = catalog.categories.find((c) => c.name === 'Milk')
+  const dairy = catalog.categories.find((c) => c.id === milk.parentId)
+  script(call('search_items', { texts: ['MILK', ' oat drink ', 'zzz'] }), show('In the fridge.', { type: 'category', id: milk.id }))
+  const res = await itemChat(hello)
+  assert.equal(res.status, 200)
+  assert.deepEqual(await res.json(), {
+    message: 'In the fridge.',
+    findings: [{ type: 'category', id: milk.id, name: 'Milk', above: [{ id: dairy.id, name: dairy.name }], via: null,
+      places: [{ name: 'Milk & cream (Milk)', floor: { id: floor.id, name: floor.name } }] }],
+  })
+  const { body } = requests[0]
+  assert.deepEqual(body.tools.map((t) => t.function.name), ['search_items', 'list_departments', 'list_category', 'answer_user'])
+  assert.equal(body.tool_choice, 'required')
+  assert.match(JSON.stringify(body.messages[0].content), /Sonya Superstore/)
+
+  const [byMilk, oat, none] = toolResult(1)
+  const hit = byMilk.results.find((r) => r.type === 'category' && r.id === milk.id)
+  assert.equal(hit.in, dairy.name)
+  assert.ok(hit.places.some((p) => p.name === 'Milk & cream (Milk)' && p.kind && !p.floor), JSON.stringify(hit.places))
+  assert.ok(byMilk.results.length <= 15 && byMilk.total >= byMilk.results.length)
+  assert.equal(oat.results[0].type, 'item')
+  assert.deepEqual(oat.results[0].places.map((p) => p.name), ['Milk & cream'])
+  assert.deepEqual([none.total, none.results], [0, []])
+
+  // an item is highlighted by the plan item it is on
+  requests = []
+  script(show('There.', { type: 'item', id: oat.results[0].id }))
+  const { findings: [item] } = await (await itemChat(hello)).json()
+  assert.equal(item.planItemId, planItems.find((p) => p.name === 'Milk & cream').id)
+})
+
+test('item chat: departments and what is in a category', async () => {
+  const { catalog } = await get('/stores/1000')
+  const milk = catalog.categories.find((c) => c.name === 'Milk')
+  script(call('list_departments', {}), call('list_category', { categoryId: milk.id }), call('list_category', { categoryId: 'nope' }), show('ok'))
+  assert.deepEqual(await (await itemChat(hello)).json(), { message: 'ok', findings: [] })
+  const departments = toolResult(1)
+  assert.ok(departments.find((d) => d.id === milk.parentId).subCategories.some((c) => c.id === milk.id))
+  assert.equal(departments.length, catalog.categories.filter((c) => !c.parentId).length)
+  const inside = toolResult(2)
+  assert.equal(inside.category.name, 'Milk')
+  assert.ok(inside.results.some((r) => r.type === 'product') && inside.results.some((r) => r.type === 'item'))
+  assert.match(toolResult(3).error, /No such category/)
+})
+
+test('item chat: what only the category above has, and what the store does not have', async () => {
+  // one store, two floors: the first empty, the second with a shelf that holds only a top-level category
+  const post = async (path, payload) => (await fetch(`${base}/super-api/admin${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })).json()
+  const store = await post('/stores', { name: 'Two floors', sectorId: 'supermarket', provisionStatus: 'published' })
+  const roots = await get('/categories/roots?sectorId=supermarket')
+  const top = roots.find((c) => c.childCount > 0)
+  const other = roots.find((c) => c.id !== top.id)
+  const [sub] = await get(`/categories/${top.id}/children`)
+  const floor = await post(`/stores/${store.id}/floors`, { name: 'Upstairs', width: 20, height: 20 })
+  await post(`/floors/${floor.id}/plan-items`, {
+    name: 'Shelf', type: '2000', x: 1, y: 1, width: 4, height: 1, partitions: [{ name: 'All', categoryIds: [Number(top.id)] }] })
+
+  script(call('search_items', { texts: [sub.name, other.name] }),
+    show('x', { type: 'category', id: other.id }), show('Upstairs.', { type: 'category', id: sub.id }, { type: 'category', id: sub.id }))
+  const res = await (await itemChat(hello, store.id)).json()
+  const [first, second] = toolResult(1)
+  const hit = first.results.find((r) => r.id === sub.id)
+  assert.equal(hit.notMarkedLookAt, top.name)
+  assert.deepEqual(hit.places.map((p) => [p.name, p.floor]), [['Shelf', 'Upstairs']])
+  assert.ok(second.notInStore.includes(other.name))
+  assert.match(toolResult(2).error, /in this store/) // can't show what isn't there
+  assert.deepEqual(res.findings, [{
+    type: 'category', id: sub.id, name: sub.name, above: [{ id: top.id, name: top.name }], via: { id: top.id, name: top.name },
+    places: [{ name: 'Shelf', floor: { id: floor.id, name: 'Upstairs' } }] }])
+})
+
+test('item chat: an item of another store, too many findings and bad searches are errors for the model', async () => {
+  const [elsewhere] = await get('/search?storeId=1004&limit=1')
+  const one = { type: 'item', id: elsewhere.id }
+  script(show('x', one), show('x', ...Array(6).fill(one)), call('search_items', { texts: [' '] }), call('search_items', { texts: [...'abcdefg'] }),
+    call('search_items', { texts: ['x'.repeat(101)] }), show('Sorry'))
+  assert.deepEqual(await (await itemChat(hello)).json(), { message: 'Sorry', findings: [] })
+  const errors = [/in this store/, /More than 5/, /at least one/, /More than 6/, /longer than 100/]
+  errors.forEach((error, i) => assert.match(toolResult(i + 1).error, error))
+})
+
+test('item chat: the Hebrew API reads the Hebrew store; plain text is accepted', async () => {
+  script(call('search_items', { texts: ['חלב'] }), (res) => complete(res, { content: 'Just text' }))
+  assert.deepEqual(await (await itemChat(hello, 1000, '/he')).json(), { message: 'Just text', findings: [] })
+  assert.ok(toolResult(1)[0].total > 0)
+})
+
+test('item chat: only for published stores, and the same checks of the conversation', async () => {
+  assert.equal((await itemChat(hello, 1007)).status, 404) // not-ready
+  assert.equal((await itemChat(hello, 999999)).status, 404)
+  assert.equal((await itemChat([{ role: 'user', content: 'x'.repeat(301) }])).status, 400)
+  assert.equal(requests.length, 0)
+})
+
 test('a plain text answer is accepted too', async () => {
   script((res) => complete(res, { content: 'Just text' }))
   assert.deepEqual(await (await chat(hello)).json(), { message: 'Just text', filter: null })
@@ -282,6 +386,50 @@ test('OPENAI_TRACING is off unless it is true', (t) => {
   for (const [value, on] of [['', false], ['false', false], ['0', false], ['true', true], ['TRUE', true]]) {
     process.env.OPENAI_TRACING = value
     assert.equal(resolveAi().tracing, on, value)
+  }
+})
+
+test('messages are limited per visitor and in total', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  respond = (res) => call('answer_user', { message: 'Hi', filter: null, show: [] })(res) // for both agents
+  const limited = await build(
+    { apiKey: 'k', model: 'm', baseURL: `http://127.0.0.1:${fake.address().port}/v1` }, { perMinute: 2, perDay: 3, totalPerDay: 5 })
+  t.after(() => limited.close())
+  const say = async (remoteAddress, { path = '', messages = hello } = {}) => {
+    const res = await limited.inject({ method: 'POST', url: `/super-api${path}/chat`, payload: { messages }, remoteAddress })
+    return [res.statusCode, res.json().message, res.headers['retry-after']]
+  }
+  const ok = [200, 'Hi', undefined]
+
+  // per minute, in both languages and both chats together; a rejected request isn't counted
+  assert.equal((await say('1.1.1.1', { messages: [] }))[0], 400)
+  assert.deepEqual(await say('1.1.1.1'), ok)
+  assert.deepEqual(await say('1.1.1.1', { path: '/he/stores/1000' }), ok)
+  t.mock.timers.tick(20_000)
+  assert.deepEqual(await say('1.1.1.1'), [429, 'Too many messages, try again in 40 seconds', '40'])
+  assert.deepEqual(await say('2.2.2.2'), ok) // someone else
+
+  // per day
+  t.mock.timers.tick(60_000)
+  assert.deepEqual(await say('1.1.1.1'), ok)
+  assert.deepEqual((await say('1.1.1.1')).slice(0, 2), [429, 'You reached the daily limit of messages, try again in 24 hours'])
+
+  // in total: 5 so far with this one, the stopped ones not counted
+  assert.deepEqual(await say('3.3.3.3'), ok)
+  assert.deepEqual((await say('4.4.4.4')).slice(0, 2), [429, 'The AI chat reached its daily limit, try again in 24 hours'])
+  assert.equal(requests.length, 5) // a stopped message never reaches the AI service
+  assert.equal((await limited.inject('/super-api/stores')).statusCode, 200) // only the chat is limited
+
+  t.mock.timers.tick(24 * 60 * 60_000)
+  assert.deepEqual(await say('1.1.1.1'), ok)
+})
+
+test('chat limits come from the env', (t) => {
+  setEnv(t, { CHAT_RATE_PER_MINUTE: undefined, CHAT_RATE_PER_DAY: '', CHAT_TOTAL_PER_DAY: '50' })
+  assert.deepEqual(resolveChatLimits(), { perMinute: 10, perDay: 100, totalPerDay: 50 })
+  for (const bad of ['0', '-1', 'many', '1.5']) {
+    process.env.CHAT_TOTAL_PER_DAY = bad
+    assert.throws(resolveChatLimits, /CHAT_TOTAL_PER_DAY/)
   }
 })
 

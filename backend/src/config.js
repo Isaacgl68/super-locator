@@ -47,3 +47,18 @@ export const resolveAi = () => {
     tracingApiKey: process.env.OPENAI_API_KEY,
   }
 }
+
+/** A whole number of at least 1 from an env variable. */
+const countEnv = (name, byDefault) => {
+  const value = process.env[name]?.trim()
+  if (!value) return byDefault
+  if (!/^[1-9]\d{0,8}$/.test(value)) throw new Error(`${name} is "${value}", it must be a whole number of at least 1`)
+  return Number(value)
+}
+
+/** AI chat limits, in messages: a visitor's per minute and per day, and everyone's together per day. */
+export const resolveChatLimits = () => ({
+  perMinute: countEnv('CHAT_RATE_PER_MINUTE', 10),
+  perDay: countEnv('CHAT_RATE_PER_DAY', 100),
+  totalPerDay: countEnv('CHAT_TOTAL_PER_DAY', 1000),
+})

@@ -101,6 +101,7 @@ const MiniMap = observer(() => {
         <rect width={floor.width} height={floor.height} fill="#fafafa" stroke="#616161" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {store.planItems.map(item => {
           const selected = item.id === store.selectedItemId;
+          const found = store.found?.spots.has(item.id);
           const minSize = MIN_ITEM_PX / scale;
           const w = Math.max(item.width, minSize);
           const h = Math.max(item.height, minSize);
@@ -115,8 +116,9 @@ const MiniMap = observer(() => {
               height={h}
               transform={item.rotation ? `rotate(${item.rotation} ${cx} ${cy})` : undefined}
               fill={store.floorItemTypes[item.type]?.color ?? FALLBACK_COLOR}
-              stroke={selected ? '#FF9800' : 'none'}
-              strokeWidth={selected ? 2 : 0}
+              opacity={store.found && !found ? 0.25 : 1}
+              stroke={found ? '#D50000' : selected ? '#FF9800' : 'none'}
+              strokeWidth={found || selected ? 2 : 0}
               vectorEffect="non-scaling-stroke"
             />
           );

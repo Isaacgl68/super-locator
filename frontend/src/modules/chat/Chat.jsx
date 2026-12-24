@@ -3,8 +3,7 @@ import { observer } from 'mobx-react';
 import {
   Button, Link, MessageBar, MessageBarBody, Spinner, Subtitle2, Text, Textarea, Tooltip, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
-import { ChatSparkleRegular, DeleteRegular, DismissRegular, SearchRegular, SendRegular, StopRegular } from '@fluentui/react-icons';
-import { useRootStore } from '../../state/RootStoreContext.js';
+import { ChatSparkleRegular, DeleteRegular, DismissRegular, SendRegular, StopRegular } from '@fluentui/react-icons';
 import { MAX_MESSAGE_LENGTH } from './ChatStore.js';
 
 const useStyles = makeStyles({
@@ -66,7 +65,9 @@ const useStyles = makeStyles({
   },
   assistant: { alignSelf: 'flex-start', backgroundColor: tokens.colorNeutralBackground3 },
   thinking: { alignSelf: 'flex-start' },
-  showStores: { alignSelf: 'flex-start', flexShrink: 0 },
+  actions: { flexShrink: 0, display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
+  action: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', rowGap: tokens.spacingVerticalXXS },
+  note: { color: tokens.colorNeutralForeground2, overflowWrap: 'anywhere' },
   muted: { color: tokens.colorNeutralForeground3 },
   error: { flexShrink: 0 },
   form: {
@@ -85,9 +86,8 @@ const useStyles = makeStyles({
 });
 
 /** The conversation; keeps its end in view. */
-const Messages = observer(function Messages() {
+const Messages = observer(function Messages({ store, hint, actionsOf }) {
   const styles = useStyles();
-  const { chat: store } = useRootStore();
   const { messages, sending, error } = store;
   const list = useRef(null);
 
@@ -98,18 +98,27 @@ const Messages = observer(function Messages() {
   return (
     <div ref={list} className={styles.messages} role="log" aria-label="Conversation" aria-busy={sending} tabIndex={0}>
       {messages.length === 0 && (
-        <Text className={styles.muted}>Ask for a store, for example &quot;supermarkets in Haifa&quot;, or a short question about shopping.</Text>
+        <Text className={styles.muted}>{hint}</Text>
       )}
-      {messages.map((m) => (
-        <Fragment key={m.id}>
-          <Text dir="auto" className={mergeClasses(styles.message, styles[m.role])}>{m.content}</Text>
-          {m.filter && (
-            <Button className={styles.showStores} size="small" icon={<SearchRegular />} onClick={() => store.showStores(m.filter)}>
-              Show {m.filter.count} {m.filter.count === 1 ? 'store' : 'stores'}
-            </Button>
-          )}
-        </Fragment>
-      ))}
+      {messages.map((m) => {
+        const actions = m.role === 'assistant' ? actionsOf(m) : [];
+        return (
+          <Fragment key={m.id}>
+            <Text dir="auto" className={mergeClasses(styles.message, styles[m.role])}>{m.content}</Text>
+            {actions.length > 0 && (
+              <div className={styles.actions}>
+                {actions.map(({ key, label, icon, note, onClick }) => (
+                  <div key={key} className={styles.action}>
+                    {/* The panel closes, as it covers part of the page. */}
+                    <Button size="small" icon={icon} onClick={() => { onClick(); store.close(); }}>{label}</Button>
+                    {note && <Text size={200} className={styles.note}>{note}</Text>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Fragment>
+        );
+      })}
       {sending && <Spinner className={styles.thinking} size="tiny" label="Thinking..." />}
       {error && (
         <MessageBar intent="error" layout="multiline" className={styles.error}>
@@ -120,10 +129,15 @@ const Messages = observer(function Messages() {
   );
 });
 
-/** Floating AI chat: a button that opens the chat panel. State: `rootStore.chat` (ChatStore.js). */
-const Chat = observer(function Chat() {
+/**
+ * Floating AI chat: a button that opens the chat panel. Used by StoreChat.jsx and ItemChat.jsx.
+ * @param {{ store: import('./ChatStore.js').default, hint: string,
+ *   actionsOf: (reply: object) => { key: string, label: import('react').ReactNode, icon: import('react').ReactElement,
+ *     note?: import('react').ReactNode, onClick: () => void }[] }} props
+ *   hint = shown while the conversation is empty; actionsOf = the buttons under a reply, each with an optional note below it
+ */
+const Chat = observer(function Chat({ store, hint, actionsOf }) {
   const styles = useStyles();
-  const { chat: store } = useRootStore();
 
   if (!store.isOpen) {
     return (
@@ -154,7 +168,7 @@ const Chat = observer(function Chat() {
           <Button appearance="subtle" icon={<DismissRegular />} onClick={store.close} />
         </Tooltip>
       </header>
-      <Messages />
+      <Messages store={store} hint={hint} actionsOf={actionsOf} />
       <div className={styles.form}>
         <Textarea
           className={styles.input}

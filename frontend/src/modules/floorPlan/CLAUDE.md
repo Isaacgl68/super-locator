@@ -1,0 +1,17 @@
+# Floor plan page (end user app)
+
+`/?storeId=1000`: a published store's floor plan, read-only, with a tree drop-down to find a category, sub-category or
+product; the partitions that have it are highlighted. Opened by the map icon on a published store in the store finder.
+
+- `FloorPlanStore.js` (`rootStore.floorPlan`): loads the plan, holds the drop-down's tree (`categories/CatalogTreeStore.js`)
+  and says in words where the picked one is (`result`). A store that isn't `published` gives an error; this is checked
+  only here: the public `GET /stores/:id` answers for every store (the admin's editor uses it too).
+- The canvas is the floor editor's, imported from `floorEditor/viewer.js` (not `index.js`, which has the editor). Its state
+  is `rootStore.floorEditor`, in this app a `FloorEditorStore` with `readOnly`: nothing can be edited or selected.
+- Highlight: `floorEditor.setFinding({ type, id, name, above })` → `floorEditor.found` = `{ spots, via }`
+  (`floorEditor/model/locate.js`), drawn by `PlanItemShape` and `MiniMap`; the rest is faded. A category is found by anything
+  in it. One that no partition holds is looked for in the categories above it (`via`, said in the result line).
+- `CatalogDropdown.jsx`: the store type's tree, level by level or searched on the server; what isn't on the shown
+  floor is hidden (`store.onFloor`). Only the shown floor is searched.
+- AI chat (`chat/ItemChat.jsx`): its findings are highlighted with `store.show(finding)`, which first loads a floor that has it if the shown one
+  doesn't. It searches all floors, and also finds items (`type: 'item'`, found by their `planItemId`), which the drop-down doesn't have.
