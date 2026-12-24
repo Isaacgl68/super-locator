@@ -10,6 +10,8 @@ sort, view, which dialog is open, navigation) instead of React `useState`.
     `stores` (`StoresStore`), `categories` (`CategoriesStore`), `floorEditor` (`FloorEditorStore`).
   - Every store gets the root in its constructor (`this.root`) and reaches the others through it
     (e.g. `this.root.metadata.loadRetailSectors()`, `this.root.floorEditor.isDirty`).
+- `UserRootStore.js`: the end user app's root (`metadata`, `storeFinder`, `chat`), created in `apps/user/main.jsx` and given with the same
+  context; separate so the user bundle doesn't include the admin modules.
 - `RootStoreContext.js`: `RootStoreContext` + `useRootStore()`. A component reads its store with
   `const { chains: store } = useRootStore()` (the floor editor has `useFloorEditorStore()`) and must be wrapped in
   `observer` (mobx-react). react-konva carries the context into the `Stage`.

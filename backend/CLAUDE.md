@@ -8,7 +8,7 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
 - `npm start`
 - `npm test`: `node:test` files in `test/`, each runs the whole app against an in-memory DB:
   `api.test.js` (API contract), `migrations.test.js` (each migration on old-shaped data), `static.test.js`
-  (frontend serving). Tests in a file share one app and run in order.
+  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI). Tests in a file share one app and run in order.
 - `npm run seed`: load demo data into an empty DB; `-- --reset` wipes all rows first (loses edits);
   `-- --chains` adds only retail sectors + chains from `seed/<lang>/chains.json` (existing ids skipped, other data kept);
   `-- --stores` does that and also adds the demo stores from `seed/<lang>/stores.json`; `-- --categories` adds sectors + chains,
@@ -17,7 +17,11 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
   All of these work on the English database; add `--lang=he` for the Hebrew one (`npm run seed -- --reset --lang=he`).
 - Env: `PORT` (default 3001), `HOST` (default 0.0.0.0), `DB_FILE` (English data, default `backend/data/super.sqlite`),
   `DB_FILE_HE` (Hebrew data, default `backend/data/super.he.sqlite`),
-  `STATIC_DIR` (default `frontend/dist`, served if it exists). Resolved in `src/config.js`.
+  `STATIC_DIR` (default `frontend/dist`, served if it exists), AI chat: `AI_PROVIDER` (`openrouter`, the default, needs
+  `OPENROUTER_API_KEY` + `SELECTED_MODEL`; `openai` needs `OPENAI_API_KEY` + `OPENAI_MODEL`),
+  `OPENAI_TRACING` (default false; `true` = trace the chat to OpenAI, with either provider, needs `OPENAI_API_KEY`).
+  Resolved in `src/config.js`. `src/server.js` loads `backend/.env` (template: `.env_example`) before that; `node --watch` doesn't
+  notice changes to it, so restart.
 
 ## App (`src/app.js`)
 `buildApp({ dbFiles, staticDir, seedIfEmpty, logger })` registers cors, sensible, the `sqlite` plugin
@@ -29,14 +33,29 @@ SQLite constraint errors (incl. trigger `RAISE(ABORT)`) into HTTP 409.
 ## Routes
 Request validation is JSON schema on each route (`additionalProperties: false`, but Fastify's Ajv strips unknown
 fields rather than rejecting them; patch bodies need at least one field).
-- Public, `/super-api` (`src/routes/public/index.js`): `GET /chains` (with `sectorId`, `storeCount`),
-  `/metadata/retailSectors`, `/stores` (with `chainId`, `sectorId`, `effectiveSectorId`, `address1/2`, `city`, `provisionStatus`), `/stores/:id[?floorId]` → `{ store, floors, floor, planItems, catalog }`
+- Public, `/super-api` (`src/routes/public/index.js`): `GET /chains[?q&sectorId]` (with `sectorId`, `storeCount`),
+  `/metadata/retailSectors[?q]`, `/cities[?q&sectorId&chainId]` (names of the cities that have such stores), `/stores[?q&sectorId&chainId&city]` (with `chainId`, `sectorId`, `effectiveSectorId`, `address1/2`, `city`, `provisionStatus`), `/stores/:id[?floorId]` → `{ store, floors, floor, planItems, catalog }`
   (the shape the floor editor uses; `catalog` = `{ categories, products }` in the partitions, with the categories above them), `/metadata/floorItemTypes`, `/search?q&categoryId&storeId&limit`.
+  In these lists `q` = name contains, any case; a store's `sectorId` filter is on its effective sector; a chain matches a sector that is its own or one of its stores'; `city` = the whole name;
+  for `/stores`, `q` = every word is in the store's name or address.
   Categories (one tree per retail sector; each has `sectorId`, `parentId`, `childCount`, `productCount`): `GET /categories[?sectorId]`
   (all, flat), `/categories/roots?sectorId` (top level), `/categories/:id/children` and `/categories/:id/products` (direct ones; 404 if no such category),
   `/categories/search?sectorId&q[&limit]` (name contains q, starts-with first; each hit has `parent` = { id, name } or null).
   `/categories/searchTree?sectorId&q[&limit]` → `{ categories, products, truncated }`: categories and products by name
   (max `limit` = 200 of each) with all the categories above them (flat, `match` = found by name).
+- AI chat, `POST /super-api/chat` (`src/routes/public/chat.js`): `{ messages: [{ role: user|assistant, content }] }` →
+  `{ message, filter }`; `filter` = `{ sector: { id, name }|null, chain: { id, name }|null, city|null, q|null, count }` for the store finder, or null.
+  The agent is in `src/ai/storeAgent.js`: OpenAI Agents SDK (`@openai/agents`; don't call the low-level `openai` client), on OpenRouter
+  (Chat Completions) or OpenAI (Responses API). One agent per data language, its tools read that database: `list_store_types`,
+  `list_chains`, `list_cities`, `count_stores`, `search_stores` (by name / address), and `answer_user`, which ends the run. The answer is a tool with `toolChoice: 'required'`, not
+  an `outputType`: with a JSON response format the model answered without calling the tools. Filters are checked against the
+  database (`resolveFilter`); a wrong or empty one goes back to the model as an error. No conversation is stored.
+  More than 25 stores (`LARGE_LIST`): the tools add `large` + `narrowBy` (unused filters with their most common options), and the prompt
+  makes the agent ask the user to narrow the search; the reply still has the filter.
+  Limits: 10 messages, 300 characters per user message, earlier replies shortened to 4000, 8 model calls per reply (`MAX_TURNS`).
+  No token limit on replies; only the prompt keeps them short (1–3 sentences).
+  503 = no key/model, 502 = the AI service failed or no answer; a client that leaves aborts the request. No auth or rate limit yet.
+  The tests use a fake model, so after changing the prompt or tools also try real questions.
 - Admin, `/super-api/admin` (`src/routes/admin/index.js`, no auth yet): `PUT /floors/:id/plan` saves a floor +
   its whole plan item list in one transaction (with id = update, without = create, missing = delete);
   plan items carry `partitions` (`[{ id, name, order, width, categoryIds, productIds }]`, left to right, `width` relative, an

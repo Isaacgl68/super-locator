@@ -6,9 +6,20 @@ const id = { type: 'integer', minimum: 0 }
 // End-user (read-only) API, mounted at /super-api (and /super-api/<lang>);
 // db = that language's database
 export default async function publicRoutes(fastify, { db }) {
-  fastify.get('/chains', async () => stores.listChains(db))
+  // Optional list filters: q = name contains (any case), the others = exactly that sector / chain / city
+  const q = { type: 'string', maxLength: 100 }
+  const sectorId = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,49}$' }
+  const chainId = { type: 'string', format: 'uuid' }
+  const filters = (properties) => ({ schema: { querystring: { type: 'object', properties } } })
 
-  fastify.get('/stores', async () => stores.listStores(db))
+  fastify.get('/chains', filters({ q, sectorId }), async (req) => stores.listChains(db, req.query))
+
+  // q = words of the store's name or address; sectorId = its effective sector
+  fastify.get('/stores', filters({ q, sectorId, chainId, city: { type: 'string', minLength: 1, maxLength: 200 } }),
+    async (req) => stores.listStores(db, req.query))
+
+  // names of the cities that have stores
+  fastify.get('/cities', filters({ q, sectorId, chainId }), async (req) => stores.listCities(db, req.query))
 
   // Shape consumed by the frontend: { floor, planItems } plus store/floors, and catalog = the
   // categories and products in the partitions (with the categories above them).
@@ -34,10 +45,9 @@ export default async function publicRoutes(fastify, { db }) {
 
   fastify.get('/metadata/floorItemTypes', async () => stores.listFloorItemTypes(db))
 
-  fastify.get('/metadata/retailSectors', async () => stores.listRetailSectors(db))
+  fastify.get('/metadata/retailSectors', filters({ q }), async (req) => stores.listRetailSectors(db, req.query))
 
   // Categories: each retail sector (store type, e.g. a store's effectiveSectorId) has its own tree.
-  const sectorId = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,49}$' }
   // all categories (flat), optionally of one sector
   fastify.get('/categories', {
     schema: { querystring: { type: 'object', properties: { sectorId } } },

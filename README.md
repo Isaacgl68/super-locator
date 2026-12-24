@@ -42,4 +42,10 @@ The backend serves `frontend/dist` (override with `STATIC_DIR`) alongside the AP
 | `DB_FILE`    | `backend/data/super.sqlite`|
 | `STATIC_DIR` | `frontend/dist`            |
 
+The user app's AI chat needs `OPENROUTER_API_KEY` and `SELECTED_MODEL` (an [OpenRouter](https://openrouter.ai/models) model id):
+copy `backend/.env_example` to `backend/.env`, fill them in and restart the backend.
+To use OpenAI instead, set `AI_PROVIDER=openai`, `OPENAI_API_KEY` and `OPENAI_MODEL`.
+To debug the chat, set `OPENAI_TRACING=true` and `OPENAI_API_KEY`: its runs, including the conversations, are then sent to
+[OpenAI's traces page](https://platform.openai.com/traces). Off by default.
+
 Other backend commands (in `backend/`): `npm test`, `npm run seed`, `npm run seed -- --reset`.

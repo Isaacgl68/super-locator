@@ -60,6 +60,9 @@ export function tx(db, fn) {
 /** Rows come back with a null prototype; make them ordinary objects. */
 export const plain = (row) => (row ? { ...row } : null)
 
+/** Escape text for `LIKE ... ESCAPE '\\'` (% and _ match literally). */
+export const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
+
 /**
  * Partial UPDATE from a patch object. `columns` maps API field -> DB column
  * (a whitelist, so the SQL text never contains caller-supplied names).
