@@ -9,7 +9,8 @@ React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-
 
 ## Entry points (two apps)
 Vite multi-page (`build.rollupOptions.input` in `vite.config.js`):
-- `index.html` → `src/apps/user/` = end user app, the default (item search; placeholder for now).
+- `index.html` → `src/apps/user/` = end user app, the default: the store finder (`modules/storeFinder`) and a floating AI chat (`modules/chat`); the item search comes later.
+  `main.jsx` provides a `UserRootStore` (`src/state/`), without the admin modules.
 - `admin/index.html` → `src/apps/admin/` = admin app at `/admin/`.
 
 Any `/admin...` path without a file extension gets the admin page: in dev the `adminFallback` plugin in
@@ -33,6 +34,8 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `chains`: see `src/modules/chains/CLAUDE.md`.
   - `categories`: see `src/modules/categories/CLAUDE.md`.
   - `floorEditor`: see `src/modules/floorEditor/CLAUDE.md`.
+  - `storeFinder` (user app): see `src/modules/storeFinder/CLAUDE.md`.
+  - `chat` (user app): see `src/modules/chat/CLAUDE.md`.
 - `src/shared/`: used by both apps.
   - `api.js`: all backend calls (see below).
   - `ConfirmDeleteDialog.jsx`: "Delete X?" popup (`name`, `message`, `onConfirm` promise), used by chains, stores and categories.
@@ -72,7 +75,7 @@ would override Fluent styling.
 Every URL starts with `API` = `/super-api`, or `/super-api/he` when `dataLang` is Hebrew: start new calls with `${API}` too.
 GET helpers unwrap a `{ code, data, message }` envelope (code `0` = success) if present, else use the raw
 JSON (what the backend returns). `sendJSON` (POST/PUT/PATCH) and `deleteJSON` throw with the server's
-`message`. Calls: chains (list/create/update/delete), retail sectors, stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
+`message`. Calls: chains (list/create/update/delete), retail sectors, store finder searches (`searchRetailSectors`, `searchChains`, `searchCities`, `findStores`), AI chat (`askChat`), stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
 types, save floor plan, categories of a sector (all / top level / sub-categories of one / search / search with products; create/update/delete; ids sent to the backend as numbers), products (of a category; create/update/delete). All functions take an optional `AbortSignal` last.
 
 ## Gotchas

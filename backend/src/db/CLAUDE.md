@@ -50,7 +50,7 @@ One SQLite file per data language (`super.sqlite` = English, `super.he.sqlite` =
 - `connection.js`: `openDb` (opens + migrates), `migrate`/`runMigration`, `tx()` (manual BEGIN/COMMIT, not
   re-entrant), `plain` (null-prototype row → object), `updateById` (whitelisted partial UPDATE, field → column
   map) and `deleteById`.
-- `stores.js` (retail sectors, chains, stores, floors, floor item types, plan items with their `partitions`,
+- `stores.js` (retail sectors, chains, stores and their cities (`listCities`), with optional filters; floors, floor item types, plan items with their `partitions`,
   `setPartitions` = make an item's partitions exactly a list: with id = update, without = create, missing = delete,
   order = list order, `categoryIds` / `productIds` given = replace the links, left out = keep; `saveFloorPlan`) and
   `catalog.js` (categories: all/roots/sub-categories/`searchCategories` by sector, with `childCount` + `productCount`; products: `listProducts` of a category, `searchProducts` by sector, `searchTree` = matching categories + products + the categories above them; `catalogOf` = the names behind plan items' partitions; create/update/delete; items, `searchItems` = the "where is it?" query: item/category text match,

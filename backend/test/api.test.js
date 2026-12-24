@@ -536,6 +536,57 @@ test('chains: 25 seeded chains with UUID ids and a sector; the demo store is ind
   for (const c of chains) assert.ok(sectorIds.has(c.sectorId), c.name)
 })
 
+test('store finder: sectors, chains, cities and stores filtered on the server', async () => {
+  const list = async (path, params = {}, base = '/super-api') => {
+    const res = await get(`${base}${path}?${new URLSearchParams(params)}`)
+    assert.equal(res.statusCode, 200, res.body)
+    return res.json()
+  }
+  const names = (rows) => rows.map((r) => r.name)
+
+  // name contains, any case; % is literal, blank = no filter
+  assert.deepEqual(names(await list('/metadata/retailSectors', { q: 'PHARM' })), ['Pharmacy & Drugstore'])
+  assert.deepEqual(names(await list('/chains', { q: 'FERSAL' })), ['Shufersal'])
+  assert.deepEqual(await list('/chains', { q: '%' }), [])
+  assert.equal((await list('/chains', { q: ' ' })).length, (await list('/chains')).length)
+  assert.deepEqual(await list('/cities', { q: 'AVIV' }), ['Tel Aviv-Yafo'])
+  assert.deepEqual(await list('/cities', { q: 'אביב' }, '/super-api/he'), ['תל אביב-יפו'])
+
+  // the sector narrows the chains
+  const pharmacies = await list('/chains', { sectorId: 'pharmacy' })
+  assert.ok(pharmacies.length > 0 && pharmacies.every((c) => c.sectorId === 'pharmacy'))
+  assert.deepEqual(await list('/chains', { sectorId: 'pharmacy', q: 'shufersal' }), [])
+
+  // stores by any combination; the sector is the effective one (inherited from the chain)
+  const pharm = pharmacies.find((c) => c.name === 'Super-Pharm')
+  const all = await list('/stores')
+  assert.deepEqual(await list('/stores', { sectorId: 'pharmacy' }), all.filter((s) => s.effectiveSectorId === 'pharmacy'))
+  assert.deepEqual(await list('/stores', { city: 'haifa' }), all.filter((s) => s.city === 'Haifa'))
+  const both = all.filter((s) => s.city === 'Haifa' && s.chainId === pharm.id)
+  assert.ok(both.length > 0)
+  assert.deepEqual(await list('/stores', { sectorId: 'pharmacy', chainId: pharm.id, city: 'Haifa' }), both)
+  assert.deepEqual(await list('/stores', { sectorId: 'supermarket', chainId: pharm.id }), [])
+
+  // q: every word is in the name or the address, any order and case
+  assert.deepEqual(names(await list('/stores', { q: 'ahuza SONYA' })), ['Sonya Superstore'])
+  assert.deepEqual(names(await list('/stores', { q: 'סוניה אחוזה' }, '/super-api/he')), ['סופרסטור סוניה'])
+  assert.deepEqual(await list('/stores', { q: 'sonya haifa' }), [])
+  assert.deepEqual(await list('/stores', { q: '%' }), [])
+  assert.deepEqual(await list('/stores', { q: ' ' }), all)
+  assert.deepEqual(await list('/stores', { q: 'sonya', city: 'Haifa' }), [])
+
+  // cities: only those with such stores, each once
+  const cities = await list('/cities', { chainId: pharm.id, sectorId: 'pharmacy' })
+  assert.deepEqual([...cities].sort(), [...new Set(all.filter((s) => s.chainId === pharm.id).map((s) => s.city))].sort())
+
+  assert.equal((await get('/super-api/stores?chainId=nope')).statusCode, 400)
+
+  // a store with its own sector makes its chain show up under that sector too
+  const { id } = (await send('POST', '/super-api/admin/stores', { name: 'Toy corner', chainId: pharm.id, sectorId: 'toys' })).json()
+  assert.ok(names(await list('/chains', { sectorId: 'toys' })).includes('Super-Pharm'))
+  assert.equal((await send('DELETE', `/super-api/admin/stores/${id}`)).statusCode, 204)
+})
+
 test('seedChains is idempotent and keeps other data', async () => {
   const { seedChains } = await import('../src/db/seed.js')
   assert.deepEqual(seedChains(app.dbs.en), { sectors: 0, chains: 0 })

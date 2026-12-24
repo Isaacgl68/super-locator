@@ -1,5 +1,5 @@
 // Categories, their products, items and the search that joins an item to its place on the map.
-import { plain, updateById, deleteById } from './connection.js'
+import { plain, updateById, deleteById, escapeLike } from './connection.js'
 import { toPlanItem } from './stores.js'
 
 const str = (v) => (v === null || v === undefined ? null : String(v))
@@ -16,8 +16,6 @@ const toCategory = (r) =>
 const toProduct = (r) => ({ id: str(r.id), name: r.name, categoryId: str(r.category_id) })
 const toItem = (r) =>
   r && { id: str(r.id), name: r.name, categoryId: str(r.category_id), planItemId: str(r.plan_item_id) }
-
-const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 // ---- categories ------------------------------------------------------------
 // Each retail sector (store type) has its own category tree; a sub-category is

@@ -61,6 +61,48 @@ export async function getStores(signal) {
   return getJSON(`${API}/stores`, signal);
 }
 
+/** "?a=1&b=2" of the params that have a value ('' if none). */
+const queryOf = (params) => {
+  const search = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  return search && `?${search}`;
+};
+
+/**
+ * Retail sectors (store types) whose name contains q (any case).
+ * GET /super-api/metadata/retailSectors?q=
+ * @returns same shape as getRetailSectors
+ */
+export async function searchRetailSectors({ q }, signal) {
+  return getJSON(`${API}/metadata/retailSectors${queryOf({ q })}`, signal);
+}
+
+/**
+ * Chains whose name contains q, optionally only those of a sector (or with a store of that sector).
+ * GET /super-api/chains?q=&sectorId=
+ * @returns same shape as getChains
+ */
+export async function searchChains({ q, sectorId }, signal) {
+  return getJSON(`${API}/chains${queryOf({ q, sectorId })}`, signal);
+}
+
+/**
+ * Names of the cities with stores (of a sector and/or chain) that contain q.
+ * GET /super-api/cities?q=&sectorId=&chainId=
+ * @returns {Promise<string[]>}
+ */
+export async function searchCities({ q, sectorId, chainId }, signal) {
+  return getJSON(`${API}/cities${queryOf({ q, sectorId, chainId })}`, signal);
+}
+
+/**
+ * The stores of a (effective) sector, chain and/or city (its whole name); q = words of the store's name or address.
+ * GET /super-api/stores?q=&sectorId=&chainId=&city=
+ * @returns same shape as getStores
+ */
+export async function findStores({ q, sectorId, chainId, city }, signal) {
+  return getJSON(`${API}/stores${queryOf({ q, sectorId, chainId, city })}`, signal);
+}
+
 /**
  * Fetch a store with all its floors and one floor's plan.
  * GET /super-api/stores/{storeId}[?floorId=]
@@ -301,10 +343,32 @@ export async function deleteCategory(categoryId, signal) {
   return deleteJSON(`${API}/admin/categories/${safeId}`, signal);
 }
 
+/**
+ * Ask the AI chat for the next reply.
+ * POST /super-api/chat
+ * @param {{ role: 'user'|'assistant', content: string }[]} messages the conversation, ending with the user's message
+ * @param {AbortSignal} [signal] stops the reply (then this throws)
+ * @returns {Promise<{ message: string, filter: { sector: { id: string, name: string }|null,
+ *   chain: { id: string, name: string }|null, city: string|null, q: string|null, count: number }|null }>} filter = the store search the
+ *   message is about, for `storeFinder.apply`; count = the stores it finds (at least 1)
+ */
+export async function askChat(messages, signal) {
+  const res = await fetch(`${API}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages }),
+    signal,
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) throw new Error(body?.message || `Request failed ${res.status} ${res.statusText}`);
+  return body;
+}
+
 const api = {
   getChains, createChain, updateChain, deleteChain, getRetailSectors,
   getStores, getStore, createStore, updateStore, deleteStore, getFloorItemTypes, saveFloorPlan,
   getCategories, getCategoryProducts, createCategory, updateCategory, deleteCategory,
   getRootCategories, getSubCategories, searchCategories, searchCategoryTree, createProduct, updateProduct, deleteProduct,
+  searchRetailSectors, searchChains, searchCities, findStores, askChat,
 };
 export default api;

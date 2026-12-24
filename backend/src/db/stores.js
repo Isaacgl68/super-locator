@@ -3,10 +3,13 @@
 // unrotated top-left (grid units, may be fractional), `rotation` = degrees
 // clockwise around the item's center.
 import { randomUUID } from 'node:crypto'
-import { plain, updateById, deleteById, tx } from './connection.js'
+import { plain, updateById, deleteById, escapeLike, tx } from './connection.js'
 
 const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 })
 const str = (v) => (v === null || v === undefined ? null : String(v))
+
+// "name contains q" parameter (case-insensitive LIKE); null = no filter
+const containsPattern = (q) => (q?.trim() ? `%${escapeLike(q.trim())}%` : null)
 
 const toSector = (r) => r && { id: r.id, name: r.name }
 const toChain = (r) => r && { id: r.id, name: r.name, sectorId: r.sector_id, storeCount: r.store_count ?? 0 }
@@ -40,17 +43,33 @@ export const toPlanItem = (r) =>
 
 // ---- retail sectors / chains -------------------------------------------------
 
-/** Retail sectors: the main kind of store a chain runs (supermarket, pharmacy...). */
-export function listRetailSectors(db) {
-  return db.prepare('SELECT * FROM retail_sectors ORDER BY name COLLATE NOCASE').all().map(toSector)
+/** Retail sectors: the main kind of store a chain runs (supermarket, pharmacy...); q = name contains. */
+export function listRetailSectors(db, { q } = {}) {
+  return db
+    .prepare(
+      `SELECT * FROM retail_sectors WHERE :pattern IS NULL OR name LIKE :pattern ESCAPE '\\'
+       ORDER BY name COLLATE NOCASE`,
+    )
+    .all({ pattern: containsPattern(q) })
+    .map(toSector)
 }
 
 // Chain ids are UUID strings.
 
 const CHAIN_SELECT = `SELECT c.*, (SELECT COUNT(*) FROM stores s WHERE s.chain_id = c.id) AS store_count FROM chains c`
 
-export function listChains(db) {
-  return db.prepare(`${CHAIN_SELECT} ORDER BY c.name COLLATE NOCASE, c.id`).all().map(toChain)
+/** Chains by name. q = name contains; sectorId = chains of that sector, or with a store of that effective sector. */
+export function listChains(db, { q, sectorId = null } = {}) {
+  return db
+    .prepare(
+      `${CHAIN_SELECT}
+       WHERE (:pattern IS NULL OR c.name LIKE :pattern ESCAPE '\\')
+         AND (:sectorId IS NULL OR c.sector_id = :sectorId
+              OR EXISTS (SELECT 1 FROM stores s WHERE s.chain_id = c.id AND s.sector_id = :sectorId))
+       ORDER BY c.name COLLATE NOCASE, c.id`,
+    )
+    .all({ pattern: containsPattern(q), sectorId })
+    .map(toChain)
 }
 
 export function getChain(db, id) {
@@ -80,8 +99,37 @@ const STORE_COLUMNS = {
   provisionStatus: 'provision_status',
 }
 
-export function listStores(db) {
-  return db.prepare(`${STORE_SELECT} ORDER BY s.id`).all().map(toStore)
+// Optional filters of a store query: effective sector and chain (NULL = any).
+const STORE_FILTER = `(:sectorId IS NULL OR COALESCE(s.sector_id, c.sector_id) = :sectorId)
+  AND (:chainId IS NULL OR s.chain_id = :chainId)`
+
+/**
+ * Stores, optionally of an effective sector, a chain and/or a city (whole name, any case);
+ * q = each of its words is in the store's name or address (any case).
+ */
+export function listStores(db, { q, sectorId = null, chainId = null, city = null } = {}) {
+  const words = (q ?? '').split(/\s+/).filter(Boolean).map(containsPattern)
+  return db
+    .prepare(
+      `${STORE_SELECT} WHERE ${STORE_FILTER} AND (:city IS NULL OR s.city = :city COLLATE NOCASE)
+         AND NOT EXISTS (SELECT 1 FROM json_each(:words) w
+           WHERE concat_ws(' ', s.name, s.address1, s.address2) NOT LIKE w.value ESCAPE '\\')
+       ORDER BY s.id`,
+    )
+    .all({ sectorId, chainId, city, words: JSON.stringify(words) })
+    .map(toStore)
+}
+
+/** Names of the cities that have stores (of a sector / chain), by name; q = name contains. */
+export function listCities(db, { q, sectorId = null, chainId = null } = {}) {
+  return db
+    .prepare(
+      `SELECT MIN(s.city) AS city FROM stores s LEFT JOIN chains c ON c.id = s.chain_id
+       WHERE s.city <> '' AND ${STORE_FILTER} AND (:pattern IS NULL OR s.city LIKE :pattern ESCAPE '\\')
+       GROUP BY s.city COLLATE NOCASE ORDER BY s.city COLLATE NOCASE`,
+    )
+    .all({ pattern: containsPattern(q), sectorId, chainId })
+    .map((r) => r.city)
 }
 
 export function getStore(db, id) {

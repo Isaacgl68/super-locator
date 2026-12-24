@@ -47,6 +47,8 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | `frontend/src/modules/chains/CLAUDE.md` | chains page: cards or table, filters/sort, add/edit/delete dialogs |
 | `frontend/src/modules/stores/CLAUDE.md` | stores page: cards or table grouped by chain, filters/sort, add/edit/delete dialogs, type inheritance in the UI |
 | `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, tree loaded level by level (sub-categories, products), table or cards, server search, dialogs |
+| `frontend/src/modules/storeFinder/CLAUDE.md` | user app: find stores by type, chain, city (server-filtered selects), name or address |
+| `frontend/src/modules/chat/CLAUDE.md` | user app: floating AI chat, its limits, stop / retry, applying its store filter |
 | `backend/CLAUDE.md` | backend commands/env, app setup, routes, static serving, tests |
 | `backend/src/db/CLAUDE.md` | SQLite schema + migrations, query modules, seed data |
 
