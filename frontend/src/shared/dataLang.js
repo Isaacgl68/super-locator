@@ -1,5 +1,5 @@
 // The language of the data (stores, categories, products...): each has its own database on the backend.
-// The UI's own labels stay in English. Kept in localStorage, shared by the admin and end user apps.
+// The user app's own texts follow it (src/i18n), the admin app's stay in English. Kept in localStorage, shared by the admin and end user apps.
 const KEY = 'super.dataLang';
 
 export const DEFAULT_DATA_LANG = 'en';

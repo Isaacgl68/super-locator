@@ -1,7 +1,7 @@
 # Floor plan page (end user app)
 
 `/?storeId=1000`: a published store's floor plan, read-only, with a tree drop-down to find a category, sub-category or
-product; the partitions that have it are highlighted. Opened by the map icon on a published store in the store finder.
+product; the partitions that have it are highlighted. Opened by the "Floor plan" button of a published store in the store finder.
 
 - `FloorPlanStore.js` (`rootStore.floorPlan`): loads the plan, holds the drop-down's tree (`categories/CatalogTreeStore.js`)
   and says in words where the picked one is (`result`). A store that isn't `published` gives an error; this is checked

@@ -1,4 +1,5 @@
 import { makeAutoObservable, runInAction } from 'mobx';
+import i18n from '../../i18n';
 import Loader from '../../state/Loader.js';
 import CatalogTreeStore from '../categories/CatalogTreeStore.js';
 import { locate } from '../floorEditor/viewer.js';
@@ -21,7 +22,7 @@ export default class FloorPlanStore {
     this.loader = new Loader(async (signal) => {
       const { floorEditor } = root;
       await floorEditor.open(this.storeId, signal);
-      if (floorEditor.storeInfo?.provisionStatus !== 'published') throw new Error('this store has no published floor plan.');
+      if (floorEditor.storeInfo?.provisionStatus !== 'published') throw new Error(i18n.t('floorPlan.notPublished'));
       runInAction(() => { this.tree = floorEditor.sectorId ? new CatalogTreeStore(floorEditor.sectorId) : null; });
       return true;
     });
@@ -106,7 +107,7 @@ export default class FloorPlanStore {
     const { found, planItems, floorItemTypes } = this.root.floorEditor;
     if (!found) return null;
     const places = planItems.filter((i) => found.spots.has(i.id)).map((item) => {
-      const name = item.name || floorItemTypes[item.type]?.name || 'Unnamed item';
+      const name = item.name || floorItemTypes[item.type]?.name || i18n.t('floorPlan.unnamedItem');
       const ids = found.spots.get(item.id);
       const parts = item.partitions.length > 1 ? item.partitions.filter((p) => ids.has(p.id)) : [];
       const partNames = parts.length < item.partitions.length ? parts.map((p) => p.name).filter(Boolean).join(', ') : '';

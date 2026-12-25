@@ -3,7 +3,8 @@ import { observer } from 'mobx-react';
 import {
   Button, Popover, PopoverSurface, PopoverTrigger, SearchBox, Spinner, Text, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
-import { BoxRegular, ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons';
+import { useTranslation } from 'react-i18next';
+import { BoxRegular, ChevronDownRegular, ChevronLeftRegular, ChevronRightRegular } from '@fluentui/react-icons';
 import Highlight from '../categories/Highlight.jsx';
 import { contentsOf } from '../categories/tree.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
@@ -65,7 +66,9 @@ const PickButton = observer(function PickButton({ type, node, above, icon }) {
  */
 const CategoryNode = observer(function CategoryNodeView({ node, above }) {
   const styles = useStyles();
+  const { t, i18n } = useTranslation();
   const { floorPlan: { tree, onFloor } } = useRootStore();
+  const closedIcon = i18n.dir() === 'rtl' ? <ChevronLeftRegular /> : <ChevronRightRegular />;
   const contents = contentsOf(node, tree.open);
   const inside = [...above, { id: node.id, name: node.name }];
   const indent = above.length * INDENT;
@@ -77,9 +80,9 @@ const CategoryNode = observer(function CategoryNodeView({ node, above }) {
             className={styles.chevron}
             size="small"
             appearance="transparent"
-            icon={contents.isOpen ? <ChevronDownRegular /> : <ChevronRightRegular />}
+            icon={contents.isOpen ? <ChevronDownRegular /> : closedIcon}
             aria-expanded={contents.isOpen}
-            aria-label={`${contents.isOpen ? 'Collapse' : 'Expand'} ${node.name}`}
+            aria-label={t(contents.isOpen ? 'floorPlan.collapse' : 'floorPlan.expand', { name: node.name })}
             onClick={() => tree.toggle(node.id)}
           />
         ) : <span className={styles.chevron} />}
@@ -95,8 +98,8 @@ const CategoryNode = observer(function CategoryNodeView({ node, above }) {
       {(contents.loading || contents.error) && (
         <div className={styles.row} style={{ paddingInlineStart: indent + 2 * INDENT }}>
           {contents.error
-            ? <Text size={200} className={styles.error}>Could not load: {contents.error}</Text>
-            : <Spinner size="extra-tiny" label="Loading..." />}
+            ? <Text size={200} className={styles.error}>{t('common.couldNotLoad', { error: contents.error })}</Text>
+            : <Spinner size="extra-tiny" label={t('common.loading')} />}
         </div>
       )}
     </>
@@ -106,6 +109,7 @@ const CategoryNode = observer(function CategoryNodeView({ node, above }) {
 /** Drop-down with the tree of categories, sub-categories and products that are on the shown floor, with a search field. */
 const CatalogDropdown = observer(function CatalogDropdown() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { floorPlan: store, floorEditor } = useRootStore();
   const { tree } = store;
   const { error, found } = tree;
@@ -114,27 +118,27 @@ const CatalogDropdown = observer(function CatalogDropdown() {
   return (
     <Popover open={store.isPickerOpen} onOpenChange={(_, d) => store.setPickerOpen(d.open)} positioning="below-start" trapFocus>
       <PopoverTrigger disableButtonEnhancement>
-        <Button className={styles.trigger} icon={<ChevronDownRegular />} iconPosition="after">
+        <Button className={styles.trigger} size="large" icon={<ChevronDownRegular />} iconPosition="after">
           <span className={mergeClasses(styles.triggerText, !finding && styles.placeholder)}>
-            {finding?.name ?? 'Find a category or product'}
+            {finding?.name ?? t('floorPlan.find')}
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverSurface className={styles.surface} aria-label="Find a category or product">
-        <SearchBox className={styles.search} placeholder="Search categories and products" input={{ dir: 'auto' }}
-          aria-label="Search categories and products" value={tree.query} onChange={(_, d) => tree.setQuery(d.value)} />
-        <div className={styles.list} role="list" aria-label="Categories and products">
+      <PopoverSurface className={styles.surface} aria-label={t('floorPlan.find')}>
+        <SearchBox className={styles.search} placeholder={t('floorPlan.search')} input={{ dir: 'auto' }}
+          aria-label={t('floorPlan.search')} dismiss={{ 'aria-label': t('common.clear') }} value={tree.query} onChange={(_, d) => tree.setQuery(d.value)} />
+        <div className={styles.list} role="list" aria-label={t('floorPlan.list')}>
           {error && (
             <div className={mergeClasses(styles.note, styles.error)}>
-              Could not load: {error} <Button size="small" onClick={tree.load}>Try again</Button>
+              {t('common.couldNotLoad', { error })} <Button size="small" onClick={tree.load}>{t('common.tryAgain')}</Button>
             </div>
           )}
-          {!rows && !error && <Spinner size="tiny" label="Loading..." className={styles.note} />}
+          {!rows && !error && <Spinner size="tiny" label={t('common.loading')} className={styles.note} />}
           {rows?.map((r) => <CategoryNode key={r.id} node={r} above={[]} />)}
           {rows?.length === 0 && (
-            <div className={styles.note}>{found ? 'Nothing on this floor matches the search.' : 'Nothing is marked on this floor yet.'}</div>
+            <div className={styles.note}>{t(found ? 'floorPlan.noMatch' : 'floorPlan.empty')}</div>
           )}
-          {found?.truncated && <div className={styles.note}>There are more matches: type more to narrow the search.</div>}
+          {found?.truncated && <div className={styles.note}>{t('floorPlan.truncated')}</div>}
         </div>
       </PopoverSurface>
     </Popover>

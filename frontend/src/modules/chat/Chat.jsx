@@ -1,27 +1,37 @@
 import React, { Fragment, useEffect, useRef } from 'react';
 import { observer } from 'mobx-react';
 import {
-  Button, Link, MessageBar, MessageBarBody, Spinner, Subtitle2, Text, Textarea, Tooltip, makeStyles, mergeClasses, tokens,
+  Button, Link, MessageBar, MessageBarBody, Spinner, Text, Textarea, Tooltip, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
-import { ChatSparkleRegular, DeleteRegular, DismissRegular, SendRegular, StopRegular } from '@fluentui/react-icons';
+import { useTranslation } from 'react-i18next';
+import { DeleteRegular, DismissRegular, SendRegular, StopRegular } from '@fluentui/react-icons';
+import { C } from '../../shared/characters/palette.js';
+import { DISPLAY_FONT } from '../../shared/userTheme.js';
 import { MAX_MESSAGE_LENGTH } from './ChatStore.js';
 
 const useStyles = makeStyles({
-  // Bottom right corner of the nearest positioned parent
+  // Bottom right corner (right to left: bottom left) of the nearest positioned parent
   corner: {
     position: 'absolute',
     right: tokens.spacingHorizontalL,
     bottom: tokens.spacingVerticalL,
     zIndex: 10,
   },
-  openButton: { boxShadow: tokens.shadow16 },
+  openButton: {
+    height: '56px',
+    paddingInlineStart: tokens.spacingHorizontalS,
+    boxShadow: tokens.shadow16,
+    fontFamily: DISPLAY_FONT,
+    fontSize: '26px',
+  },
+  buttonAvatar: { width: '44px', height: '44px' },
   panel: {
     display: 'flex',
     flexDirection: 'column',
     boxSizing: 'border-box',
     width: '360px',
     maxWidth: `calc(100% - 2 * ${tokens.spacingHorizontalL})`,
-    height: '500px',
+    height: '540px',
     maxHeight: `calc(100% - 2 * ${tokens.spacingVerticalL})`,
     overflow: 'hidden',
     backgroundColor: tokens.colorNeutralBackground1,
@@ -32,13 +42,19 @@ const useStyles = makeStyles({
     display: 'flex',
     alignItems: 'center',
     columnGap: tokens.spacingHorizontalXS,
-    paddingBlock: tokens.spacingVerticalS,
+    height: '72px',
+    flexShrink: 0,
     paddingInline: tokens.spacingHorizontalM,
-    borderBottomWidth: tokens.strokeWidthThin,
+    color: C.ink,
+    borderBottomWidth: '4px',
     borderBottomStyle: 'solid',
-    borderBottomColor: tokens.colorNeutralStroke2,
+    borderBottomColor: C.ink,
   },
-  title: { flex: 1 },
+  // Stands on the header's edge, like on a shelf
+  avatar: { alignSelf: 'flex-end', width: '60px', height: '66px', flexShrink: 0 },
+  titles: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' },
+  title: { margin: 0, fontFamily: DISPLAY_FONT, fontSize: '30px', lineHeight: '30px', fontWeight: 700 },
+  headerButton: { color: 'inherit' },
   messages: {
     flex: 1,
     minHeight: 0,
@@ -88,6 +104,7 @@ const useStyles = makeStyles({
 /** The conversation; keeps its end in view. */
 const Messages = observer(function Messages({ store, hint, actionsOf }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { messages, sending, error } = store;
   const list = useRef(null);
 
@@ -96,7 +113,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
   }, [messages.length, sending, error]);
 
   return (
-    <div ref={list} className={styles.messages} role="log" aria-label="Conversation" aria-busy={sending} tabIndex={0}>
+    <div ref={list} className={styles.messages} role="log" aria-label={t('chat.conversation')} aria-busy={sending} tabIndex={0}>
       {messages.length === 0 && (
         <Text className={styles.muted}>{hint}</Text>
       )}
@@ -119,10 +136,10 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
           </Fragment>
         );
       })}
-      {sending && <Spinner className={styles.thinking} size="tiny" label="Thinking..." />}
+      {sending && <Spinner className={styles.thinking} size="tiny" label={t('chat.thinking')} />}
       {error && (
         <MessageBar intent="error" layout="multiline" className={styles.error}>
-          <MessageBarBody>{error}. <Link as="button" inline onClick={store.retry}>Try again</Link></MessageBarBody>
+          <MessageBarBody>{error} <Link as="button" inline onClick={store.retry}>{t('common.tryAgain')}</Link></MessageBarBody>
         </MessageBar>
       )}
     </div>
@@ -132,20 +149,25 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
 /**
  * Floating AI chat: a button that opens the chat panel. Used by StoreChat.jsx and ItemChat.jsx.
  * @param {{ store: import('./ChatStore.js').default, hint: string,
+ *   helper: { name: string, ask: string, color: string, avatar: (className: string) => import('react').ReactElement },
  *   actionsOf: (reply: object) => { key: string, label: import('react').ReactNode, icon: import('react').ReactElement,
- *     note?: import('react').ReactNode, onClick: () => void }[] }} props
- *   hint = shown while the conversation is empty; actionsOf = the buttons under a reply, each with an optional note below it
+ *     note?: import('react').ReactNode, onClick: () => void }[], hideButton?: boolean }} props
+ *   helper = the character who answers (`ask` = the text of the button that opens the chat);
+ *   hint = shown while the conversation is empty; actionsOf = the buttons under a reply, each with an optional note below it;
+ *   hideButton = the page shows its own button that opens the chat
  */
-const Chat = observer(function Chat({ store, hint, actionsOf }) {
+const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton = false }) {
   const styles = useStyles();
+  const { t } = useTranslation();
 
   if (!store.isOpen) {
+    if (hideButton) return null;
     return (
       <Button
         className={mergeClasses(styles.corner, styles.openButton)}
-        appearance="primary" shape="circular" size="large" icon={<ChatSparkleRegular />} onClick={store.open}
+        appearance="primary" shape="circular" size="large" icon={{ className: styles.buttonAvatar, children: helper.avatar(styles.buttonAvatar) }} onClick={store.open}
       >
-        Ask AI
+        {helper.ask}
       </Button>
     );
   }
@@ -158,14 +180,18 @@ const Chat = observer(function Chat({ store, hint, actionsOf }) {
   };
 
   return (
-    <section className={mergeClasses(styles.corner, styles.panel)} aria-label="AI chat">
-      <header className={styles.header}>
-        <Subtitle2 as="h2" className={styles.title}>Ask AI</Subtitle2>
-        <Tooltip content="Clear the conversation" relationship="label">
-          <Button appearance="subtle" icon={<DeleteRegular />} disabled={!store.messages.length} onClick={store.clear} />
+    <section className={mergeClasses(styles.corner, styles.panel)} aria-label={t('chat.panel')}>
+      <header className={styles.header} style={{ backgroundColor: helper.color }}>
+        {helper.avatar(styles.avatar)}
+        <div className={styles.titles}>
+          <h2 className={styles.title}>{helper.name}</h2>
+          <Text size={200}>{t('chat.panel')}</Text>
+        </div>
+        <Tooltip content={t('chat.clear')} relationship="label">
+          <Button className={styles.headerButton} appearance="transparent" icon={<DeleteRegular />} disabled={!store.messages.length} onClick={store.clear} />
         </Tooltip>
-        <Tooltip content="Close" relationship="label">
-          <Button appearance="subtle" icon={<DismissRegular />} onClick={store.close} />
+        <Tooltip content={t('common.close')} relationship="label">
+          <Button className={styles.headerButton} appearance="transparent" icon={<DismissRegular />} onClick={store.close} />
         </Tooltip>
       </header>
       <Messages store={store} hint={hint} actionsOf={actionsOf} />
@@ -173,8 +199,8 @@ const Chat = observer(function Chat({ store, hint, actionsOf }) {
         <Textarea
           className={styles.input}
           textarea={{ dir: 'auto', autoFocus: true }}
-          aria-label="Message"
-          placeholder="Type a short message"
+          aria-label={t('chat.message')}
+          placeholder={t('chat.placeholder')}
           rows={2}
           maxLength={MAX_MESSAGE_LENGTH}
           value={store.draft}
@@ -182,16 +208,16 @@ const Chat = observer(function Chat({ store, hint, actionsOf }) {
           onKeyDown={onKeyDown}
         />
         {store.sending ? (
-          <Tooltip content="Stop" relationship="label">
+          <Tooltip content={t('chat.stop')} relationship="label">
             <Button icon={<StopRegular />} onClick={store.stop} />
           </Tooltip>
         ) : (
-          <Tooltip content="Send" relationship="label">
+          <Tooltip content={t('chat.send')} relationship="label">
             <Button appearance="primary" icon={<SendRegular />} disabled={!store.canSend} onClick={store.send} />
           </Tooltip>
         )}
       </div>
-      <Text size={100} className={styles.counter}>{store.draft.length} / {MAX_MESSAGE_LENGTH}</Text>
+      <Text size={100} className={styles.counter}><bdi dir="ltr">{store.draft.length} / {MAX_MESSAGE_LENGTH}</bdi></Text>
     </section>
   );
 });

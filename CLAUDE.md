@@ -28,7 +28,8 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 
 ## Cross-cutting conventions
 - Two data languages, each with its own SQLite file and seed folder: English (`/super-api`) and Hebrew (the same API under
-  `/super-api/he`). The flags in the header switch; the UI labels are English in both. Seeds have the same ids and
+  `/super-api/he`). The flags in the header switch. The user app's own texts follow the language
+  (i18next, `frontend/src/i18n/`; Hebrew = right to left), the admin app's are always English. Seeds have the same ids and
   structure in both languages: change both sets together (a test compares them).
 - API under `/super-api` (public, read-only) and `/super-api/admin` (editing, no auth yet). JSON in the API
   shape: ids as strings, camelCase fields. The frontend and backend must agree on it; backend tests pin it.

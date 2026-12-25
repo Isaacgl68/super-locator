@@ -368,6 +368,7 @@ export const askChat = (messages, signal) => postChat('/chat', messages, signal)
 export const askItemChat = (storeId, messages, signal) =>
   postChat(`/stores/${encodeURIComponent(String(storeId))}/chat`, messages, signal);
 
+/** Throws an Error that also has `status` and `retryAfter` (seconds, when over a limit). */
 async function postChat(path, messages, signal) {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
@@ -376,7 +377,10 @@ async function postChat(path, messages, signal) {
     signal,
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok || !body) throw new Error(body?.message || `Request failed ${res.status} ${res.statusText}`);
+  if (!res.ok || !body) {
+    const error = new Error(body?.message || `Request failed ${res.status} ${res.statusText}`);
+    throw Object.assign(error, { status: res.status, retryAfter: Number(res.headers.get('Retry-After')) || null });
+  }
   return body;
 }
 

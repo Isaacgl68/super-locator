@@ -1,6 +1,6 @@
 # Frontend
 
-React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-icons`), MobX, `konva` + `react-konva`, Sass.
+React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-icons`), MobX, `konva` + `react-konva`, i18next + `react-i18next`, Sass.
 
 ## Commands (`cd frontend`)
 - `npm run dev`: Vite dev server (needs the backend on `localhost:3001`: `vite.config.js` proxies `/super-api`)
@@ -9,9 +9,9 @@ React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-
 
 ## Entry points (two apps)
 Vite multi-page (`build.rollupOptions.input` in `vite.config.js`):
-- `index.html` → `src/apps/user/` = end user app, the default: `/` = the store finder (`modules/storeFinder`) and a floating AI chat (`modules/chat`),
+- `index.html` → `src/apps/user/` = end user app, the default: `/` = home page (`HomePage.jsx`): the hero (`modules/home`), the store finder (`modules/storeFinder`) and an AI chat (`modules/chat`),
   `/?storeId=1000` = that store's read-only floor plan with a category / product search (`modules/floorPlan`) and its own AI chat.
-  `main.jsx` provides a `UserRootStore` (`src/state/`), without the admin modules.
+  `main.jsx` provides a `UserRootStore` (`src/state/`), without the admin modules, and loads the fonts and theme. `UserHeader.jsx` = its top bar.
 - `admin/index.html` → `src/apps/admin/` = admin app at `/admin/`.
 
 Any `/admin...` path without a file extension gets the admin page: in dev the `adminFallback` plugin in
@@ -35,6 +35,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `chains`: see `src/modules/chains/CLAUDE.md`.
   - `categories`: see `src/modules/categories/CLAUDE.md`.
   - `floorEditor`: see `src/modules/floorEditor/CLAUDE.md`.
+  - `home` (user app): `HomeHero.jsx`, the big question and the helpers on a shelf.
   - `storeFinder` (user app): see `src/modules/storeFinder/CLAUDE.md`.
   - `floorPlan` (user app): see `src/modules/floorPlan/CLAUDE.md`.
   - `chat` (user app): see `src/modules/chat/CLAUDE.md`.
@@ -46,9 +47,10 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `tableStyles.js`: `useTableStyles` (makeStyles) for the admin list tables: panel, sticky header (`head`),
     `headSplit`, shaded `group` rows, `name`/`toggle`/`spacer` (chevron cell), `text` (one line, ellipsis),
     `muted`, `empty`, `actions`. Merge with the table's own column widths.
-  - `AppHeader.jsx`: top bar (`title`, optional `onBack`, `confirmLeave`, children on the right), always ending with
+  - `userTheme.js`: the user app's Fluent theme and `DISPLAY_FONT`; `characters/`: its drawings (see Styling).
+  - `AppHeader.jsx`: the admin app's top bar (`title`, optional `onBack`, `confirmLeave`, children on the right); like `UserHeader.jsx`, it ends with
     `DataLangSwitch.jsx`: US / Israeli flags (SVG; Windows has no flag emojis) that switch between the English and the
-    Hebrew database. Only the data changes, the UI labels stay in English.
+    Hebrew database. The user app's own texts change too, the admin app's stay in English.
   - `dataLang.js`: `dataLang` = `en` (default) / `he`, from localStorage `super.dataLang`, read once per page load;
     `switchDataLang(lang)` stores it and reloads the page (so no store keeps the other database's data).
   - `DemoDisclaimer.jsx`: bottom bar of both apps saying the data is demo data and may not be real or current.
@@ -63,12 +65,29 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
     `actions` (nodes; actions sit next to the title), `countLabel` (what the count calls the rows),
     `renderList(shown)` (draw the rows yourself, e.g. a table, instead of the card grid). Pages render their
     dialogs next to it (they are portals).
-  - `renderApp.jsx` (mounts an app in `FluentProvider` / `webLightTheme`), `index.css` (root layout: `.app-root`, `.app-body`).
+  - `renderApp.jsx` (mounts an app in `FluentProvider`; theme = 2nd argument, default `webLightTheme`), `index.css` (root layout: `.app-root`, `.app-body`).
 - Leftovers, unused: `src/TestComponent.jsx`, `src/test.scss`, `src/colors.scss`, `src/assets/react.svg`,
   `modules/floorEditor/components/tenp.js`; mock wiring: `vite-plugin-mock` with an empty `mock/`, `MockApis.js`,
   `data/` (the backend seed was copied from `data/`). All can be removed.
 
+## Texts (`src/i18n/`)
+- No static text in the user app's components or stores: every text (also `aria-label`, tooltips, placeholders) is a key in
+  `locales/en.json` and `locales/he.json`, grouped by module. Add each key to both. Components: `useTranslation()`; stores: `i18n.t()`
+  in getters / actions, not at module load (`initI18n` runs later).
+- `main.jsx` calls `initI18n(lang)` first: the user app with `dataLang`, the admin app with `en`. The admin's own texts are still plain
+  English, but the parts it shares with the user app (header, disclaimer, the floor view: canvas tooltip, mini map, zoom, floor select) use keys.
+- Counts: i18next plurals (`_one` / `_other`; Hebrew also `_two` / `_many`). A data name inside a text: `<Trans>` with `Name.jsx`.
+- Hebrew is right to left (`dir` on `<html>` and `FluentProvider`). Griffel mirrors `left` / `right` by itself (`/* @noflip */` stops it);
+  directional icons (back arrow, tree chevron) are picked by `i18n.dir()`. The Konva canvas stays `ltr`.
+- Messages of the server are English and shown as they are after "Could not load: ", except in the AI chat (`ChatStore.js` words them by status).
+
 ## Styling
+The user app has its own look, a supermarket shelf: price-tag yellow header and hero, pickle green shelf edges and buttons, white shelf labels.
+`shared/userTheme.js` = Fluent theme (green brand, Assistant font) and `DISPLAY_FONT` (Karantina: headlines, names, labels); both fonts are npm
+packages (`@fontsource`), no request to Google. Drawing colours: `C` in `shared/characters/palette.js`. The characters are SVG components, one role each:
+`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search form. The admin app keeps Fluent's default theme.
+Griffel doesn't keep the order of different media queries: write ranges that don't overlap.
+
 Components use Fluent components and Griffel `makeStyles` with `tokens` (no Sass), except `MainPanel.scss`
 and `FloorEditor.scss` in the floor editor. Don't add global `button`/element CSS to `shared/index.css`: it
 would override Fluent styling.

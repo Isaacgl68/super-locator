@@ -1,8 +1,18 @@
 import { makeAutoObservable } from 'mobx';
+import i18n from '../../i18n';
 
 // The backend rejects more than this (backend/src/routes/public/chat.js).
 export const MAX_MESSAGE_LENGTH = 300;
 const MAX_SENT_MESSAGES = 10;
+
+/** What to tell the user about a failed request (see postChat in shared/api.js); the server's own message is in English. */
+function errorText({ status, retryAfter }) {
+  if (status === 503) return i18n.t('chat.error.unavailable');
+  if (status !== 429 || !retryAfter) return i18n.t('chat.error.failed');
+  const [wait, range] = retryAfter < 60 ? [retryAfter, 'second']
+    : retryAfter < 3600 ? [Math.ceil(retryAfter / 60), 'minute'] : [Math.ceil(retryAfter / 3600), 'hour'];
+  return i18n.t('chat.error.tooMany', { wait, formatParams: { wait: { range } } });
+}
 
 /**
  * An AI chat: one conversation, kept until the page is reloaded or it is cleared. The user app has two, each with its own agent on
@@ -81,7 +91,8 @@ export default class ChatStore {
       this.messages.push({ id: this.nextId++, role: 'assistant', content: message, ...found });
     } catch (e) {
       if (ctrl.signal.aborted) return;
-      this.error = e.message;
+      console.error('AI chat error:', e);
+      this.error = errorText(e);
     }
     if (this.ctrl === ctrl) this.stop();
   }

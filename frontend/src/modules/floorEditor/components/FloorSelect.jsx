@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react'
 import { Select, makeStyles, tokens } from '@fluentui/react-components'
+import { useTranslation } from 'react-i18next';
 import { useFloorEditorStore } from '../model';
 
 const useStyles = makeStyles({
@@ -16,6 +17,7 @@ const useStyles = makeStyles({
 const FloorSelect = observer(function FloorSelect() {
   const store = useFloorEditorStore();
   const styles = useStyles()
+  const { t } = useTranslation();
   const options = store.floorOptions
   if (!options.length) return null
 
@@ -28,7 +30,7 @@ const FloorSelect = observer(function FloorSelect() {
 
   return (
     <label className={styles.field}>
-      <span className={styles.label}>Floor</span>
+      <span className={styles.label}>{t('floorView.floor')}</span>
       <Select
         className={styles.root}
         size="small"

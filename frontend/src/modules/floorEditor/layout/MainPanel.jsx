@@ -40,7 +40,8 @@ const MainPanel = () => {
 
   return (
     <div className="main-panel" ref={containerRef}>
-      <div className="floor-canvas"><FloorCanvas /></div>
+      {/* ltr: the plan and its names are drawn the same in every language */}
+      <div className="floor-canvas" dir="ltr"><FloorCanvas /></div>
       <FloorTooltip />
       <MiniMap />
     </div>

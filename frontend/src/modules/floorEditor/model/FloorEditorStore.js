@@ -1,6 +1,7 @@
 import { makeObservable, observable, action, computed, runInAction } from 'mobx';
 import { center, fromApiPlanItem, fromCenter, halfExtents, normalizeAngle, snapCenter } from './geometry';
 import { indexSpots, locate } from './locate';
+import i18n from '../../../i18n';
 import { getStore, saveFloorPlan } from '../../../shared/api.js';
 import { GRID_UNIT_SIZE } from './constants';
 
@@ -170,7 +171,7 @@ export default class FloorEditorStore {
   get floorOptions() {
     return this.floors.map((f) => ({
       id: f.id,
-      name: (f.id === this.floorData?.id ? this.floorData.name : f.name) || 'Unnamed floor',
+      name: (f.id === this.floorData?.id ? this.floorData.name : f.name) || i18n.t('floorView.unnamedFloor'),
     }));
   }
 

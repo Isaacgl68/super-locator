@@ -1,8 +1,11 @@
 import React, { useEffect } from 'react';
 import { observer } from 'mobx-react';
 import { Button, MessageBar, MessageBarBody, Spinner, Text, makeStyles, tokens } from '@fluentui/react-components';
+import { Trans, useTranslation } from 'react-i18next';
 import { DismissRegular } from '@fluentui/react-icons';
+import Name from '../../i18n/Name.jsx';
 import { useRootStore } from '../../state/RootStoreContext.js';
+import { C } from '../../shared/characters/palette.js';
 import { ItemChat } from '../chat';
 import { FloorView, ViewButtons } from '../floorEditor/viewer.js';
 import CatalogDropdown from './CatalogDropdown.jsx';
@@ -19,9 +22,18 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     paddingBlock: tokens.spacingVerticalS,
     paddingInline: tokens.spacingHorizontalM,
-    borderBottomWidth: tokens.strokeWidthThin,
+    borderBottomWidth: '6px',
     borderBottomStyle: 'solid',
-    borderBottomColor: tokens.colorNeutralStroke2,
+    borderBottomColor: C.green, // the edge of a shelf
+  },
+  // Where it is, as a price label
+  result: {
+    paddingBlock: tokens.spacingVerticalXS,
+    paddingInline: tokens.spacingHorizontalM,
+    backgroundColor: C.yellow,
+    color: C.ink,
+    borderRadius: '6px',
+    fontWeight: tokens.fontWeightSemibold,
   },
   floor: { position: 'relative', flex: 1, minHeight: 0, display: 'flex' },
   view: {
@@ -40,16 +52,17 @@ const useStyles = makeStyles({
 
 /** "Aisle 3 (Left), Fridge and 2 more"; for one found by a category above it, says so. */
 const Result = observer(function Result() {
+  const { t } = useTranslation();
   const { floorPlan: { result }, floorEditor: { finding } } = useRootStore();
   if (!finding) return null;
-  if (!result) return 'Not on this floor.';
+  if (!result) return t('floorPlan.notOnFloor');
   const { via, places } = result;
   const more = places.length - MAX_PLACES;
   return (
     <>
-      {via && <>Not marked by itself, look where <bdi>{via}</bdi> is: </>}
+      {via && <><Trans i18nKey="places.via" components={{ name: <Name text={via} /> }} /> </>}
       {places.slice(0, MAX_PLACES).map((p, i) => <React.Fragment key={p.id}>{i > 0 && ', '}<bdi>{p.name}</bdi></React.Fragment>)}
-      {more > 0 && ` and ${more} more`}
+      {more > 0 && ` ${t('places.more', { count: more })}`}
     </>
   );
 });
@@ -57,6 +70,7 @@ const Result = observer(function Result() {
 /** A published store's floor plan, read-only; what is picked in the drop-down or found by the AI chat is highlighted on it. */
 const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { floorPlan: store, floorEditor } = useRootStore();
   const { loader, ready, tree } = store;
 
@@ -68,20 +82,20 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
   if (loader.error) {
     return (
       <div className={styles.message}>
-        <MessageBar intent="error"><MessageBarBody>Could not show the floor plan: {loader.error}</MessageBarBody></MessageBar>
+        <MessageBar intent="error"><MessageBarBody>{t('floorPlan.error', { error: loader.error })}</MessageBarBody></MessageBar>
       </div>
     );
   }
-  if (!ready) return <Spinner className={styles.message} label="Loading floor plan..." />;
+  if (!ready) return <Spinner className={styles.message} label={t('floorPlan.loading')} />;
 
   return (
     <section className={styles.root}>
       <div className={styles.bar}>
-        {tree ? <CatalogDropdown /> : <Text>This store has no store type, so there is nothing to search.</Text>}
+        {tree ? <CatalogDropdown /> : <Text>{t('floorPlan.noType')}</Text>}
         {floorEditor.finding && (
-          <Button appearance="subtle" icon={<DismissRegular />} aria-label="Clear the search" title="Clear" onClick={store.clear} />
+          <Button appearance="subtle" icon={<DismissRegular />} aria-label={t('floorPlan.clearSearch')} title={t('common.clear')} onClick={store.clear} />
         )}
-        <Text role="status"><Result /></Text>
+        <Text role="status" className={floorEditor.finding ? styles.result : undefined}><Result /></Text>
       </div>
       <div className={styles.floor}>
         <FloorView />

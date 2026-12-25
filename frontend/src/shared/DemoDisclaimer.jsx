@@ -1,4 +1,5 @@
 import { Caption1, makeStyles, tokens } from '@fluentui/react-components';
+import { useTranslation } from 'react-i18next';
 import { InfoRegular } from '@fluentui/react-icons';
 
 const useStyles = makeStyles({
@@ -24,13 +25,11 @@ const useStyles = makeStyles({
 /** Bottom bar shared by the admin and end user apps: the data is demo data, not real store information. */
 export default function DemoDisclaimer() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <footer className={styles.root} role="note">
       <InfoRegular className={styles.icon} aria-hidden />
-      <Caption1>
-        Demo only: the stores, floor plans, items and other data shown here are for demonstration purposes and may
-        not reflect real or current information.
-      </Caption1>
+      <Caption1>{t('disclaimer')}</Caption1>
     </footer>
   );
 }
