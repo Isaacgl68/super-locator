@@ -50,10 +50,14 @@
     "aCity": "a city",
     "aChain": "a chain",
     "aType": "a store type",
-    "floorPlan": "Floor plan",
-    "floorPlanOf": "Floor plan of {{name}}"
+    "enterStore": "Enter this store",
+    "enterStoreOf": "Enter this store: {{name}}"
   },
   "floorPlan": {
+    "helpers": "Who will find it for you?",
+    "shimiRole": "Tell him what you need",
+    "gabriel": "Grandpa Gabriel",
+    "gabrielRole": "Nostalgic search",
     "title": "Floor plan",
     "loading": "Loading floor plan...",
     "error": "Could not show the floor plan: {{error}}",
@@ -109,6 +113,13 @@
       "failed": "The AI chat could not answer.",
       "unavailable": "The AI chat is not available now.",
       "tooMany": "Too many messages, you can write again {{wait, relativetime}}."
+    },
+    "speech": {
+      "listen": "Listen",
+      "stop": "Stop",
+      "loading": "Preparing...",
+      "failed": "Could not read the message aloud.",
+      "tooMany": "Too many messages were read aloud, try again later."
     }
   }
 }

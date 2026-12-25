@@ -8,7 +8,7 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
 - `npm start`
 - `npm test`: `node:test` files in `test/`, each runs the whole app against an in-memory DB:
   `api.test.js` (API contract), `migrations.test.js` (each migration on old-shaped data), `static.test.js`
-  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI). Tests in a file share one app and run in order.
+  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI), `speech.test.js` (text to speech against a fake Gemini and OpenRouter). Tests in a file share one app and run in order.
 - `npm run seed`: load demo data into an empty DB; `-- --reset` wipes all rows first (loses edits);
   `-- --chains` adds only retail sectors + chains from `seed/<lang>/chains.json` (existing ids skipped, other data kept);
   `-- --stores` does that and also adds the demo stores from `seed/<lang>/stores.json`; `-- --categories` adds sectors + chains,
@@ -20,7 +20,8 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
   `STATIC_DIR` (default `frontend/dist`, served if it exists), AI chat: `AI_PROVIDER` (`openrouter`, the default, needs
   `OPENROUTER_API_KEY` + `SELECTED_MODEL`; `openai` needs `OPENAI_API_KEY` + `OPENAI_MODEL`),
   `OPENAI_TRACING` (default false; `true` = trace the chat to OpenAI, with either provider, needs `OPENAI_API_KEY`),
-  `CHAT_RATE_PER_MINUTE` (10), `CHAT_RATE_PER_DAY` (100), `CHAT_TOTAL_PER_DAY` (1000).
+  `CHAT_RATE_PER_MINUTE` (10), `CHAT_RATE_PER_DAY` (100), `CHAT_TOTAL_PER_DAY` (1000),
+  text to speech: `SPEECH_PAID_FALLBACK` (false), `TTL_SOUND` (`off`, the default, or `false`; `on` = by a button; `full` = also by itself), `GEMINI_API_KEY`, `GEMINI_TTS_MODEL` (`gemini-3.8-flash-lite-tts`, tried first), `SPEECH_RATE_PER_MINUTE` (10), `SPEECH_RATE_PER_DAY` (100), `SPEECH_TOTAL_PER_DAY` (1000).
   Resolved in `src/config.js`. `src/server.js` loads `backend/.env` (template: `.env_example`) before that; `node --watch` doesn't
   notice changes to it, so restart.
 
@@ -47,7 +48,7 @@ fields rather than rejecting them; patch bodies need at least one field).
 - AI chat, `POST /super-api/chat` (`src/routes/public/chat.js`): `{ messages: [{ role: user|assistant, content }] }` →
   `{ message, filter }`; `filter` = `{ sector: { id, name }|null, chain: { id, name }|null, city|null, q|null, count }` for the store finder, or null.
   The agent is in `src/ai/storeAgent.js` (what all agents share: `src/ai/agent.js`): OpenAI Agents SDK (`@openai/agents`; don't call the low-level `openai` client), on OpenRouter
-  (Chat Completions) or OpenAI (Responses API). One agent per data language, its tools read that database: `list_store_types`,
+  (Chat Completions) or OpenAI (Responses API). One agent per data language, which always replies in that language, as its character (`speakAs`: Bar Code a woman, Shimi a man); its tools read that database: `list_store_types`,
   `list_chains`, `list_cities`, `count_stores`, `search_stores` (by name / address), and `answer_user`, which ends the run. The answer is a tool with `toolChoice: 'required'`, not
   an `outputType`: with a JSON response format the model answered without calling the tools. Filters are checked against the
   database (`resolveFilter`); a wrong or empty one goes back to the model as an error. No conversation is stored.
@@ -67,6 +68,12 @@ fields rather than rejecting them; patch bodies need at least one field).
   Rate limits (429 + `Retry-After`; `src/plugins/chatLimits.js`, `@fastify/rate-limit`): per IP a minute and a day, and a total a day,
   shared by both chats and both languages, in memory. Behind a reverse proxy all visitors have its IP: set Fastify's `trustProxy` when deploying there.
   The tests use a fake model, so after changing the prompt or tools also try real questions.
+- Text to speech, `POST /super-api/speech` (`src/routes/public/speech.js`, `src/ai/speech.js`): `{ text (max 2000), gender: female|male }` → raw samples
+  (`audio/l16;rate=...`), streamed as they are made, by the first model that can: HeyGen Voice Turbo free on OpenRouter (`OPENROUTER_API_KEY`), Gemini's (Interactions API), HeyGen paid (only with
+  `SPEECH_PAID_FALLBACK=true`). All plain `fetch`. Voices: `HEYGEN_VOICES`, `GEMINI_VOICES`. When a model is over its quota, fails or gives no sound in 5 seconds, the next one speaks and
+  it rests (Google's `Retry-After`, else a minute). Its own limits, like the chat's.
+  `GET /super-api/speech` → `{ mode: off|on|full }` = `TTL_SOUND`, but `off` without a key or when neither service accepts its key (checked once, by the first call;
+  a network failure is checked again). 503 = off, 429 = our limit or the services' quotas (then without `Retry-After`), 502 = they failed.
 - Admin, `/super-api/admin` (`src/routes/admin/index.js`, no auth yet): `PUT /floors/:id/plan` saves a floor +
   its whole plan item list in one transaction (with id = update, without = create, missing = delete);
   plan items carry `partitions` (`[{ id, name, order, width, categoryIds, productIds }]`, left to right, `width` relative, an

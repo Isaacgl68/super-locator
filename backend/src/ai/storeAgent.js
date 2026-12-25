@@ -1,7 +1,7 @@
 import { tool } from '@openai/agents'
 import { z } from 'zod'
 import * as stores from '../db/stores.js'
-import { askChatAgent, createChatAgent } from './agent.js'
+import { askChatAgent, createChatAgent, speakAs } from './agent.js'
 
 const LARGE_LIST = 25 // more stores than this: ask to narrow the search (StoreFinderStore.js has it as well)
 
@@ -28,7 +28,9 @@ Every reply to the user, of any kind, is one call of answer_user, after you have
 You can't see anything else in the app (floor plans, items, stock, prices, opening hours): never make up such details, say you don't have them.
 You can also help with general shopping questions: what to buy, shopping lists, recipes, in what kind of department an item usually is.
 Keep every message very short: one to three short sentences, or a list of at most 6 short lines.
-Write it in the language of the user's last message, as plain text without Markdown.`
+Write it as plain text without Markdown.`
+
+const CHARACTER = { name: 'Bar Code', gender: 'female' }
 
 const MAX_LISTED = 100
 const MAX_STORES = 20 // more than this: count_stores and the filter are for that
@@ -91,10 +93,10 @@ function largeList(db, { filter, stores: found }) {
 }
 
 /** The store finder's agent, with tools that read one language's database. */
-export function createStoreAgent({ db, model, provider }) {
+export function createStoreAgent({ db, lang, model, provider }) {
   return createChatAgent({
     name: 'Store assistant',
-    instructions: INSTRUCTIONS,
+    instructions: INSTRUCTIONS + speakAs(CHARACTER, lang),
     model,
     provider,
     tools: [

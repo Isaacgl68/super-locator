@@ -12,28 +12,35 @@ const duration = (ms) => {
 }
 
 /**
- * Limits of the AI chat, which costs money: per visitor (IP address) a minute and a day, and for everyone together a day.
+ * Limits of the AI chat and of text to speech, which cost money, counted apart: per visitor (IP address) a minute and a day, and for everyone together a day.
  * The counters are in memory (a restart clears them); a window starts with the first message counted in it.
- * Decorates the app with `checkChatLimits(req, reply)`: counts the message, or throws a 429 with a Retry-After header.
- * @param {{ limits: { perMinute: number, perDay: number, totalPerDay: number } }} options see resolveChatLimits() in config.js
+ * Decorates the app with `checkChatLimits(req, reply)` and `checkSpeechLimits(req, reply)`: count the request, or throw a 429 with a
+ * Retry-After header.
+ * @typedef {{ perMinute: number, perDay: number, totalPerDay: number }} Limits
+ * @param {{ limits: Limits, speechLimits: Limits }} options see resolveChatLimits() and resolveSpeechLimits() in config.js
  */
-async function chatLimits(fastify, { limits }) {
+async function chatLimits(fastify, { limits, speechLimits }) {
   await fastify.register(rateLimit, { global: false })
-  // In this order: a message stopped by one limit isn't counted by the next ones, so one visitor can't use up the total.
+  fastify.decorate('checkChatLimits', createCheck(fastify, limits, 'messages', 'The AI chat'))
+  fastify.decorate('checkSpeechLimits', createCheck(fastify, speechLimits, 'recordings', 'Text to speech'))
+}
+
+function createCheck(fastify, limits, what, service) {
+  // In this order: a request stopped by one limit isn't counted by the next ones, so one visitor can't use up the total.
   const checks = [
-    [fastify.createRateLimit({ max: limits.perMinute, timeWindow: MINUTE }), 'Too many messages'],
-    [fastify.createRateLimit({ max: limits.perDay, timeWindow: DAY }), 'You reached the daily limit of messages'],
-    [fastify.createRateLimit({ max: limits.totalPerDay, timeWindow: DAY, keyGenerator: () => 'all' }), 'The AI chat reached its daily limit'],
+    [fastify.createRateLimit({ max: limits.perMinute, timeWindow: MINUTE }), `Too many ${what}`],
+    [fastify.createRateLimit({ max: limits.perDay, timeWindow: DAY }), `You reached the daily limit of ${what}`],
+    [fastify.createRateLimit({ max: limits.totalPerDay, timeWindow: DAY, keyGenerator: () => 'all' }), `${service} reached its daily limit`],
   ]
-  fastify.decorate('checkChatLimits', async (req, reply) => {
+  return async (req, reply) => {
     for (const [check, message] of checks) {
       const { isExceeded, ttl, ttlInSeconds, max } = await check(req)
       if (!isExceeded) continue
-      req.log.warn({ max }, `AI chat limit: ${message}`)
+      req.log.warn({ max }, `${service} limit: ${message}`)
       reply.header('Retry-After', ttlInSeconds)
       throw fastify.httpErrors.tooManyRequests(`${message}, try again in ${duration(ttl)}`)
     }
-  })
+  }
 }
 
 export default fp(chatLimits, { name: 'chat-limits', dependencies: ['@fastify/sensible'] })

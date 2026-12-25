@@ -12,6 +12,7 @@ const FALLBACK_COLOR = '#9e9e9e';
 // Items smaller than this on the map (px) are drawn at this size, around their
 // center, so they stay visible on a big floor.
 const MIN_ITEM_PX = 4;
+const NARROW_VIEW_PX = 500; // half size below this (a phone), not to cover the plan
 
 const useStyles = makeStyles({
   root: {
@@ -51,7 +52,8 @@ const MiniMap = observer(() => {
   if (!store.showMiniMap || !floor?.width || !floor?.height || !store.viewSize.width) return null;
 
   // px per grid unit on the map
-  const scale = Math.min(MAX_W / floor.width, MAX_H / floor.height);
+  const size = store.viewSize.width < NARROW_VIEW_PX ? 0.5 : 1;
+  const scale = Math.min(MAX_W / floor.width, MAX_H / floor.height) * size;
   const width = floor.width * scale;
   const height = floor.height * scale;
 

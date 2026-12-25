@@ -36,13 +36,31 @@ function planPayload(floor, planItems) {
   };
 }
 
+/** The rectangle around plan items, in grid units. */
+function boundsOf(items) {
+  const boxes = items.map((item) => {
+    const c = center(item);
+    const h = halfExtents(item.width, item.height, item.rotation);
+    return { left: c.x - h.x, top: c.y - h.y, right: c.x + h.x, bottom: c.y + h.y };
+  });
+  return {
+    left: Math.min(...boxes.map(b => b.left)),
+    top: Math.min(...boxes.map(b => b.top)),
+    right: Math.max(...boxes.map(b => b.right)),
+    bottom: Math.max(...boxes.map(b => b.bottom)),
+  };
+}
+
 // Zoom range, as the on-screen size of one grid square (1 unit). At 16px small
 // items stay easy to grab (their handles don't cover them); a big floor may not
-// fit whole at the lowest zoom and is panned.
+// fit whole at the lowest zoom and is panned (not when read-only, see minZoom).
 export const MIN_SQUARE_PX = 16;
 export const MAX_SQUARE_PX = 100;
 export const MIN_ZOOM = MIN_SQUARE_PX / GRID_UNIT_SIZE; // 0.32
 export const MAX_ZOOM = MAX_SQUARE_PX / GRID_UNIT_SIZE; // 2
+// Zooming to what was found: names are readable at this zoom, and what is around it still shows.
+const FOUND_ZOOM = 0.6;
+const FOUND_MARGIN_PX = 56; // around it, clear of the buttons and the label over the canvas
 
 /**
  * Floor editor module state (`rootStore.floorEditor`): the store being edited, its floors, the shown floor's
@@ -71,6 +89,8 @@ export default class FloorEditorStore {
   viewSize = { width: 0, height: 0 };
   // Re-fit the floor when the panel resizes, until the user zooms or pans.
   autoFit = true;
+  // What autoFit fits: what was found (when it is on the floor) instead of the whole floor.
+  fitsFound = false;
   showMiniMap = true;
   // Item under the mouse, for the tooltip: { id, x, y } (x/y = px inside the canvas).
   hover = null;
@@ -99,6 +119,10 @@ export default class FloorEditorStore {
       stagePos: observable,
       viewSize: observable,
       autoFit: observable,
+      fitsFound: observable,
+      minZoom: computed,
+      fitView: action,
+      zoomToItems: action,
       showMiniMap: observable,
       toggleMiniMap: action,
       centerOn: action,
@@ -125,6 +149,7 @@ export default class FloorEditorStore {
       setStagePos: action,
       setViewSize: action,
       fitFloor: action,
+      fitWhole: action,
       hover: observable.ref,
       savedPlan: observable,
       saving: observable,
@@ -156,10 +181,16 @@ export default class FloorEditorStore {
   }
 
   /** Scale that fits the whole floor in the view (with a margin), or null. */
-  fitScale(unit = GRID_UNIT_SIZE) {
+  fitScale() {
+    const unit = GRID_UNIT_SIZE;
     const { width, height } = this.viewSize;
     if (!this.floorData?.width || !this.floorData?.height || !width || !height) return null;
     return Math.min(width / (this.floorData.width * unit), height / (this.floorData.height * unit)) * 0.95;
+  }
+
+  /** Lowest zoom. Read-only there is nothing to grab, so a big floor may get as small as needed to be seen whole. */
+  get minZoom() {
+    return this.readOnly ? Math.min(MIN_ZOOM, this.fitScale() ?? MIN_ZOOM) : MIN_ZOOM;
   }
 
   get isDirty() {
@@ -259,10 +290,11 @@ export default class FloorEditorStore {
     return this.finding && locate(this.spotIndex, this.finding);
   }
 
-  /** Look for a category or product (null = stop) and bring it into view. */
+  /** Look for a category or product and zoom to where it is; null = stop, and show the whole floor again. */
   setFinding(finding) {
     this.finding = finding;
-    if (this.found) this.revealItems([...this.found.spots.keys()]);
+    this.fitsFound = Boolean(finding);
+    this.fitView();
   }
 
   setHover(hover) {
@@ -359,7 +391,7 @@ export default class FloorEditorStore {
   /** Zoom keeping `point` (screen px inside the canvas, default: its center) fixed. */
   zoomTo(level, point) {
     this.autoFit = false;
-    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, level));
+    const next = Math.min(MAX_ZOOM, Math.max(this.minZoom, level));
     const p = point ?? { x: this.viewSize.width / 2, y: this.viewSize.height / 2 };
     const old = this.zoomLevel;
     const world = { x: (p.x - this.stagePos.x) / old, y: (p.y - this.stagePos.y) / old };
@@ -388,15 +420,7 @@ export default class FloorEditorStore {
   revealItems(ids) {
     const items = this.planItems.filter(i => ids.includes(i.id));
     if (!items.length || !this.viewSize.width) return;
-    const boxes = items.map((item) => {
-      const c = center(item);
-      const h = halfExtents(item.width, item.height, item.rotation);
-      return { left: c.x - h.x, top: c.y - h.y, right: c.x + h.x, bottom: c.y + h.y };
-    });
-    const left = Math.min(...boxes.map(b => b.left));
-    const top = Math.min(...boxes.map(b => b.top));
-    const right = Math.max(...boxes.map(b => b.right));
-    const bottom = Math.max(...boxes.map(b => b.bottom));
+    const { left, top, right, bottom } = boundsOf(items);
     const s = this.zoomLevel * GRID_UNIT_SIZE;
     const { x, y } = this.stagePos;
     const { width, height } = this.viewSize;
@@ -408,14 +432,37 @@ export default class FloorEditorStore {
       this.centerOn(c.x, c.y);
     }
   }
-  /** Scale and center so the whole floor is visible. `unit` = px per grid unit. */
-  fitFloor(unit) {
-    const fit = this.fitScale(unit);
+  /** Zoom so the plan items are all in view, in the middle: to the rectangle around them, but not closer than FOUND_ZOOM. */
+  zoomToItems(ids) {
+    const items = this.planItems.filter(i => ids.includes(i.id));
+    const { width, height } = this.viewSize;
+    if (!items.length || !width || !height) return;
+    const { left, top, right, bottom } = boundsOf(items);
+    const room = (size) => Math.max(size - 2 * FOUND_MARGIN_PX, size / 2);
+    const fit = Math.min(room(width) / (right - left), room(height) / (bottom - top)) / GRID_UNIT_SIZE;
+    this.zoomLevel = Math.max(this.minZoom, Math.min(FOUND_ZOOM, fit));
+    this.centerOn((left + right) / 2, (top + bottom) / 2);
+    this.autoFit = true;
+  }
+  /** Fit what autoFit is for: what was found, else the whole floor. */
+  fitView() {
+    if (this.fitsFound && this.found) this.zoomToItems([...this.found.spots.keys()]);
+    else this.fitWhole();
+  }
+  /** Show the whole floor (the Fit button), also when something is highlighted. */
+  fitFloor() {
+    this.fitsFound = false;
+    this.fitWhole();
+  }
+  /** Scale and center so the whole floor is visible. */
+  fitWhole() {
+    const unit = GRID_UNIT_SIZE;
+    const fit = this.fitScale();
     if (fit === null) return;
     const { width, height } = this.viewSize;
     const w = this.floorData.width * unit;
     const h = this.floorData.height * unit;
-    const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, fit));
+    const scale = Math.min(MAX_ZOOM, Math.max(this.minZoom, fit));
     this.autoFit = true;
     this.zoomLevel = scale;
     this.stagePos = { x: (width - w * scale) / 2, y: (height - h * scale) / 2 };

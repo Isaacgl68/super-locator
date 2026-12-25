@@ -13,6 +13,7 @@ document.title = i18n.t('app.title')
 
 const rootStore = new UserRootStore()
 rootStore.navigation.start()
+rootStore.speech.load()
 if (import.meta.env.DEV) window.rootStore = rootStore // for debugging in the browser console
 
 renderApp(

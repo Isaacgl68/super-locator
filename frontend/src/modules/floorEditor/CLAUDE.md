@@ -31,13 +31,15 @@ read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, als
 - `MainPanel` sizes a Konva `Stage` to the panel (`components/FloorCanvas.jsx`). 1 grid unit =
   `GRID_UNIT_SIZE` (50px, `model/constants.js`) in stage coordinates.
 - Viewport lives in the store: `zoomLevel` (0.32–2 = a grid square is 16–100px on screen,
-  `MIN_SQUARE_PX`/`MAX_SQUARE_PX` in `FloorEditorStore.js`; a big floor may not fit whole and is panned), `stagePos`,
+  `MIN_SQUARE_PX`/`MAX_SQUARE_PX` in `FloorEditorStore.js`; a big floor may not fit whole and is panned; with `readOnly` `minZoom` goes down to what fits the whole floor), `stagePos`,
   `viewSize`. `zoomTo(level, point)` zooms around a screen point (wheel, toolbar); dragging empty space pans;
-  `fitFloor()` fits, and `autoFit` re-fits on resize until the user zooms/pans.
+  `fitFloor()` fits the whole floor, and `autoFit` re-fits on resize until the user zooms/pans. `setFinding` (end user app) zooms to the
+  rectangle around all that was found (`zoomToItems`, not closer than `FOUND_ZOOM`); `fitsFound` = autoFit is for that, not the whole floor.
 - Grid: always 1 square = 1 grid unit (items line up with it), drawn as two `Shape` paths: light lines every
   unit, darker every 10 units. Don't thin the grid out when zoomed out: users rely on squares = units.
+  With `readOnly` (end user app) only the darker lines are drawn.
 - `components/MiniMap.jsx` (SVG, bottom-left of `MainPanel`): whole floor (no grid), items (at least
-  `MIN_ITEM_PX` so they stay visible on big floors) and the visible area; click/drag calls `store.centerOn`.
+  `MIN_ITEM_PX` so they stay visible on big floors) and the visible area, half size on a phone; click/drag calls `store.centerOn`.
   Shown only while part of the floor is off screen and `store.showMiniMap` (toolbar toggle) is on.
 - Floor width/height are capped at `MAX_FLOOR_SIZE` (1000, same as the backend).
 

@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from 'react';
 import './MainPanel.scss';
 import { observer } from 'mobx-react';
 import { useFloorEditorStore } from '../model';
-import { GRID_UNIT_SIZE } from '../model/constants';
 import FloorCanvas from '../components/FloorCanvas';
 import FloorTooltip from '../components/FloorTooltip';
 import MiniMap from '../components/MiniMap';
@@ -24,7 +23,7 @@ const MainPanel = () => {
     return () => ro.disconnect();
   }, [store]);
 
-  // Fit the whole floor when a floor is loaded, and again whenever the panel or
+  // Fit the whole floor (or what was found on it) when a floor is loaded, and again whenever the panel or
   // floor size changes, until the user zooms or pans (store.autoFit).
   const floorId = store.floorData?.id;
   const { width: floorW, height: floorH } = store.floorData ?? {};
@@ -34,7 +33,7 @@ const MainPanel = () => {
     if (!floorW || !viewW) return;
     if (autoFit || fittedFloorId.current !== floorId) {
       fittedFloorId.current = floorId;
-      store.fitFloor(GRID_UNIT_SIZE);
+      store.fitView();
     }
   }, [store, floorId, floorW, floorH, viewW, viewH, autoFit]);
 

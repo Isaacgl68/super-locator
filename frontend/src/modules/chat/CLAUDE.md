@@ -13,6 +13,11 @@ What a reply gives to show is already checked by the backend.
 - `ChatStore.js`: one conversation: `messages`, `draft`, `isOpen`, `sending`, `error`; made with the function that gets the next reply. It
   lives only here (a reload clears it). Short on purpose: `MAX_MESSAGE_LENGTH` (300) and `MAX_SENT_MESSAGES` (10, the last ones) match the
   backend's limits. A reply arrives whole. After a failure `retry()` asks again; the error shown is by HTTP status, the server's message goes to the console.
+- `SpeechStore.js`: `rootStore.speech`, shared by both chats: reads a reply aloud (the "Listen" button under it, `POST /super-api/speech`), one at a
+  time. `mode` from the server (`load()` in `main.jsx`): `off` = no button, `on` = only by the button, `full` = `ChatStore` also has each
+  reply read when it arrives (panel open). A 503 (key rejected) turns it `off`. The voices are fixed: Bar Code female, Shimi male;
+  the language is the text's own, and the agents always write in the app's. Recordings are kept per message. Closing the panel or clearing the conversation stops it.
+- `PcmPlayer.js`: plays the raw samples through Web Audio while they arrive, so a reply is heard from its first chunk.
 - `Chat.jsx`: the button and the panel of either chat (`store`, `hint`, `actionsOf(reply)` = the buttons under a reply; clicking one closes the panel;
-  `hideButton` while the home page's hero, which has its own button, is on screen).
+  `hideButton` where the page has its own button: the home page while its hero is on screen, the floor plan page always).
   Enter sends, Shift+Enter = new line. Messages use `dir="auto"` (Hebrew / English).
