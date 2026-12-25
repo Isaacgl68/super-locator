@@ -68,21 +68,21 @@ const queryOf = (params) => {
 };
 
 /**
- * Retail sectors (store types) whose name contains q (any case).
- * GET /super-api/metadata/retailSectors?q=
+ * Retail sectors (store types) that have stores and whose name contains q (any case).
+ * GET /super-api/metadata/retailSectors?withStores=true&q=
  * @returns same shape as getRetailSectors
  */
 export async function searchRetailSectors({ q }, signal) {
-  return getJSON(`${API}/metadata/retailSectors${queryOf({ q })}`, signal);
+  return getJSON(`${API}/metadata/retailSectors${queryOf({ withStores: true, q })}`, signal);
 }
 
 /**
- * Chains whose name contains q, optionally only those of a sector (or with a store of that sector).
- * GET /super-api/chains?q=&sectorId=
+ * Chains that have stores (of a sector, if given) and whose name contains q.
+ * GET /super-api/chains?withStores=true&q=&sectorId=
  * @returns same shape as getChains
  */
 export async function searchChains({ q, sectorId }, signal) {
-  return getJSON(`${API}/chains${queryOf({ q, sectorId })}`, signal);
+  return getJSON(`${API}/chains${queryOf({ withStores: true, q, sectorId })}`, signal);
 }
 
 /**

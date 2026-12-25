@@ -641,6 +641,32 @@ test('store finder: sectors, chains, cities and stores filtered on the server', 
   assert.equal((await send('DELETE', `/super-api/admin/stores/${id}`)).statusCode, 204)
 })
 
+test('withStores leaves out the sectors and chains that have no stores', async () => {
+  for (const base of ['/super-api', '/super-api/he']) {
+    const list = async (path) => (await get(base + path)).json()
+    const all = await list('/stores')
+    const [sectors, chains] = [await list('/metadata/retailSectors'), await list('/chains')]
+    const withStores = sectors.filter((x) => all.some((s) => s.effectiveSectorId === x.id))
+    assert.ok(withStores.length > 0 && withStores.length < sectors.length)
+    assert.deepEqual(await list('/metadata/retailSectors?withStores=true'), withStores)
+    assert.ok(chains.some((c) => !c.storeCount))
+    assert.deepEqual(await list('/chains?withStores=true'), chains.filter((c) => c.storeCount))
+    assert.deepEqual(await list('/chains?withStores=false'), chains)
+  }
+
+  // with a sector: chains with stores of that effective sector, not only chains of it
+  const names = async (sectorId) => (await get(`/super-api/chains?withStores=true&sectorId=${sectorId}`)).json().map((c) => c.name)
+  const chain = (await send('POST', '/super-api/admin/chains', { name: 'Toy Box', sectorId: 'toys' })).json()
+  assert.ok(!(await names('toys')).includes('Toy Box'))
+  const store = (await send('POST', '/super-api/admin/stores', { name: 'Shop', chainId: chain.id, sectorId: 'pharmacy' })).json()
+  assert.ok(!(await names('toys')).includes('Toy Box'))
+  assert.ok((await names('pharmacy')).includes('Toy Box'))
+  await send('PATCH', `/super-api/admin/stores/${store.id}`, { sectorId: null }) // the chain's
+  assert.ok((await names('toys')).includes('Toy Box'))
+  assert.equal((await send('DELETE', `/super-api/admin/stores/${store.id}`)).statusCode, 204)
+  assert.equal((await send('DELETE', `/super-api/admin/chains/${chain.id}`)).statusCode, 204)
+})
+
 test('seedChains is idempotent and keeps other data', async () => {
   const { seedChains } = await import('../src/db/seed.js')
   assert.deepEqual(seedChains(app.dbs.en), { sectors: 0, chains: 0 })

@@ -10,7 +10,7 @@ const INSTRUCTIONS = `You are the assistant of a web app that helps shoppers fin
 Finding stores: a store search has up to four filters: store type, chain, city, and text (words of the store's name or address).
 - Get the ids and exact names of the filters from the tools list_store_types, list_chains and list_cities; never guess them.
   Names in the data may be spelled differently or be in another language than the user's: if a name isn't found, list again without it
-  and look for the one the user means.
+  and look for the one the user means. The lists have only what has stores: if it isn't there, the app has no such stores yet, say so.
 - Prefer the store type, chain and city filters. Use "q" only for a particular store or street ("the Sonya store", "on Ahuza street"):
   look for it with search_stores, and use words as they are spelled in the results. For one store, "q" is its full name.
   Then you may tell the user its name and address.
@@ -102,15 +102,15 @@ export function createStoreAgent({ db, lang, model, provider }) {
     tools: [
       tool({
         name: 'list_store_types',
-        description: 'List store types (supermarket, pharmacy...): id and name.',
+        description: 'List the store types that have stores (supermarket, pharmacy...): id and name.',
         parameters: z.object({ name: nameFilter }),
-        execute: ({ name }) => listed(stores.listRetailSectors(db, { q: name })),
+        execute: ({ name }) => listed(stores.listRetailSectors(db, { q: name, withStores: true })),
       }),
       tool({
         name: 'list_chains',
-        description: 'List store chains: id, name, store type id and number of stores.',
+        description: 'List the chains that have stores, optionally only stores of a type: id, name, store type id and number of stores.',
         parameters: z.object({ name: nameFilter, sectorId }),
-        execute: ({ name, sectorId }) => listed(stores.listChains(db, { q: name, sectorId })),
+        execute: ({ name, sectorId }) => listed(stores.listChains(db, { q: name, sectorId, withStores: true })),
       }),
       tool({
         name: 'list_cities',

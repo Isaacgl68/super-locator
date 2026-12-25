@@ -35,8 +35,8 @@ SQLite constraint errors (incl. trigger `RAISE(ABORT)`) into HTTP 409.
 ## Routes
 Request validation is JSON schema on each route (`additionalProperties: false`, but Fastify's Ajv strips unknown
 fields rather than rejecting them; patch bodies need at least one field).
-- Public, `/super-api` (`src/routes/public/index.js`): `GET /chains[?q&sectorId]` (with `sectorId`, `storeCount`),
-  `/metadata/retailSectors[?q]`, `/cities[?q&sectorId&chainId]` (names of the cities that have such stores), `/stores[?q&sectorId&chainId&city]` (with `chainId`, `sectorId`, `effectiveSectorId`, `address1/2`, `city`, `provisionStatus`), `/stores/:id[?floorId]` → `{ store, floors, floor, planItems, catalog }`
+- Public, `/super-api` (`src/routes/public/index.js`): `GET /chains[?q&sectorId&withStores]` (with `sectorId`, `storeCount`),
+  `/metadata/retailSectors[?q&withStores]` (`withStores=true` = only those that have stores: the store finder and its AI agent; the admin app lists all), `/cities[?q&sectorId&chainId]` (names of the cities that have such stores), `/stores[?q&sectorId&chainId&city]` (with `chainId`, `sectorId`, `effectiveSectorId`, `address1/2`, `city`, `provisionStatus`), `/stores/:id[?floorId]` → `{ store, floors, floor, planItems, catalog }`
   (the shape the floor editor uses; `catalog` = `{ categories, products }` in the partitions, with the categories above them), `/metadata/floorItemTypes`, `/search?q&categoryId&storeId&limit`.
   In these lists `q` = name contains, any case; a store's `sectorId` filter is on its effective sector; a chain matches a sector that is its own or one of its stores'; `city` = the whole name;
   for `/stores`, `q` = every word is in the store's name or address.
