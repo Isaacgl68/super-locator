@@ -4,9 +4,10 @@ import {
   Button, Link, MessageBar, MessageBarBody, Spinner, Text, Textarea, Tooltip, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
-import { DeleteRegular, DismissRegular, SendRegular, StopRegular } from '@fluentui/react-icons';
+import { DeleteRegular, DismissRegular, SendRegular, Speaker2Regular, StopRegular } from '@fluentui/react-icons';
 import { C } from '../../shared/characters/palette.js';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
+import { useRootStore } from '../../state/RootStoreContext.js';
 import { MAX_MESSAGE_LENGTH } from './ChatStore.js';
 
 const useStyles = makeStyles({
@@ -80,6 +81,7 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForegroundOnBrand,
   },
   assistant: { alignSelf: 'flex-start', backgroundColor: tokens.colorNeutralBackground3 },
+  listen: { flexShrink: 0, alignSelf: 'flex-start' },
   thinking: { alignSelf: 'flex-start' },
   actions: { flexShrink: 0, display: 'flex', flexDirection: 'column', rowGap: tokens.spacingVerticalS },
   action: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', rowGap: tokens.spacingVerticalXXS },
@@ -101,16 +103,43 @@ const useStyles = makeStyles({
   },
 });
 
+/** Reads a reply aloud / stops it. */
+const ListenButton = observer(function ListenButton({ message, character }) {
+  const styles = useStyles();
+  const { t } = useTranslation();
+  const { speech } = useRootStore();
+  const active = speech.message === message;
+  const loading = active && speech.loading;
+  return (
+    <>
+      <Button className={styles.listen} size="small" appearance="subtle"
+        icon={loading ? <Spinner size="extra-tiny" /> : active ? <StopRegular /> : <Speaker2Regular />}
+        onClick={() => (active ? speech.stop() : speech.play(message, character))}
+      >
+        {t(loading ? 'chat.speech.loading' : active ? 'chat.speech.stop' : 'chat.speech.listen')}
+      </Button>
+      {speech.error?.message === message && (
+        <MessageBar intent="error" layout="multiline" className={styles.error}><MessageBarBody>{speech.error.text}</MessageBarBody></MessageBar>
+      )}
+    </>
+  );
+});
+
 /** The conversation; keeps its end in view. */
 const Messages = observer(function Messages({ store, hint, actionsOf }) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const { speech } = useRootStore();
   const { messages, sending, error } = store;
   const list = useRef(null);
 
   useEffect(() => {
     list.current.scrollTop = list.current.scrollHeight;
   }, [messages.length, sending, error]);
+
+  // Silent when the panel closes or the conversation is cleared
+  const empty = messages.length === 0;
+  useEffect(() => speech.stop, [speech, empty]);
 
   return (
     <div ref={list} className={styles.messages} role="log" aria-label={t('chat.conversation')} aria-busy={sending} tabIndex={0}>
@@ -122,6 +151,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
         return (
           <Fragment key={m.id}>
             <Text dir="auto" className={mergeClasses(styles.message, styles[m.role])}>{m.content}</Text>
+            {m.role === 'assistant' && speech.mode !== 'off' && <ListenButton message={m} character={store.character} />}
             {actions.length > 0 && (
               <div className={styles.actions}>
                 {actions.map(({ key, label, icon, note, onClick }) => (

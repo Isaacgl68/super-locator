@@ -29,10 +29,16 @@ export default class ChatStore {
   nextId = 1;
   ctrl = null;
 
-  /** @param {(messages: object[], signal: AbortSignal) => Promise<{ message: string }>} ask gets the next reply */
-  constructor(ask) {
+  /**
+   * @param {(messages: object[], signal: AbortSignal) => Promise<{ message: string }>} ask gets the next reply
+   * @param {import('./SpeechStore.js').default} speech reads the replies aloud
+   * @param {'bar'|'shimi'} character who answers, for the voice
+   */
+  constructor(ask, speech, character) {
     this.ask = ask;
-    makeAutoObservable(this, { ask: false, ctrl: false, nextId: false }, { autoBind: true });
+    this.speech = speech;
+    this.character = character;
+    makeAutoObservable(this, { ask: false, speech: false, character: false, ctrl: false, nextId: false }, { autoBind: true });
   }
 
   get canSend() {
@@ -83,12 +89,14 @@ export default class ChatStore {
     this.ctrl = ctrl;
     this.sending = true;
     this.error = null;
+    this.speech.onAsk();
     const sent = this.messages.slice(-MAX_SENT_MESSAGES).map(({ role, content }) => ({ role, content }));
     if (sent[0].role === 'assistant') sent.shift(); // some models want the user first
     try {
       const { message, ...found } = yield this.ask(sent, ctrl.signal);
       if (ctrl.signal.aborted) return;
       this.messages.push({ id: this.nextId++, role: 'assistant', content: message, ...found });
+      if (this.isOpen) this.speech.onReply(this.messages.at(-1), this.character);
     } catch (e) {
       if (ctrl.signal.aborted) return;
       console.error('AI chat error:', e);

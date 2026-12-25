@@ -1,7 +1,7 @@
 import { tool } from '@openai/agents'
 import { z } from 'zod'
 import * as stores from '../db/stores.js'
-import { askChatAgent, createChatAgent } from './agent.js'
+import { askChatAgent, createChatAgent, speakAs } from './agent.js'
 
 const LARGE_LIST = 25 // more stores than this: ask to narrow the search (StoreFinderStore.js has it as well)
 
@@ -10,7 +10,7 @@ const INSTRUCTIONS = `You are the assistant of a web app that helps shoppers fin
 Finding stores: a store search has up to four filters: store type, chain, city, and text (words of the store's name or address).
 - Get the ids and exact names of the filters from the tools list_store_types, list_chains and list_cities; never guess them.
   Names in the data may be spelled differently or be in another language than the user's: if a name isn't found, list again without it
-  and look for the one the user means.
+  and look for the one the user means. The lists have only what has stores: if it isn't there, the app has no such stores yet, say so.
 - Prefer the store type, chain and city filters. Use "q" only for a particular store or street ("the Sonya store", "on Ahuza street"):
   look for it with search_stores, and use words as they are spelled in the results. For one store, "q" is its full name.
   Then you may tell the user its name and address.
@@ -28,7 +28,9 @@ Every reply to the user, of any kind, is one call of answer_user, after you have
 You can't see anything else in the app (floor plans, items, stock, prices, opening hours): never make up such details, say you don't have them.
 You can also help with general shopping questions: what to buy, shopping lists, recipes, in what kind of department an item usually is.
 Keep every message very short: one to three short sentences, or a list of at most 6 short lines.
-Write it in the language of the user's last message, as plain text without Markdown.`
+Write it as plain text without Markdown.`
+
+const CHARACTER = { name: 'Bar Code', gender: 'female' }
 
 const MAX_LISTED = 100
 const MAX_STORES = 20 // more than this: count_stores and the filter are for that
@@ -91,24 +93,24 @@ function largeList(db, { filter, stores: found }) {
 }
 
 /** The store finder's agent, with tools that read one language's database. */
-export function createStoreAgent({ db, model, provider }) {
+export function createStoreAgent({ db, lang, model, provider }) {
   return createChatAgent({
     name: 'Store assistant',
-    instructions: INSTRUCTIONS,
+    instructions: INSTRUCTIONS + speakAs(CHARACTER, lang),
     model,
     provider,
     tools: [
       tool({
         name: 'list_store_types',
-        description: 'List store types (supermarket, pharmacy...): id and name.',
+        description: 'List the store types that have stores (supermarket, pharmacy...): id and name.',
         parameters: z.object({ name: nameFilter }),
-        execute: ({ name }) => listed(stores.listRetailSectors(db, { q: name })),
+        execute: ({ name }) => listed(stores.listRetailSectors(db, { q: name, withStores: true })),
       }),
       tool({
         name: 'list_chains',
-        description: 'List store chains: id, name, store type id and number of stores.',
+        description: 'List the chains that have stores, optionally only stores of a type: id, name, store type id and number of stores.',
         parameters: z.object({ name: nameFilter, sectorId }),
-        execute: ({ name, sectorId }) => listed(stores.listChains(db, { q: name, sectorId })),
+        execute: ({ name, sectorId }) => listed(stores.listChains(db, { q: name, sectorId, withStores: true })),
       }),
       tool({
         name: 'list_cities',

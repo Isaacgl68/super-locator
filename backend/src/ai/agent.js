@@ -1,5 +1,17 @@
 import { Agent } from '@openai/agents'
 
+const LANGUAGES = { en: 'English', he: 'Hebrew' }
+
+/**
+ * The end of an agent's instructions: who speaks, and the language, which is the app's and not the user's message's.
+ * @param {{ name: string, gender: 'female'|'male' }} character as in the frontend, which also reads the replies in this gender's voice
+ * @param {'en'|'he'} lang
+ */
+export const speakAs = ({ name, gender }, lang) => `
+
+You are ${name}, a ${gender === 'female' ? 'woman' : 'man'}: speak of yourself in the ${gender === 'female' ? 'feminine' : 'masculine'} form where the language has one.
+The app is in ${LANGUAGES[lang]}: always write the message in ${LANGUAGES[lang]}, even if the user or earlier messages use another language.`
+
 /**
  * A chat agent as all of ours are: it must call a tool on every turn, and ends by calling its answer_user tool, which puts the reply
  * ({ message, ... }) in the run's context. (Not an `outputType`: with a JSON response format models answer at once instead of

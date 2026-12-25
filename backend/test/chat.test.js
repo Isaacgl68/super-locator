@@ -136,11 +136,26 @@ test('more than 25 stores: the tools say so, with the filters that would narrow 
   assert.deepEqual(Object.keys(few), ['count'])
 })
 
-test('null tool filters list everything; the Hebrew API reads the Hebrew data', async () => {
-  script(call('list_chains', { name: null, sectorId: null }), answer('ok', { sectorId: 'supermarket', chainId: null, city: null, q: null }))
+test('null tool filters list all that have stores; the Hebrew API reads the Hebrew data', async () => {
+  script(call('list_chains', { name: null, sectorId: null }), call('list_store_types', { name: null }), answer('ok', { sectorId: 'supermarket', chainId: null, city: null, q: null }))
   const { filter } = await (await chat(hello, { path: '/super-api/he/chat' })).json()
-  assert.deepEqual(toolResult(1).results, await get('/he/chains'))
+  const chains = (await get('/he/chains')).filter((c) => c.storeCount)
+  assert.deepEqual(toolResult(1).results, chains)
+  assert.deepEqual(toolResult(2).results, await get('/he/metadata/retailSectors?withStores=true'))
   assert.equal(filter.sector.name, 'סופרמרקט')
+})
+
+test('replies are in the language of the app, each character in its own gender', async () => {
+  const cases = [['/super-api/chat', 'English', /Bar Code, a woman/], ['/super-api/he/chat', 'Hebrew', /Bar Code, a woman/],
+    ['/super-api/stores/1000/chat', 'English', /Shimi, a man/], ['/super-api/he/stores/1000/chat', 'Hebrew', /Shimi, a man/]]
+  for (const [path, language, who] of cases) {
+    requests = []
+    script(call('answer_user', { message: 'Hi', filter: null, show: [] }))
+    assert.equal((await chat(hello, { path })).status, 200)
+    const prompt = JSON.stringify(requests[0].body.messages[0].content)
+    assert.match(prompt, new RegExp(`always write the message in ${language}`))
+    assert.match(prompt, who)
+  }
 })
 
 test('a wrong filter is an error for the model, which can correct its answer', async () => {

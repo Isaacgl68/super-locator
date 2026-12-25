@@ -12,7 +12,7 @@ import { useRootStore } from '../../state/RootStoreContext.js';
 const INDENT = 24; // px per level = the chevron's width
 
 const useStyles = makeStyles({
-  trigger: { justifyContent: 'space-between', width: '340px', maxWidth: '100%', fontWeight: tokens.fontWeightRegular },
+  trigger: { justifyContent: 'space-between', width: '100%', maxWidth: '340px', fontWeight: tokens.fontWeightRegular },
   triggerText: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   placeholder: { color: tokens.colorNeutralForeground3 },
   surface: {

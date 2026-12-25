@@ -43,14 +43,15 @@ export const toPlanItem = (r) =>
 
 // ---- retail sectors / chains -------------------------------------------------
 
-/** Retail sectors: the main kind of store a chain runs (supermarket, pharmacy...); q = name contains. */
-export function listRetailSectors(db, { q } = {}) {
+/** Retail sectors: the main kind of store a chain runs (supermarket, pharmacy...); q = name contains; withStores = only those that have stores. */
+export function listRetailSectors(db, { q, withStores = false } = {}) {
   return db
     .prepare(
-      `SELECT * FROM retail_sectors WHERE :pattern IS NULL OR name LIKE :pattern ESCAPE '\\'
+      `SELECT * FROM retail_sectors WHERE (:pattern IS NULL OR name LIKE :pattern ESCAPE '\\')
+         AND (NOT :withStores OR id IN (SELECT COALESCE(s.sector_id, c.sector_id) FROM stores s LEFT JOIN chains c ON c.id = s.chain_id))
        ORDER BY name COLLATE NOCASE`,
     )
-    .all({ pattern: containsPattern(q) })
+    .all({ pattern: containsPattern(q), withStores: Number(withStores) })
     .map(toSector)
 }
 
@@ -58,17 +59,22 @@ export function listRetailSectors(db, { q } = {}) {
 
 const CHAIN_SELECT = `SELECT c.*, (SELECT COUNT(*) FROM stores s WHERE s.chain_id = c.id) AS store_count FROM chains c`
 
-/** Chains by name. q = name contains; sectorId = chains of that sector, or with a store of that effective sector. */
-export function listChains(db, { q, sectorId = null } = {}) {
+/**
+ * Chains by name. q = name contains; sectorId = chains of that sector, or with a store of that effective sector;
+ * withStores = only those that have stores (of that effective sector).
+ */
+export function listChains(db, { q, sectorId = null, withStores = false } = {}) {
   return db
     .prepare(
       `${CHAIN_SELECT}
        WHERE (:pattern IS NULL OR c.name LIKE :pattern ESCAPE '\\')
          AND (:sectorId IS NULL OR c.sector_id = :sectorId
               OR EXISTS (SELECT 1 FROM stores s WHERE s.chain_id = c.id AND s.sector_id = :sectorId))
+         AND (NOT :withStores OR EXISTS (SELECT 1 FROM stores s WHERE s.chain_id = c.id
+              AND (:sectorId IS NULL OR COALESCE(s.sector_id, c.sector_id) = :sectorId)))
        ORDER BY c.name COLLATE NOCASE, c.id`,
     )
-    .all({ pattern: containsPattern(q), sectorId })
+    .all({ pattern: containsPattern(q), sectorId, withStores: Number(withStores) })
     .map(toChain)
 }
 

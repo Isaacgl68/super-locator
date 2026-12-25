@@ -4,12 +4,13 @@ import {
   Button, Field, Input, MessageBar, MessageBarBody, Text, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
-import { MapRegular, SearchRegular } from '@fluentui/react-icons';
+import { SearchRegular } from '@fluentui/react-icons';
 import Gabriel from '../../shared/characters/Gabriel.jsx';
 import { C } from '../../shared/characters/palette.js';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import FilterCombobox from './FilterCombobox.jsx';
+import FloorPlanIcon from './FloorPlanIcon.jsx';
 
 const useStyles = makeStyles({
   root: {
@@ -158,11 +159,11 @@ const StoreFinder = observer(function StoreFinder() {
                 {published && (
                   <Button
                     className={styles.open}
-                    icon={<MapRegular />}
-                    aria-label={t('storeFinder.floorPlanOf', { name: s.name })}
+                    icon={<FloorPlanIcon />}
+                    aria-label={t('storeFinder.enterStoreOf', { name: s.name })}
                     onClick={() => navigation.openFloorPlan(s.id)}
                   >
-                    {t('storeFinder.floorPlan')}
+                    {t('storeFinder.enterStore')}
                   </Button>
                 )}
               </li>

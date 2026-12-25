@@ -68,21 +68,21 @@ const queryOf = (params) => {
 };
 
 /**
- * Retail sectors (store types) whose name contains q (any case).
- * GET /super-api/metadata/retailSectors?q=
+ * Retail sectors (store types) that have stores and whose name contains q (any case).
+ * GET /super-api/metadata/retailSectors?withStores=true&q=
  * @returns same shape as getRetailSectors
  */
 export async function searchRetailSectors({ q }, signal) {
-  return getJSON(`${API}/metadata/retailSectors${queryOf({ q })}`, signal);
+  return getJSON(`${API}/metadata/retailSectors${queryOf({ withStores: true, q })}`, signal);
 }
 
 /**
- * Chains whose name contains q, optionally only those of a sector (or with a store of that sector).
- * GET /super-api/chains?q=&sectorId=
+ * Chains that have stores (of a sector, if given) and whose name contains q.
+ * GET /super-api/chains?withStores=true&q=&sectorId=
  * @returns same shape as getChains
  */
 export async function searchChains({ q, sectorId }, signal) {
-  return getJSON(`${API}/chains${queryOf({ q, sectorId })}`, signal);
+  return getJSON(`${API}/chains${queryOf({ withStores: true, q, sectorId })}`, signal);
 }
 
 /**
@@ -368,20 +368,46 @@ export const askChat = (messages, signal) => postChat('/chat', messages, signal)
 export const askItemChat = (storeId, messages, signal) =>
   postChat(`/stores/${encodeURIComponent(String(storeId))}/chat`, messages, signal);
 
-/** Throws an Error that also has `status` and `retryAfter` (seconds, when over a limit). */
+/**
+ * What sound the AI chats have: none, a button that reads a reply, or also reading each reply by itself.
+ * GET /super-api/speech
+ * @returns {Promise<'off'|'on'|'full'>}
+ */
+export const getSpeechMode = async (signal) => (await getJSON(`${API}/speech`, signal)).mode;
+
+/**
+ * Read a text aloud; its language (English / Hebrew) is found by the server's speech service.
+ * POST /super-api/speech
+ * @param {string} text
+ * @param {'female'|'male'} gender the voice
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ rate: number, reader: ReadableStreamDefaultReader<Uint8Array> }>} the sound as it is made, for PcmPlayer; rate = its
+ *   samples a second. Throws like askChat.
+ */
+export async function speak(text, gender, signal) {
+  const res = await postAi('/speech', { text, gender }, signal);
+  return { rate: Number(/rate=(\d+)/.exec(res.headers.get('Content-Type'))[1]), reader: res.body.getReader() };
+}
+
 async function postChat(path, messages, signal) {
+  const res = await postAi(path, { messages }, signal);
+  return res.json();
+}
+
+/** Throws an Error that also has `status` and `retryAfter` (seconds, when over a limit). */
+async function postAi(path, payload, signal) {
   const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify(payload),
     signal,
   });
-  const body = await res.json().catch(() => null);
-  if (!res.ok || !body) {
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
     const error = new Error(body?.message || `Request failed ${res.status} ${res.statusText}`);
     throw Object.assign(error, { status: res.status, retryAfter: Number(res.headers.get('Retry-After')) || null });
   }
-  return body;
+  return res;
 }
 
 const api = {
@@ -389,6 +415,6 @@ const api = {
   getStores, getStore, createStore, updateStore, deleteStore, getFloorItemTypes, saveFloorPlan,
   getCategories, getCategoryProducts, createCategory, updateCategory, deleteCategory,
   getRootCategories, getSubCategories, searchCategories, searchCategoryTree, createProduct, updateProduct, deleteProduct,
-  searchRetailSectors, searchChains, searchCities, findStores, askChat, askItemChat,
+  searchRetailSectors, searchChains, searchCities, findStores, askChat, askItemChat, getSpeechMode, speak,
 };
 export default api;

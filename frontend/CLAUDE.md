@@ -85,7 +85,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
 The user app has its own look, a supermarket shelf: price-tag yellow header and hero, pickle green shelf edges and buttons, white shelf labels.
 `shared/userTheme.js` = Fluent theme (green brand, Assistant font) and `DISPLAY_FONT` (Karantina: headlines, names, labels); both fonts are npm
 packages (`@fontsource`), no request to Google. Drawing colours: `C` in `shared/characters/palette.js`. The characters are SVG components, one role each:
-`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search form. The admin app keeps Fluent's default theme.
+`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search without AI (store search form, floor plan drop-down). The admin app keeps Fluent's default theme.
 Griffel doesn't keep the order of different media queries: write ranges that don't overlap.
 
 Components use Fluent components and Griffel `makeStyles` with `tokens` (no Sass), except `MainPanel.scss`
@@ -96,7 +96,7 @@ would override Fluent styling.
 Every URL starts with `API` = `/super-api`, or `/super-api/he` when `dataLang` is Hebrew: start new calls with `${API}` too.
 GET helpers unwrap a `{ code, data, message }` envelope (code `0` = success) if present, else use the raw
 JSON (what the backend returns). `sendJSON` (POST/PUT/PATCH) and `deleteJSON` throw with the server's
-`message`. Calls: chains (list/create/update/delete), retail sectors, store finder searches (`searchRetailSectors`, `searchChains`, `searchCities`, `findStores`), AI chats (`askChat`, `askItemChat`), stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
+`message`. Calls: chains (list/create/update/delete), retail sectors, store finder searches (`searchRetailSectors`, `searchChains`, `searchCities`, `findStores`), AI chats (`askChat`, `askItemChat`), text to speech (`getSpeechMode`, `speak` = a stream of samples), stores (list/get with optional `floorId` + all its `floors`/create/update/delete), floor item
 types, save floor plan, categories of a sector (all / top level / sub-categories of one / search / search with products; create/update/delete; ids sent to the backend as numbers), products (of a category; create/update/delete). All functions take an optional `AbortSignal` last.
 
 ## Gotchas

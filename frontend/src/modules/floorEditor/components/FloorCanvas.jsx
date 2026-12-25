@@ -14,7 +14,7 @@ const MAJOR_GRID = 10;
 // shadow is recomputed on every pan/zoom frame, which is costly on big floors.
 const SHADOW_PX = 4;
 
-/** Floor background and grid lines (not interactive). */
+/** Floor background and grid lines (not interactive); the 1-unit grid is for editing only. */
 const FloorBackground = observer(() => {
   const store = useFloorEditorStore();
   const w = (store.floorData?.width ?? 0) * U;
@@ -26,7 +26,7 @@ const FloorBackground = observer(() => {
     <>
       <Rect x={shadow} y={shadow} width={w} height={h} fill="rgba(0,0,0,0.12)" listening={false} perfectDrawEnabled={false} />
       <Rect name="floor" width={w} height={h} fill="white" perfectDrawEnabled={false} />
-      <GridLines w={w} h={h} step={U} skip={MAJOR_GRID * U} stroke="#e3e3e3" />
+      {!store.readOnly && <GridLines w={w} h={h} step={U} skip={MAJOR_GRID * U} stroke="#e3e3e3" />}
       <GridLines w={w} h={h} step={MAJOR_GRID * U} stroke="#c8c8c8" />
       <Rect width={w} height={h} stroke="#9e9e9e" strokeWidth={1} strokeScaleEnabled={false} listening={false} />
     </>

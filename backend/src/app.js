@@ -7,9 +7,11 @@ import sqlitePlugin from './plugins/sqlite.js'
 import chatLimits from './plugins/chatLimits.js'
 import liveRoutes from './routes/live.js'
 import publicRoutes from './routes/public/index.js'
+import { createSpeech } from './ai/speech.js'
 import chatRoutes from './routes/public/chat.js'
+import speechRoutes from './routes/public/speech.js'
 import adminRoutes from './routes/admin/index.js'
-import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveDbFiles, resolveStaticDir } from './config.js'
+import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveDbFiles, resolveSpeech, resolveSpeechLimits, resolveStaticDir } from './config.js'
 
 const API_PREFIX = '/super-api'
 
@@ -19,12 +21,13 @@ const SQLITE_CONSTRAINT = { 275: 'check', 787: 'foreign key', 1299: 'not null', 
 export async function buildApp({
   dbFiles = resolveDbFiles(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true,
   ai = resolveAi(), limits = resolveChatLimits(),
+  speech = resolveSpeech(), speechLimits = resolveSpeechLimits(),
 } = {}) {
   const app = Fastify({ logger })
 
   await app.register(cors, { origin: true })
   await app.register(sensible)
-  await app.register(chatLimits, { limits }) // here, so the languages share the counters
+  await app.register(chatLimits, { limits, speechLimits }) // here, so the languages share the counters
   await app.register(sqlitePlugin, { files: dbFiles, seedIfEmpty })
 
   app.setErrorHandler((err, req, reply) => {
@@ -37,6 +40,8 @@ export async function buildApp({
 
   if (ai.tracing && !ai.tracingApiKey) app.log.warn('OPENAI_TRACING is on but OPENAI_API_KEY is not set: the AI chat is not traced')
 
+  const appSpeech = createSpeech(speech, app.log)
+
   await app.register(liveRoutes)
   // The same API once per data language, each on its own database:
   // /super-api = the default language, /super-api/he = Hebrew.
@@ -44,7 +49,8 @@ export async function buildApp({
     await app.register(
       async (api) => {
         await api.register(publicRoutes, { db })
-        await api.register(chatRoutes, { db, ai })
+        await api.register(chatRoutes, { db, lang, ai })
+        await api.register(speechRoutes, { speech: appSpeech, lang })
         await api.register(adminRoutes, { prefix: '/admin', db })
       },
       { prefix: lang === DEFAULT_LANG ? API_PREFIX : `${API_PREFIX}/${lang}` },

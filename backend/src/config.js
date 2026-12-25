@@ -48,6 +48,35 @@ export const resolveAi = () => {
   }
 }
 
+// Fastest first
+const SPEECH_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts']
+const SOUND_MODES = { '': 'off', off: 'off', false: 'off', on: 'on', true: 'on', full: 'full' }
+
+/**
+ * Text to speech of the chat's replies (HeyGen on OpenRouter, then Gemini). TTL_SOUND env = off (default; or false), on (a reply is heard by clicking its button) or
+ * full (it is also read by itself when it arrives). Without a working key it is off too: see createSpeech() in ai/speech.js.
+ */
+export const resolveSpeech = () => ({
+  mode: resolveSoundMode(),
+  apiKey: process.env.GEMINI_API_KEY?.trim(),
+  // GEMINI_TTS_MODEL first; the others when it can't answer: each has its own quota (free tier: 10 recordings a day in December 2026)
+  models: [...new Set([process.env.GEMINI_TTS_MODEL?.trim() || SPEECH_MODELS[0], ...SPEECH_MODELS])],
+  baseURL: 'https://generativelanguage.googleapis.com/v1beta',
+  heygen: {
+    apiKey: process.env.OPENROUTER_API_KEY?.trim(),
+    baseURL: AI_PROVIDERS.openrouter.baseURL,
+    freeModel: 'heygen/heygen-voice-1-turbo:free',
+    // $4 per million characters in December 2026
+    paidModel: process.env.SPEECH_PAID_FALLBACK?.trim().toLowerCase() === 'true' ? 'heygen/heygen-voice-1-turbo' : undefined,
+  },
+})
+
+function resolveSoundMode() {
+  const value = process.env.TTL_SOUND?.trim().toLowerCase() ?? ''
+  if (!Object.hasOwn(SOUND_MODES, value)) throw new Error(`TTL_SOUND is "${value}", it can be: off, on, full`)
+  return SOUND_MODES[value]
+}
+
 /** A whole number of at least 1 from an env variable. */
 const countEnv = (name, byDefault) => {
   const value = process.env[name]?.trim()
@@ -61,4 +90,11 @@ export const resolveChatLimits = () => ({
   perMinute: countEnv('CHAT_RATE_PER_MINUTE', 10),
   perDay: countEnv('CHAT_RATE_PER_DAY', 100),
   totalPerDay: countEnv('CHAT_TOTAL_PER_DAY', 1000),
+})
+
+/** Text to speech limits, in recordings, like those of the chat. */
+export const resolveSpeechLimits = () => ({
+  perMinute: countEnv('SPEECH_RATE_PER_MINUTE', 10),
+  perDay: countEnv('SPEECH_RATE_PER_DAY', 100),
+  totalPerDay: countEnv('SPEECH_TOTAL_PER_DAY', 1000),
 })

@@ -4,7 +4,6 @@ import { MapRegular, ZoomFitRegular, ZoomInRegular, ZoomOutRegular } from '@flue
 import { observer } from 'mobx-react';
 import { useTranslation } from 'react-i18next';
 import { useFloorEditorStore } from '../model';
-import { GRID_UNIT_SIZE } from '../model/constants';
 
 /** Mini map and zoom buttons of the floor canvas (the parent lays them out). */
 const ViewButtons = observer(function ViewButtons() {
@@ -27,7 +26,7 @@ const ViewButtons = observer(function ViewButtons() {
         <Button appearance="subtle" icon={<ZoomOutRegular />} onClick={() => store.zoomTo(store.zoomLevel / 1.2)} />
       </Tooltip>
       <Tooltip content={t('floorView.fit')} relationship="label">
-        <Button appearance="subtle" icon={<ZoomFitRegular />} onClick={() => store.fitFloor(GRID_UNIT_SIZE)} />
+        <Button appearance="subtle" icon={<ZoomFitRegular />} onClick={() => store.fitFloor()} />
       </Tooltip>
     </>
   );

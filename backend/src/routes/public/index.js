@@ -10,9 +10,10 @@ export default async function publicRoutes(fastify, { db }) {
   const q = { type: 'string', maxLength: 100 }
   const sectorId = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,49}$' }
   const chainId = { type: 'string', format: 'uuid' }
+  const withStores = { type: 'boolean' } // true = only those that have stores (the store finder); the admin app needs them all
   const filters = (properties) => ({ schema: { querystring: { type: 'object', properties } } })
 
-  fastify.get('/chains', filters({ q, sectorId }), async (req) => stores.listChains(db, req.query))
+  fastify.get('/chains', filters({ q, sectorId, withStores }), async (req) => stores.listChains(db, req.query))
 
   // q = words of the store's name or address; sectorId = its effective sector
   fastify.get('/stores', filters({ q, sectorId, chainId, city: { type: 'string', minLength: 1, maxLength: 200 } }),
@@ -45,7 +46,7 @@ export default async function publicRoutes(fastify, { db }) {
 
   fastify.get('/metadata/floorItemTypes', async () => stores.listFloorItemTypes(db))
 
-  fastify.get('/metadata/retailSectors', filters({ q }), async (req) => stores.listRetailSectors(db, req.query))
+  fastify.get('/metadata/retailSectors', filters({ q, withStores }), async (req) => stores.listRetailSectors(db, req.query))
 
   // Categories: each retail sector (store type, e.g. a store's effectiveSectorId) has its own tree.
   // all categories (flat), optionally of one sector

@@ -27,7 +27,7 @@ function Places({ finding: { via, places }, withFloor }) {
 
 /**
  * The floor plan page's chat: a reply has a button for each thing it found, which highlights it on the floor plan, with the exact
- * place under it (the reply's text is the model's own wording).
+ * place under it (the reply's text is the model's own wording). Opened by the page's own button (floorPlan/HelperShelf.jsx).
  */
 const ItemChat = observer(function ItemChat() {
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ const ItemChat = observer(function ItemChat() {
     onClick: () => floorPlan.show(finding),
   }));
   return (
-    <Chat store={itemChat} actionsOf={actionsOf}
+    <Chat store={itemChat} actionsOf={actionsOf} hideButton
       helper={{ name: t('chat.shimi'), ask: t('chat.askShimi'), color: C.blue, avatar: (className) => <Shimi className={className} /> }}
       hint={t('chat.itemHint')} />
   );
