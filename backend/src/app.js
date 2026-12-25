@@ -4,22 +4,27 @@ import sensible from '@fastify/sensible'
 import fastifyStatic from '@fastify/static'
 import { existsSync } from 'node:fs'
 import sqlitePlugin from './plugins/sqlite.js'
+import chatLimits from './plugins/chatLimits.js'
 import liveRoutes from './routes/live.js'
 import publicRoutes from './routes/public/index.js'
 import chatRoutes from './routes/public/chat.js'
 import adminRoutes from './routes/admin/index.js'
-import { DEFAULT_LANG, resolveAi, resolveDbFiles, resolveStaticDir } from './config.js'
+import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveDbFiles, resolveStaticDir } from './config.js'
 
 const API_PREFIX = '/super-api'
 
 // SQLite extended result codes for constraint failures
 const SQLITE_CONSTRAINT = { 275: 'check', 787: 'foreign key', 1299: 'not null', 1555: 'primary key', 1811: 'trigger', 2067: 'unique' }
 
-export async function buildApp({ dbFiles = resolveDbFiles(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true, ai = resolveAi() } = {}) {
+export async function buildApp({
+  dbFiles = resolveDbFiles(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true,
+  ai = resolveAi(), limits = resolveChatLimits(),
+} = {}) {
   const app = Fastify({ logger })
 
   await app.register(cors, { origin: true })
   await app.register(sensible)
+  await app.register(chatLimits, { limits }) // here, so the languages share the counters
   await app.register(sqlitePlugin, { files: dbFiles, seedIfEmpty })
 
   app.setErrorHandler((err, req, reply) => {

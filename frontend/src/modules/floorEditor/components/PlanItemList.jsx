@@ -142,7 +142,7 @@ const PlanItemList = observer(function PlanItemList({ filter, onFilterChange }) 
 
   const pick = (item) => {
     store.setSelectedItem(item);
-    store.revealItem(item.id);
+    store.revealItems([item.id]);
   };
 
   const typeLabel = filter.type === ALL_TYPES ? 'All types' : (types[filter.type]?.name ?? filter.type);

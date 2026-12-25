@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { makeStyles, shorthands, tokens } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
+import { useTranslation } from 'react-i18next';
 import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
 
@@ -44,6 +45,7 @@ const useStyles = makeStyles({
 const MiniMap = observer(() => {
   const store = useFloorEditorStore();
   const styles = useStyles();
+  const { t } = useTranslation();
   const svgRef = useRef(null);
   const floor = store.floorData;
   if (!store.showMiniMap || !floor?.width || !floor?.height || !store.viewSize.width) return null;
@@ -96,11 +98,12 @@ const MiniMap = observer(() => {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         role="img"
-        aria-label="Floor overview: click to move the view"
+        aria-label={t('floorView.miniMap')}
       >
         <rect width={floor.width} height={floor.height} fill="#fafafa" stroke="#616161" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {store.planItems.map(item => {
           const selected = item.id === store.selectedItemId;
+          const found = store.found?.spots.has(item.id);
           const minSize = MIN_ITEM_PX / scale;
           const w = Math.max(item.width, minSize);
           const h = Math.max(item.height, minSize);
@@ -115,8 +118,9 @@ const MiniMap = observer(() => {
               height={h}
               transform={item.rotation ? `rotate(${item.rotation} ${cx} ${cy})` : undefined}
               fill={store.floorItemTypes[item.type]?.color ?? FALLBACK_COLOR}
-              stroke={selected ? '#FF9800' : 'none'}
-              strokeWidth={selected ? 2 : 0}
+              opacity={store.found && !found ? 0.25 : 1}
+              stroke={found ? '#D50000' : selected ? '#FF9800' : 'none'}
+              strokeWidth={found || selected ? 2 : 0}
               vectorEffect="non-scaling-stroke"
             />
           );

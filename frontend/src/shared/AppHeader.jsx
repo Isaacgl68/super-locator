@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Text, makeStyles, tokens } from '@fluentui/react-components';
-import { ArrowLeftRegular } from '@fluentui/react-icons';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeftRegular, ArrowRightRegular } from '@fluentui/react-icons';
 import DataLangSwitch from './DataLangSwitch.jsx';
 
 const useStyles = makeStyles({
@@ -31,18 +32,19 @@ const useStyles = makeStyles({
  * @param {string} title
  * @param {() => void} [onBack] shows a back button when given
  * @param {() => boolean} [confirmLeave] asked before the data language is switched (the page reloads); false = stay
- * @param {React.ReactNode} [children] extra content on the right, before the data language flags
+ * @param {React.ReactNode} [children] extra content at the end, before the data language flags
  */
 const AppHeader = ({ title, onBack, confirmLeave, children }) => {
   const styles = useStyles();
+  const { t, i18n } = useTranslation();
   return (
     <header className={styles.root}>
       {onBack && (
         <Button
           appearance="transparent"
           className={styles.onBrand}
-          icon={<ArrowLeftRegular />}
-          aria-label="back"
+          icon={i18n.dir() === 'rtl' ? <ArrowRightRegular /> : <ArrowLeftRegular />}
+          aria-label={t('common.back')}
           onClick={onBack}
         />
       )}

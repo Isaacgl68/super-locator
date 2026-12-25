@@ -3,10 +3,12 @@ import { Group, Line, Rect, Text } from 'react-konva';
 import { observer } from 'mobx-react';
 import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
-import { center, fromCenter, normalizeAngle, partitionDividers, snapCenter } from '../model/geometry';
+import { center, fromCenter, normalizeAngle, partitionSpans, snapCenter } from '../model/geometry';
 
 const FALLBACK_COLOR = '#90A4AE';
 const LABEL_SCREEN_PX = 13; // label font size on screen, at any zoom
+const FADED_OPACITY = 0.25;
+const FOUND_COLOR = '#D50000';
 const MIN_LABEL_SCREEN_PX = 8; // below this the box is too small: hide the label
 
 /**
@@ -18,12 +20,16 @@ const PlanItemShape = observer(({ item }) => {
   const store = useFloorEditorStore();
   const type = store.floorItemTypes[item.type];
   const selected = store.selectedItemId === item.id;
+  // What the user looks for: the partitions of this item that have it; the rest of the floor is faded.
+  const { found } = store;
+  const foundPartitions = found?.spots.get(item.id);
+  const spans = partitionSpans(item);
   const w = item.width * U;
   const h = item.height * U;
   const c = center(item);
 
   const select = () => {
-    if (!selected) store.setSelectedItem(item);
+    if (!selected && !store.readOnly) store.setSelectedItem(item);
   };
 
   const setCursor = (e, cursor) => {
@@ -83,6 +89,7 @@ const PlanItemShape = observer(({ item }) => {
       offsetX={w / 2}
       offsetY={h / 2}
       rotation={item.rotation}
+      opacity={found && !foundPartitions ? FADED_OPACITY : 1}
       draggable={store.editable}
       onMouseDown={select}
       onTap={select}
@@ -107,10 +114,13 @@ const PlanItemShape = observer(({ item }) => {
         shadowOpacity={selected ? 0.3 : 0}
         shadowBlur={8}
       />
-      {partitionDividers(item).map((dx, i) => (
+      {foundPartitions && spans.filter((s) => !foundPartitions.has(s.partition.id)).map((s) => (
+        <Rect key={s.partition.id} x={s.x * U} width={s.width * U} height={h} fill="white" opacity={0.65} listening={false} />
+      ))}
+      {spans.slice(1).map((s) => (
         <Line
-          key={i}
-          points={[dx * U, 0, dx * U, h]}
+          key={s.partition.id}
+          points={[s.x * U, 0, s.x * U, h]}
           stroke="rgba(255,255,255,0.85)"
           strokeWidth={1.5 / zoom}
           dash={[4 / zoom, 3 / zoom]}
@@ -142,6 +152,21 @@ const PlanItemShape = observer(({ item }) => {
           listening={false}
         />
       )}
+      {foundPartitions && spans.filter((s) => foundPartitions.has(s.partition.id)).map((s) => (
+        <Rect
+          key={s.partition.id}
+          name="found"
+          x={s.x * U}
+          width={s.width * U}
+          height={h}
+          stroke={FOUND_COLOR}
+          strokeWidth={3 / zoom}
+          cornerRadius={4}
+          shadowColor={FOUND_COLOR}
+          shadowBlur={12}
+          listening={false}
+        />
+      ))}
     </Group>
   );
 });

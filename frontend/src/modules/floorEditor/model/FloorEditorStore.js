@@ -1,5 +1,7 @@
 import { makeObservable, observable, action, computed, runInAction } from 'mobx';
 import { center, fromApiPlanItem, fromCenter, halfExtents, normalizeAngle, snapCenter } from './geometry';
+import { indexSpots, locate } from './locate';
+import i18n from '../../../i18n';
 import { getStore, saveFloorPlan } from '../../../shared/api.js';
 import { GRID_UNIT_SIZE } from './constants';
 
@@ -45,12 +47,15 @@ export const MAX_ZOOM = MAX_SQUARE_PX / GRID_UNIT_SIZE; // 2
 /**
  * Floor editor module state (`rootStore.floorEditor`): the store being edited, its floors, the shown floor's
  * plan items, selection, viewport and save state. Floor item types come from `rootStore.metadata`.
+ * The end user app has one too, with `readOnly`: it shows the floor and highlights what the user looks for.
  */
 export default class FloorEditorStore {
 
   // The store being edited and all its floors ({ id, name, width, height }, in order).
   // The demo has one floor per store, but the API and DB allow several.
   storeId = null;
+  // The store itself (name, provisionStatus...), as loaded.
+  storeInfo = null;
   // The store's retail sector (its own, else its chain's; null = none): partitions hold categories and products of it.
   sectorId = null;
   // Names of the categories and products in the partitions, by id (with the categories above them); not the whole
@@ -71,13 +76,17 @@ export default class FloorEditorStore {
   hover = null;
   // Last saved/loaded floor plan (JSON of planPayload), to know if there are unsaved changes.
   savedPlan = null;
+  // The category, product or item being looked for on the floor ({ type, id, name, above }, see locate.js); null = none.
+  finding = null;
   // While true the floor plan is read-only: user edits are ignored (see editable).
   saving = false;
 
-  constructor(root) {
+  constructor(root, { readOnly = false } = {}) {
     this.root = root;
+    this.readOnly = readOnly;
     makeObservable(this, {
       storeId: observable,
+      storeInfo: observable.ref,
       sectorId: observable,
       catalog: observable.ref,
       floors: observable,
@@ -93,7 +102,11 @@ export default class FloorEditorStore {
       showMiniMap: observable,
       toggleMiniMap: action,
       centerOn: action,
-      revealItem: action,
+      revealItems: action,
+      finding: observable.ref,
+      setFinding: action,
+      spotIndex: computed,
+      found: computed,
       selectedItem: computed,
       setSelectedItem: action,
       setPlanItems: action,
@@ -137,9 +150,9 @@ export default class FloorEditorStore {
     await Promise.all([this.loadStoreFloor(storeId, null, signal), this.root.metadata.loadFloorItemTypes()]);
   }
 
-  /** User edits to the floor / plan items are allowed (not while saving). */
+  /** User edits to the floor / plan items are allowed (not while saving, never when read-only). */
   get editable() {
-    return !this.saving;
+    return !this.readOnly && !this.saving;
   }
 
   /** Scale that fits the whole floor in the view (with a margin), or null. */
@@ -158,7 +171,7 @@ export default class FloorEditorStore {
   get floorOptions() {
     return this.floors.map((f) => ({
       id: f.id,
-      name: (f.id === this.floorData?.id ? this.floorData.name : f.name) || 'Unnamed floor',
+      name: (f.id === this.floorData?.id ? this.floorData.name : f.name) || i18n.t('floorView.unnamedFloor'),
     }));
   }
 
@@ -173,6 +186,7 @@ export default class FloorEditorStore {
     const mapOf = (list) => new Map((list ?? []).map((x) => [x.id, x]));
     runInAction(() => {
       this.storeId = String(storeId);
+      this.storeInfo = data.store ?? null;
       this.sectorId = data.store?.effectiveSectorId ?? null;
       this.catalog = { categories: mapOf(data.catalog?.categories), products: mapOf(data.catalog?.products) };
       this.floors = data.floors ?? [data.floor];
@@ -219,7 +233,7 @@ export default class FloorEditorStore {
 
   /** Save the floor and its plan items to the backend. Throws on failure. */
   async saveFloor() {
-    if (this.saving || !this.floorData?.id) return;
+    if (!this.editable || !this.floorData?.id) return;
     this.saving = true;
     const payload = planPayload(this.floorData, this.planItems);
     // The response lists plan items in the order sent: remap the selection.
@@ -233,6 +247,22 @@ export default class FloorEditorStore {
     } finally {
       runInAction(() => { this.saving = false; });
     }
+  }
+
+  /** Where the categories and products are on the shown floor. */
+  get spotIndex() {
+    return indexSpots(this.planItems, this.catalog);
+  }
+
+  /** Where `finding` is, to highlight it: { spots, via } (see locate.js); null = nothing to highlight. */
+  get found() {
+    return this.finding && locate(this.spotIndex, this.finding);
+  }
+
+  /** Look for a category or product (null = stop) and bring it into view. */
+  setFinding(finding) {
+    this.finding = finding;
+    if (this.found) this.revealItems([...this.found.spots.keys()]);
   }
 
   setHover(hover) {
@@ -351,18 +381,30 @@ export default class FloorEditorStore {
     const s = this.zoomLevel * GRID_UNIT_SIZE;
     this.setStagePos({ x: this.viewSize.width / 2 - x * s, y: this.viewSize.height / 2 - y * s });
   }
-  /** Pan to the plan item if any part of it is outside the view (picked from the items list). */
-  revealItem(id) {
-    const item = this.planItems.find(i => i.id === id);
-    if (!item || !this.viewSize.width) return;
+  /**
+   * Pan to the plan items if any part of them is outside the view: to the middle of them all, or to the first one when
+   * they don't fit in the view together.
+   */
+  revealItems(ids) {
+    const items = this.planItems.filter(i => ids.includes(i.id));
+    if (!items.length || !this.viewSize.width) return;
+    const boxes = items.map((item) => {
+      const c = center(item);
+      const h = halfExtents(item.width, item.height, item.rotation);
+      return { left: c.x - h.x, top: c.y - h.y, right: c.x + h.x, bottom: c.y + h.y };
+    });
+    const left = Math.min(...boxes.map(b => b.left));
+    const top = Math.min(...boxes.map(b => b.top));
+    const right = Math.max(...boxes.map(b => b.right));
+    const bottom = Math.max(...boxes.map(b => b.bottom));
     const s = this.zoomLevel * GRID_UNIT_SIZE;
-    const c = center(item);
-    const h = halfExtents(item.width, item.height, item.rotation);
-    const left = (c.x - h.x) * s + this.stagePos.x;
-    const top = (c.y - h.y) * s + this.stagePos.y;
-    const right = (c.x + h.x) * s + this.stagePos.x;
-    const bottom = (c.y + h.y) * s + this.stagePos.y;
-    if (left < 0 || top < 0 || right > this.viewSize.width || bottom > this.viewSize.height) {
+    const { x, y } = this.stagePos;
+    const { width, height } = this.viewSize;
+    if (left * s + x >= 0 && top * s + y >= 0 && right * s + x <= width && bottom * s + y <= height) return;
+    if ((right - left) * s <= width && (bottom - top) * s <= height) {
+      this.centerOn((left + right) / 2, (top + bottom) / 2);
+    } else {
+      const c = center(items[0]);
       this.centerOn(c.x, c.y);
     }
   }

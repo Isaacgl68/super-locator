@@ -45,6 +45,8 @@ The backend serves `frontend/dist` (override with `STATIC_DIR`) alongside the AP
 The user app's AI chat needs `OPENROUTER_API_KEY` and `SELECTED_MODEL` (an [OpenRouter](https://openrouter.ai/models) model id):
 copy `backend/.env_example` to `backend/.env`, fill them in and restart the backend.
 To use OpenAI instead, set `AI_PROVIDER=openai`, `OPENAI_API_KEY` and `OPENAI_MODEL`.
+The chat is limited to 10 messages a minute and 100 a day per visitor (IP address), 1000 a day in total: `CHAT_RATE_PER_MINUTE`,
+`CHAT_RATE_PER_DAY`, `CHAT_TOTAL_PER_DAY`. Behind a reverse proxy, set Fastify's `trustProxy`, or all visitors count as one.
 To debug the chat, set `OPENAI_TRACING=true` and `OPENAI_API_KEY`: its runs, including the conversations, are then sent to
 [OpenAI's traces page](https://platform.openai.com/traces). Off by default.
 

@@ -1,4 +1,5 @@
 import { makeAutoObservable } from 'mobx';
+import i18n from '../../i18n';
 import Api from '../../shared/api.js';
 import Loader from '../../state/Loader.js';
 import FilterStore from './FilterStore.js';
@@ -58,9 +59,9 @@ export default class StoreFinderStore {
   /** For a long list of stores: how to narrow it, by the selects that are still empty; else null. */
   get narrowHint() {
     if (!(this.loader.data?.length > LARGE_LIST)) return null;
-    const empty = [[this.city, 'a city'], [this.chain, 'a chain'], [this.sector, 'a store type']]
-      .filter(([f]) => !f.filled).map(([, name]) => name);
-    return `This is a long list. To narrow it, ${empty.length ? `select ${empty.join(', ').replace(/, (?=[^,]*$)/, ' or ')}` : 'type a name or address'}.`;
+    const empty = [[this.city, 'storeFinder.aCity'], [this.chain, 'storeFinder.aChain'], [this.sector, 'storeFinder.aType']]
+      .filter(([f]) => !f.filled).map(([, key]) => i18n.t(key));
+    return empty.length ? i18n.t('storeFinder.narrowSelect', { filters: empty }) : i18n.t('storeFinder.narrowText');
   }
 
   setText(text) { this.text = text; }

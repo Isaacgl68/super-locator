@@ -100,7 +100,11 @@ const SelectionTransformer = observer(() => {
 
 const FloorCanvas = observer(() => {
   const store = useFloorEditorStore();
-  const { viewSize, zoomLevel, stagePos } = store;
+  const { viewSize, zoomLevel, stagePos, found } = store;
+  // The found items last, so their outlines are on top.
+  const planItems = found
+    ? [...store.planItems].sort((a, b) => found.spots.has(a.id) - found.spots.has(b.id))
+    : store.planItems;
 
   const onWheel = (e) => {
     e.evt.preventDefault();
@@ -134,7 +138,7 @@ const FloorCanvas = observer(() => {
         <FloorBackground />
       </Layer>
       <Layer>
-        {store.planItems.map(item => <PlanItemShape key={item.id} item={item} />)}
+        {planItems.map(item => <PlanItemShape key={item.id} item={item} />)}
         <SelectionTransformer />
       </Layer>
     </Stage>

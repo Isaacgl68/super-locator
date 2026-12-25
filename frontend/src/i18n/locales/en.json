@@ -1,0 +1,114 @@
+{
+  "app": {
+    "title": "מה מדף",
+    "goToAdmin": "Go to the admin app"
+  },
+  "common": {
+    "back": "Back",
+    "clear": "Clear",
+    "close": "Close",
+    "loading": "Loading...",
+    "tryAgain": "Try again",
+    "couldNotLoad": "Could not load: {{error}}"
+  },
+  "dataLang": {
+    "label": "Data language",
+    "en": "English data",
+    "he": "Hebrew data"
+  },
+  "disclaimer": "Demo only: the stores, floor plans, items and other data shown here are for demonstration purposes and may not reflect real or current information.",
+  "home": {
+    "title": "Which damn shelf are the pickles on???",
+    "option1": "Option one",
+    "option1Text": "Run around the supermarket until you find them (good for your fitness)",
+    "option2": "Option two",
+    "option2Text": "Run around the supermarket and ask Mr. ‘Ezra Asap’ (and hope he isn’t on his break)",
+    "helpers": "Or… get help from ‘Bar Code’ and ‘Shimi on the Shelf’, our faithful helpers",
+    "barRole": "Finds you the store",
+    "shimiRole": "Waits inside the store and finds the shelf",
+    "pickStore": "Pick a store"
+  },
+  "storeFinder": {
+    "title": "You can also search the old-fashioned way, with Grandpa Gabriel",
+    "type": "Store type",
+    "typePlaceholder": "Select store type",
+    "chain": "Chain",
+    "chainPlaceholder": "Select chain",
+    "city": "City",
+    "cityPlaceholder": "Select city",
+    "text": "Name or address",
+    "textPlaceholder": "Type a name or address",
+    "find": "Find",
+    "noMatch": "No match",
+    "error": "Could not find stores: {{error}}",
+    "start": "Select a store type, a chain or a city, or type a name or address (one or more), then Find.",
+    "found_one": "{{count}} store found",
+    "found_other": "{{count}} stores found",
+    "none": "No stores found.",
+    "narrowSelect": "This is a long list. To narrow it, select {{filters, list(type: disjunction)}}.",
+    "narrowText": "This is a long list. To narrow it, type a name or address.",
+    "aCity": "a city",
+    "aChain": "a chain",
+    "aType": "a store type",
+    "floorPlan": "Floor plan",
+    "floorPlanOf": "Floor plan of {{name}}"
+  },
+  "floorPlan": {
+    "title": "Floor plan",
+    "loading": "Loading floor plan...",
+    "error": "Could not show the floor plan: {{error}}",
+    "notPublished": "this store has no published floor plan.",
+    "noType": "This store has no store type, so there is nothing to search.",
+    "clearSearch": "Clear the search",
+    "notOnFloor": "Not on this floor.",
+    "unnamedItem": "Unnamed item",
+    "find": "Find a category or product",
+    "search": "Search categories and products",
+    "list": "Categories and products",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}",
+    "noMatch": "Nothing on this floor matches the search.",
+    "empty": "Nothing is marked on this floor yet.",
+    "truncated": "There are more matches: type more to narrow the search."
+  },
+  "places": {
+    "via": "Not marked by itself, look where <name/> is:",
+    "more": "and {{count}} more"
+  },
+  "floorView": {
+    "floor": "Floor",
+    "unnamedFloor": "Unnamed floor",
+    "item": "Item {{id}}",
+    "partitions": "{{count}} partitions: {{names}}",
+    "miniMap": "Floor overview: click to move the view",
+    "showMiniMap": "Show mini map",
+    "hideMiniMap": "Hide mini map",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit floor"
+  },
+  "chat": {
+    "bar": "Bar Code",
+    "askBar": "Ask Bar Code",
+    "shimi": "Shimi on the Shelf",
+    "askShimi": "Ask Shimi",
+    "panel": "AI chat",
+    "conversation": "Conversation",
+    "clear": "Clear the conversation",
+    "message": "Message",
+    "placeholder": "Type a short message",
+    "send": "Send",
+    "stop": "Stop",
+    "thinking": "Thinking...",
+    "storeHint": "Ask for a store, for example \"supermarkets in Haifa\", or a short question about shopping.",
+    "itemHint": "Ask where something is in this store, for example \"where is the milk?\", or give a short shopping list.",
+    "showStores_one": "Show {{count}} store",
+    "showStores_other": "Show {{count}} stores",
+    "showItem": "Show <name/>",
+    "error": {
+      "failed": "The AI chat could not answer.",
+      "unavailable": "The AI chat is not available now.",
+      "tooMany": "Too many messages, you can write again {{wait, relativetime}}."
+    }
+  }
+}

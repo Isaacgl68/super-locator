@@ -1,6 +1,7 @@
 import { makeAutoObservable } from 'mobx';
 import Api from '../../shared/api.js';
 import Loader from '../../state/Loader.js';
+import { contentsLoader } from './CatalogTreeStore.js';
 import { buildTree, byName } from './tree.js';
 
 const DEFAULT_SECTOR = 'supermarket';
@@ -17,12 +18,6 @@ export const SHOW = {
   with: 'With sub-categories',
   without: 'Without sub-categories',
 };
-
-/** A loader of what is directly in a category: its sub-categories and its products. */
-export const contentsLoader = (id) => new Loader(async (signal) => {
-  const [children, products] = await Promise.all([Api.getSubCategories(id, signal), Api.getCategoryProducts(id, signal)]);
-  return { children, products };
-});
 
 /**
  * Categories module state (`rootStore.categories`): the selected store type (retail sector) and its category tree,

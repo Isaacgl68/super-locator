@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import SegmentedToggle from './SegmentedToggle.jsx';
 import { dataLang, switchDataLang } from './dataLang.js';
 
@@ -27,24 +28,27 @@ const IsraelFlag = () => (
 );
 
 const OPTIONS = [
-  { value: 'en', label: 'English data', icon: <UsFlag /> },
-  { value: 'he', label: 'Hebrew data', icon: <IsraelFlag /> },
+  { value: 'en', labelKey: 'dataLang.en', icon: <UsFlag /> },
+  { value: 'he', labelKey: 'dataLang.he', icon: <IsraelFlag /> },
 ];
 
 /**
- * Flags that switch the database (English / Hebrew data); the page reloads.
+ * Flags that switch the database (English / Hebrew data), and in the user app also the language of the texts; the page reloads.
  * @param {() => boolean} [confirmLeave] asked before switching; false = stay (e.g. unsaved changes)
  */
-const DataLangSwitch = ({ confirmLeave }) => (
-  <SegmentedToggle
-    iconOnly
-    label="Data language"
-    options={OPTIONS}
-    value={dataLang}
-    onChange={(lang) => {
-      if (lang !== dataLang && (!confirmLeave || confirmLeave())) switchDataLang(lang);
-    }}
-  />
-);
+const DataLangSwitch = ({ confirmLeave }) => {
+  const { t } = useTranslation();
+  return (
+    <SegmentedToggle
+      iconOnly
+      label={t('dataLang.label')}
+      options={OPTIONS.map(({ labelKey, ...option }) => ({ ...option, label: t(labelKey) }))}
+      value={dataLang}
+      onChange={(lang) => {
+        if (lang !== dataLang && (!confirmLeave || confirmLeave())) switchDataLang(lang);
+      }}
+    />
+  );
+};
 
 export default DataLangSwitch;

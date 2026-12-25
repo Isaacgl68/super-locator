@@ -81,8 +81,8 @@ const onRowDoubleClick = (fn) => (e) => { if (!e.target.closest('button')) fn();
  */
 const CategoryNode = observer(function CategoryNodeView({ picker, node, above }) {
   const styles = useStyles();
-  const { query } = picker;
-  const contents = contentsOf(node, picker.open);
+  const { query } = picker.tree;
+  const contents = contentsOf(node, picker.tree.open);
   const inside = [...above, node];
   const indent = above.length * INDENT;
   const count = countText(node);
@@ -99,7 +99,7 @@ const CategoryNode = observer(function CategoryNodeView({ picker, node, above })
             icon={contents.isOpen ? <ChevronDownRegular /> : <ChevronRightRegular />}
             aria-expanded={contents.isOpen}
             aria-label={`${contents.isOpen ? 'Collapse' : 'Expand'} ${node.name}`}
-            onClick={() => picker.toggle(node.id)}
+            onClick={() => picker.tree.toggle(node.id)}
           />
         ) : <span className={styles.chevron} />}
         <Text className={styles.name} weight={above.length === 0 ? 'semibold' : 'regular'} title={node.name}>
@@ -129,7 +129,7 @@ const ProductNode = observer(function ProductNode({ picker, product, above }) {
     <div className={mergeClasses(styles.row, styles.dblClick)} style={{ paddingInlineStart: (above.length + 1) * INDENT }}
       role="listitem" aria-level={above.length + 1} onDoubleClick={onRowDoubleClick(add)}>
       <BoxRegular className={styles.icon} />
-      <Text className={styles.name} title={product.name}><Highlight text={product.name} query={picker.query} /></Text>
+      <Text className={styles.name} title={product.name}><Highlight text={product.name} query={picker.tree.query} /></Text>
       <AddButton name={product.name} picked={picker.productIds.has(product.id)} onAdd={add} />
     </div>
   );
@@ -184,11 +184,12 @@ const PartitionContentsDialog = observer(function PartitionContentsDialog({
   const [picker] = useState(() => new CatalogPickerStore(sectorId, partition, catalog));
   const pickedList = useRef(null);
   useEffect(() => {
-    picker.roots.load();
-    return () => picker.dispose();
+    picker.tree.load();
+    return () => picker.tree.dispose();
   }, [picker]);
 
-  const { rows, error, found, pickedTree, count } = picker;
+  const { tree, pickedTree, count } = picker;
+  const { rows, error, found } = tree;
   // the clicked button goes away with its row: keep the keyboard focus in the list
   const removing = (fn) => (arg) => { fn(arg); pickedList.current?.focus(); };
   const removeProduct = removing(picker.removeProduct);
@@ -202,12 +203,12 @@ const PartitionContentsDialog = observer(function PartitionContentsDialog({
             <div className={styles.side}>
               <div className={styles.head}><Text weight="semibold">All</Text></div>
               <SearchBox className={styles.search} placeholder="Search categories and products"
-                aria-label="Search categories and products" value={picker.query} onChange={(_, d) => picker.setQuery(d.value)} />
+                aria-label="Search categories and products" value={tree.query} onChange={(_, d) => tree.setQuery(d.value)} />
               <div className={mergeClasses(styles.list, styles.allList)} role="list" aria-label="All categories and products">
                 {error && (
                   <div className={mergeClasses(styles.note, styles.error)}>
                     Could not load: {error}{' '}
-                    <Button size="small" onClick={() => (picker.query.trim() ? picker.results : picker.roots).load()}>Try again</Button>
+                    <Button size="small" onClick={tree.load}>Try again</Button>
                   </div>
                 )}
                 {!rows && !error && <Spinner size="tiny" label="Loading..." className={styles.note} />}

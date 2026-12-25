@@ -1,0 +1,22 @@
+/** Colours of the drawn characters and groceries of the user app. */
+export const C = {
+  ink: '#16291c',
+  white: '#ffffff',
+  yellow: '#ffd23f',
+  tomato: '#e5432d',
+  tomatoDark: '#a32517',
+  pink: '#ff8fb1',
+  blue: '#5fb4ea',
+  pickle: '#6fae3a',
+  pickleDark: '#3f7a24',
+  green: '#247a3e',
+  glass: '#e3f3e4',
+  skin: '#f6bd95',
+  skinShade: '#e39f74',
+  tan: '#d9935f',
+  tanShade: '#bd7746',
+  rose: '#f3b7a0',
+  grey: '#dfe6e0',
+  brown: '#4a2c1c',
+  wine: '#8c3b4a',
+};

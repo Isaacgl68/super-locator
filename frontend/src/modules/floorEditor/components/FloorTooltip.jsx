@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { makeStyles, tokens, Caption1, Body1Strong } from '@fluentui/react-components';
 import { observer } from 'mobx-react';
+import { useTranslation } from 'react-i18next';
 import { useFloorEditorStore } from '../model';
 
 const SHOW_DELAY_MS = 500; // hover this long on an item before the tooltip appears
@@ -10,7 +11,7 @@ const EDGE = 8; // px kept free at the canvas edges
 const useStyles = makeStyles({
   root: {
     position: 'absolute',
-    left: 0,
+    left: '0 /* @noflip */', // placed with a transform from the left edge, also right to left
     top: 0,
     zIndex: 1,
     pointerEvents: 'none',
@@ -40,6 +41,7 @@ const clamp = (v, min, max) => (max < min ? min : Math.min(max, Math.max(min, v)
 const FloorTooltip = observer(() => {
   const store = useFloorEditorStore();
   const styles = useStyles();
+  const { t } = useTranslation();
   const ref = useRef(null);
   const { hover, viewSize } = store;
   const hoverId = hover?.id ?? null;
@@ -71,19 +73,21 @@ const FloorTooltip = observer(() => {
   if (!item) return null;
 
   const type = store.floorItemTypes[item.type];
-  const title = item.name || type?.name || `Item ${item.id}`;
+  const title = item.name || type?.name || t('floorView.item', { id: item.id });
 
   return (
     <div ref={ref} className={styles.root} role="tooltip">
       <Body1Strong>{title}</Body1Strong>
       {item.name && type?.name && <Caption1 className={styles.sub}>{type.name}</Caption1>}
-      <Caption1 className={styles.sub}>
-        {fmt(item.width)} × {fmt(item.height)}
-        {item.rotation ? ` · ${fmt(item.rotation)}°` : ''}
-      </Caption1>
+      {!store.readOnly && (
+        <Caption1 className={styles.sub}>
+          {fmt(item.width)} × {fmt(item.height)}
+          {item.rotation ? ` · ${fmt(item.rotation)}°` : ''}
+        </Caption1>
+      )}
       {item.partitions?.length > 1 && (
         <Caption1 className={styles.sub}>
-          {item.partitions.length} partitions: {item.partitions.map((p) => p.name || '—').join(' · ')}
+          {t('floorView.partitions', { count: item.partitions.length, names: item.partitions.map((p) => p.name || '—').join(' · ') })}
         </Caption1>
       )}
     </div>

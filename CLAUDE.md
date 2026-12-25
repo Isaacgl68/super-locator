@@ -28,7 +28,8 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 
 ## Cross-cutting conventions
 - Two data languages, each with its own SQLite file and seed folder: English (`/super-api`) and Hebrew (the same API under
-  `/super-api/he`). The flags in the header switch; the UI labels are English in both. Seeds have the same ids and
+  `/super-api/he`). The flags in the header switch. The user app's own texts follow the language
+  (i18next, `frontend/src/i18n/`; Hebrew = right to left), the admin app's are always English. Seeds have the same ids and
   structure in both languages: change both sets together (a test compares them).
 - API under `/super-api` (public, read-only) and `/super-api/admin` (editing, no auth yet). JSON in the API
   shape: ids as strings, camelCase fields. The frontend and backend must agree on it; backend tests pin it.
@@ -48,7 +49,8 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | `frontend/src/modules/stores/CLAUDE.md` | stores page: cards or table grouped by chain, filters/sort, add/edit/delete dialogs, type inheritance in the UI |
 | `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, tree loaded level by level (sub-categories, products), table or cards, server search, dialogs |
 | `frontend/src/modules/storeFinder/CLAUDE.md` | user app: find stores by type, chain, city (server-filtered selects), name or address |
-| `frontend/src/modules/chat/CLAUDE.md` | user app: floating AI chat, its limits, stop / retry, applying its store filter |
+| `frontend/src/modules/floorPlan/CLAUDE.md` | user app: read-only floor plan of a published store, tree drop-down to find a category / product, highlight |
+| `frontend/src/modules/chat/CLAUDE.md` | user app: the two floating AI chats (find stores, find things in a store), limits, stop / retry, buttons under a reply |
 | `backend/CLAUDE.md` | backend commands/env, app setup, routes, static serving, tests |
 | `backend/src/db/CLAUDE.md` | SQLite schema + migrations, query modules, seed data |
 

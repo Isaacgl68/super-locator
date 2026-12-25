@@ -1,6 +1,9 @@
 import React from 'react';
 import { observer } from 'mobx-react';
-import { Combobox, Field, Option } from '@fluentui/react-components';
+import { Combobox, Field, Option, makeStyles } from '@fluentui/react-components';
+
+// Fluent's own min width is 250px: let the form's grid decide
+const useStyles = makeStyles({ fill: { minWidth: 0, width: '100%' } });
 
 /**
  * One select of the store finder; typing in it filters the options by name on the server.
@@ -11,10 +14,14 @@ import { Combobox, Field, Option } from '@fluentui/react-components';
  * @param {() => void} onLeave the field lost the focus
  */
 const FilterCombobox = observer(function FilterCombobox({ label, placeholder, filter, onSelect, onLeave }) {
+  const styles = useStyles();
   const { options, note, selected } = filter;
   return (
     <Field label={label}>
       <Combobox
+        className={styles.fill}
+        input={{ className: styles.fill }}
+        size="large"
         freeform
         clearable
         placeholder={placeholder}

@@ -1,4 +1,5 @@
 import { makeAutoObservable, runInAction } from 'mobx';
+import i18n from '../../i18n';
 import Loader from '../../state/Loader.js';
 
 const DELAY = 250; // ms after the last key before searching
@@ -25,9 +26,9 @@ export default class FilterStore {
 
   /** Shown in the list instead of options; null when there are some. */
   get note() {
-    if (this.loader.error) return `Could not load: ${this.loader.error}`;
+    if (this.loader.error) return i18n.t('common.couldNotLoad', { error: this.loader.error });
     if (this.options.length) return null;
-    return this.loader.loading || !this.loader.data ? 'Loading...' : 'No match';
+    return i18n.t(this.loader.loading || !this.loader.data ? 'common.loading' : 'storeFinder.noMatch');
   }
 
   matchesText(option) {

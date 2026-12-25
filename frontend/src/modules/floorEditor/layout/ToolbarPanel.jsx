@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Button,
   Spinner,
-  ToggleButton,
   Toast,
   ToastTitle,
   Toaster,
@@ -12,8 +11,8 @@ import {
   useId,
   useToastController,
 } from '@fluentui/react-components';
-import { AddRegular, MapRegular, SaveRegular, ZoomInRegular, ZoomOutRegular, ZoomFitRegular } from '@fluentui/react-icons';
-import { GRID_UNIT_SIZE } from '../model/constants';
+import { AddRegular, SaveRegular } from '@fluentui/react-icons';
+import ViewButtons from '../components/ViewButtons.jsx';
 import { useFloorEditorStore } from '../model';
 import { observer } from 'mobx-react';
 
@@ -83,35 +82,7 @@ const ToolbarPanel = () => {
         </Tooltip>
       </div>
       <div className={styles.group}>
-        <Tooltip content={store.showMiniMap ? 'Hide mini map' : 'Show mini map'} relationship="label">
-          <ToggleButton
-            appearance="subtle"
-            icon={<MapRegular />}
-            checked={store.showMiniMap}
-            onClick={() => store.toggleMiniMap()}
-          />
-        </Tooltip>
-        <Tooltip content="Zoom in" relationship="label">
-          <Button
-            appearance="subtle"
-            icon={<ZoomInRegular />}
-            onClick={() => store.zoomTo(store.zoomLevel * 1.2)}
-          />
-        </Tooltip>
-        <Tooltip content="Zoom out" relationship="label">
-          <Button
-            appearance="subtle"
-            icon={<ZoomOutRegular />}
-            onClick={() => store.zoomTo(store.zoomLevel / 1.2)}
-          />
-        </Tooltip>
-        <Tooltip content="Fit floor" relationship="label">
-          <Button
-            appearance="subtle"
-            icon={<ZoomFitRegular />}
-            onClick={() => store.fitFloor(GRID_UNIT_SIZE)}
-          />
-        </Tooltip>
+        <ViewButtons />
       </div>
     </div>
   );

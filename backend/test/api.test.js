@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildApp } from '../src/app.js'
+import { setPartitions } from '../src/db/stores.js'
 
 let app
 before(async () => {
@@ -10,6 +11,9 @@ before(async () => {
 after(() => app.close())
 
 const get = (url) => app.inject({ method: 'GET', url })
+// the floor plans shared by several stores (seed/<lang>/floor-*.json)
+const SHARED_PLANS = [...[1, 2, 3, 4, 5, 6].map((n) => `floor-supermarket-${n}`), ...[1, 2, 3, 4].map((n) => `floor-pharmacy-${n}`)]
+const seedFile = (lang, name) => JSON.parse(readFileSync(new URL(`../seed/${lang}/${name}.json`, import.meta.url), 'utf-8'))
 const send = (method, url, payload) => app.inject({ method, url, payload })
 
 test('seed data is loaded and /live reports it', async () => {
@@ -19,8 +23,26 @@ test('seed data is loaded and /live reports it', async () => {
   assert.deepEqual(he, db) // the Hebrew database: same demo data, translated
   assert.equal(db.engine, 'sqlite')
   assert.equal(db.stores, 71)
-  assert.equal(db.planItems, 2 + 55 + 35) // store 1000 + the store 1004 and 1006 demo plans
+  const shared = SHARED_PLANS.map((name) => seedFile('en', name)).reduce((n, p) => n + p.storeIds.length * p.planItems.length, 0)
+  assert.equal(db.planItems, 55 + 35 + shared) // the store 1004 and 1006 demo plans + the shared ones
   assert.ok(db.partitions > db.planItems) // each has at least one, many demo shelves several
+})
+
+// the tests below use a small floor with fixed ids in store 1000, in the English database only
+test('store 1000 gets the small test floor instead of its demo floor plan', () => {
+  const { floor, planItems, items } = JSON.parse(readFileSync(new URL('./fixtures/small-floor.json', import.meta.url), 'utf-8'))
+  const db = app.dbs.en
+  const floorId = Number(floor.id)
+  db.prepare('DELETE FROM items WHERE plan_item_id IN (SELECT id FROM plan_items WHERE floor_id = ?)').run(floorId)
+  db.prepare('DELETE FROM plan_items WHERE floor_id = ?').run(floorId)
+  db.prepare('UPDATE floors SET name = ?, width = ?, height = ? WHERE id = ?').run(floor.name, floor.width, floor.height, floorId)
+  for (const p of planItems) {
+    db.prepare('INSERT INTO plan_items (id, floor_id, type_id, name, x, y, width, height, rotation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(Number(p.id), floorId, Number(p.type), p.name, p.x, p.y, p.width, p.height, p.rotation)
+    setPartitions(db, Number(p.id), p.partitions)
+  }
+  const addItem = db.prepare('INSERT INTO items (name, category_id, plan_item_id) VALUES (?, ?, ?)')
+  for (const i of items) addItem.run(i.name, i.categoryId, i.planItemId ?? null)
 })
 
 test('GET store keeps the { floor, planItems } contract the frontend uses', async () => {
@@ -62,10 +84,13 @@ test('search finds an item with its place on the map', async () => {
 test('search by category includes sub-categories, unplaced items have no location', async () => {
   const dairy = (await get('/super-api/search?categoryId=100&storeId=1000')).json()
   assert.equal(dairy.length, 4) // Milk x2, Cheese, Yogurt
-  const pantry = (await get('/super-api/search?categoryId=110')).json()
-  assert.equal(pantry.length, 5 + 14) // store 1000's 5 + store 1004's pasta, rice, canned, oil, baking and spice shelves
-  assert.equal(pantry.at(-1).name, 'Olive Oil 500ml')
-  assert.equal(pantry.at(-1).location, null) // not placed -> sorted last
+  const pantry = (await get('/super-api/search?categoryId=110&storeId=1000')).json()
+  assert.equal(pantry.length, 4) // store 1000's placed ones
+  // store 1004's pasta, rice, canned, oil, baking and spice shelves
+  assert.equal((await get('/super-api/search?categoryId=110&storeId=1004')).json().length, 14)
+  const oil = (await get('/super-api/search?categoryId=110&q=olive%20oil&limit=200')).json()
+  assert.equal(oil.at(-1).name, 'Olive Oil 500ml')
+  assert.equal(oil.at(-1).location, null) // not placed -> sorted last
 })
 
 test('store 1004 has the demo supermarket floor plan, its items are found there', async () => {
@@ -78,7 +103,7 @@ test('store 1004 has the demo supermarket floor plan, its items are found there'
   assert.deepEqual([left.x, left.y, left.width, left.height, left.rotation], [1.5, 9.5, 10, 1, 90])
   assert.deepEqual([right.x - left.x, right.y], [1, 9.5])
 
-  const [bread] = (await get('/super-api/search?q=challah')).json()
+  const [bread] = (await get('/super-api/search?q=challah&storeId=1004')).json()
   assert.equal(bread.location.storeId, '1004')
   assert.equal(bread.location.planItem.name, 'Bakery')
   assert.equal(bread.category.name, 'Bakery')
@@ -94,7 +119,7 @@ test('store 1006 has the demo pharmacy floor plan', async () => {
   const body = (await get('/super-api/stores/1006')).json()
   assert.deepEqual([body.floor.name, body.floor.width, body.floor.height], ['Ground floor', 40, 30])
   assert.equal(body.planItems.length, 35)
-  const [hit] = (await get('/super-api/search?q=paracetamol')).json()
+  const [hit] = (await get('/super-api/search?q=paracetamol&storeId=1006')).json()
   assert.equal(hit.location.storeId, '1006')
   assert.equal(hit.location.planItem.name, 'Over-the-counter medicines')
   const pharmacy = (await get('/super-api/search?categoryId=300&storeId=1006')).json()
@@ -176,6 +201,37 @@ test('products: the level under the sub-categories, loaded per category', async 
   assert.equal((await get('/super-api/categories/99999/products')).statusCode, 404)
 })
 
+test('shared floor plans: each of their stores has its own copy, valid and published', async () => {
+  const plans = SHARED_PLANS.map((name) => seedFile('en', name))
+  assert.equal(new Set(plans.map((p) => `${p.floor.width}x${p.floor.height}`)).size, 10) // all of different sizes
+  const linked = plans.flatMap((p) => p.storeIds)
+  assert.equal(new Set(linked).size, linked.length) // a store has one floor plan
+  const floorIds = new Set()
+  for (const [i, plan] of plans.entries()) {
+    const boxes = plan.planItems.map(({ key, x, y, width, height, rotation }) => {
+      const [w, h] = rotation === 90 ? [height, width] : [width, height]
+      return { key, left: x + (width - w) / 2, top: y + (height - h) / 2, w, h }
+    })
+    for (const [j, a] of boxes.entries()) {
+      assert.ok(a.left >= 0 && a.top >= 0 && a.left + a.w <= plan.floor.width && a.top + a.h <= plan.floor.height, `${SHARED_PLANS[i]}: ${a.key} outside`)
+      for (const b of boxes.slice(j + 1)) {
+        assert.ok(a.left >= b.left + b.w || b.left >= a.left + a.w || a.top >= b.top + b.h || b.top >= a.top + a.h, `${SHARED_PLANS[i]}: ${a.key} overlaps ${b.key}`)
+      }
+    }
+    const productIds = new Set(plan.planItems.flatMap((p) => p.partitions).flatMap((p) => p.productIds ?? []))
+    for (const storeId of plan.storeIds) {
+      const { store, floors, floor, planItems, catalog } = (await get(`/super-api/he/stores/${storeId}`)).json() // Hebrew: not changed by the other tests
+      assert.equal(store.provisionStatus, 'published')
+      assert.equal(store.effectiveSectorId, SHARED_PLANS[i].split('-')[1])
+      assert.equal(floors.length, 1)
+      assert.deepEqual([floor.width, floor.height, planItems.length], [plan.floor.width, plan.floor.height, plan.planItems.length])
+      assert.equal(catalog.products.length, productIds.size)
+      floorIds.add(floor.id)
+    }
+  }
+  assert.equal(floorIds.size, linked.length)
+})
+
 test('demo floor plans have products in their partitions, of the store\'s own type', async () => {
   const categories = new Map((await get('/super-api/categories')).json().map((c) => [c.id, c]))
   for (const [storeId, sector, min] of [[1000, 'supermarket', 20], [1004, 'supermarket', 300], [1006, 'pharmacy', 180]]) {
@@ -199,7 +255,7 @@ test('seedPartitionProducts fills only partitions without products, and is safe 
   const all = count()
   assert.equal(tx(db, () => seedPartitionProducts(db)), 0)
   db.exec('DELETE FROM partition_products')
-  const partition = db.prepare("SELECT id FROM plan_item_partitions WHERE name = 'Popcorn'").get().id
+  const partition = db.prepare("SELECT id FROM plan_item_partitions WHERE name = 'Popcorn' ORDER BY id").get().id
   db.prepare('INSERT INTO partition_products VALUES (?, 1)').run(partition) // the admin's own choice stays
   tx(db, () => seedPartitionProducts(db))
   assert.deepEqual(db.prepare('SELECT product_id FROM partition_products WHERE partition_id = ?').all(partition).map((r) => r.product_id), [1])
@@ -299,7 +355,7 @@ test('admin: categories are created in a sector, sub-categories stay in their pa
 })
 
 test('search treats % and _ literally', async () => {
-  assert.deepEqual((await get('/super-api/search?q=%25')).json().map((h) => h.name), ['Fresh Milk 3% 1L', 'Low-fat Milk 1% 1L'])
+  assert.deepEqual((await get('/super-api/search?q=%25&storeId=1004')).json().map((h) => h.name), ['Fresh Milk 3% 1L', 'Low-fat Milk 1% 1L'])
   assert.deepEqual((await get('/super-api/search?q=_')).json(), [])
   assert.equal((await get('/super-api/search?q=MILK&storeId=1000')).json().length, 2) // case-insensitive
 })
@@ -509,15 +565,13 @@ test('chains: 25 seeded chains with UUID ids and a sector; the demo store is ind
   assert.equal(storeList.length, 71)
   assert.deepEqual(storeList[0], {
     id: '1000', name: 'Sonya Superstore', chainId: null, sectorId: 'supermarket', effectiveSectorId: 'supermarket',
-    address1: 'Ahuza St 116', address2: null, city: "Ra'anana", provisionStatus: 'not-ready',
+    address1: 'Ahuza St 116', address2: null, city: "Ra'anana", provisionStatus: 'published',
   })
-  // the stores with a demo floor plan are published, except the demo store; of the rest,
-  // stores.json marks some not published and the others are not ready
+  // all have a demo floor plan and are published, except three without one: two not ready, one not published
   const idsWith = (status) => storeList.filter((s) => s.provisionStatus === status).map((s) => s.id)
-  assert.deepEqual(idsWith('published'), ['1004', '1006'])
-  assert.equal(idsWith('not-published').length, 15)
-  assert.equal(idsWith('not-ready').length, 54)
-  assert.ok(idsWith('not-ready').includes('1000'))
+  assert.deepEqual(idsWith('not-ready'), ['1007', '1029'])
+  assert.deepEqual(idsWith('not-published'), ['1070'])
+  assert.equal(idsWith('published').length, 68)
   const pharm = chains.find((c) => c.name === 'Super-Pharm')
   assert.equal(pharm.storeCount, 25)
   assert.equal(chains.find((c) => c.name === 'Victory').storeCount, 20)
@@ -525,7 +579,7 @@ test('chains: 25 seeded chains with UUID ids and a sector; the demo store is ind
     id: '1006', name: 'Super-Pharm Dizengoff Center', chainId: pharm.id, sectorId: null, effectiveSectorId: 'pharmacy',
     address1: 'Dizengoff St 50', address2: 'Dizengoff Center, Gate 3', city: 'Tel Aviv-Yafo', provisionStatus: 'published',
   })
-  // each seeded store has one (empty) floor, so the floor editor can open it
+  // a store without a floor plan has one empty floor, so the floor editor can open it
   const seeded = (await get('/super-api/stores/1007')).json()
   assert.equal(seeded.floors.length, 1)
   assert.deepEqual(seeded.planItems, [])
@@ -678,7 +732,7 @@ test('/super-api/he serves the Hebrew database: same ids, links and layout, Hebr
   // the seed files differ in text only
   const structure = (lang, name) => JSON.parse(readFileSync(new URL(`../seed/${lang}/${name}.json`, import.meta.url), 'utf-8'), (key, value) =>
     (['name', 'comment', 'chain', 'address1', 'address2', 'city'].includes(key) ? undefined : value))
-  for (const name of ['categories', 'products', 'chains', 'stores', 'floorItemTypes', 'catalog', 'store-1000']) {
+  for (const name of ['categories', 'products', 'chains', 'stores', 'floorItemTypes', 'store-1000', ...SHARED_PLANS]) {
     assert.deepEqual(structure('he', name), structure('en', name), name)
   }
   assert.equal(app.dbs.he.prepare("SELECT COUNT(*) AS n FROM plan_item_partitions WHERE name LIKE 'Partition%'").get().n, 0)
@@ -687,7 +741,7 @@ test('/super-api/he serves the Hebrew database: same ids, links and layout, Hebr
   assert.equal(store.planItems.length, 55)
   assert.ok(store.catalog.products.length > 0)
   const hits = (await get(`/super-api/he/search?storeId=1000&q=${encodeURIComponent('חלב')}`)).json()
-  assert.ok(hits.some((h) => h.name === 'חלב מלא 1 ליטר' && h.location.planItem.name === 'מקרר חלב'))
+  assert.ok(hits.some((h) => h.location.planItem.name === 'חלב ושמנת'))
 })
 
 test('writes go to one language database only', async () => {

@@ -1,6 +1,7 @@
-import { Agent, tool } from '@openai/agents'
+import { tool } from '@openai/agents'
 import { z } from 'zod'
 import * as stores from '../db/stores.js'
+import { askChatAgent, createChatAgent } from './agent.js'
 
 const LARGE_LIST = 25 // more stores than this: ask to narrow the search (StoreFinderStore.js has it as well)
 
@@ -89,24 +90,13 @@ function largeList(db, { filter, stores: found }) {
   return { large: true, narrowBy }
 }
 
-/**
- * The chat's agent, with tools that read one language's database. It answers by calling answer_user, which puts the reply in the
- * run's context. (Not an `outputType`: with a JSON response format models answer at once instead of calling the tools.)
- */
+/** The store finder's agent, with tools that read one language's database. */
 export function createStoreAgent({ db, model, provider }) {
-  return new Agent({
+  return createChatAgent({
     name: 'Store assistant',
     instructions: INSTRUCTIONS,
     model,
-    modelSettings: {
-      timeoutMs: 120_000,
-      toolChoice: 'required',
-      // OpenRouter: only hosts of the model that support all we send (such as the tool choice)
-      ...(provider === 'openrouter' && { providerData: { provider: { require_parameters: true } } }),
-    },
-    resetToolChoice: false, // required for every model call, not only the first
-    toolUseBehavior: ({ context }) =>
-      context.reply ? { isFinalOutput: true, isInterrupted: undefined, finalOutput: context.reply.message } : { isFinalOutput: false, isInterrupted: undefined },
+    provider,
     tools: [
       tool({
         name: 'list_store_types',
@@ -174,8 +164,6 @@ export function createStoreAgent({ db, model, provider }) {
  * @param {{ signal?: AbortSignal, maxTurns?: number }} options
  * @returns {Promise<{ message: string, filter: { sector: { id, name }|null, chain: { id, name }|null, city: string|null, q: string|null, count: number }|null }>}
  */
-export async function askStoreAgent(runner, agent, messages, options) {
-  const context = {}
-  const { finalOutput } = await runner.run(agent, messages, { ...options, context })
-  return context.reply ?? { message: finalOutput?.trim() ?? '', filter: null } // a model that answered with plain text anyway
-}
+export const askStoreAgent = async (runner, agent, messages, options) => ({
+  filter: null, ...await askChatAgent(runner, agent, messages, options),
+})

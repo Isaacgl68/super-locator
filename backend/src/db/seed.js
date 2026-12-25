@@ -1,11 +1,11 @@
 // Demo data, one set per language with the same ids: seed/en (English) and seed/he (Hebrew),
-// each loaded into its own database (see config.js). Floor item types + store 1000 come from the JSON files the
-// frontend mocks used; catalog.json = store 1000's items; categories.json = item
+// each loaded into its own database (see config.js). Floor item types come from the JSON files the
+// frontend mocks used; store-1000.json = the demo store; categories.json = item
 // categories and sub-categories per retail sector (store type);
 // products.json = brand products (Nutella, Bamba...) in the sub-categories;
 // chains.json = retail sectors + real Israeli chains (fixed UUIDs);
 // stores.json = demo Shufersal, Super-Pharm + Victory stores (made-up addresses);
-// FLOOR_PLANS = demo floor plans (with catalog items) for some of those stores.
+// FLOOR_PLANS = demo floor plans (with catalog items) for nearly all of those stores; several stores can share one.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,10 +16,17 @@ import { setPartitions } from './stores.js'
 const SEED_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../seed')
 const readSeed = (lang, name) => JSON.parse(readFileSync(resolve(SEED_DIR, lang, name), 'utf-8'))
 
-// the demo store: independent (no chain), so it has its own type; not ready yet (though it has a floor plan)
+// the demo store: independent (no chain), so it has its own type; its floor plan is one of FLOOR_PLANS, which publishes it
 const STORE_ID = 1000
 const STORE_FILE = `store-${STORE_ID}.json`
-const FLOOR_PLANS = ['store-1004.json', 'store-1006.json']
+// floor plans of one store (`storeId`), then those shared by several (`storeIds`; each store gets its own copy)
+const FLOOR_PLANS = [
+  'store-1004.json',
+  'store-1006.json',
+  ...[1, 2, 3, 4, 5, 6].map((n) => `floor-supermarket-${n}.json`),
+  ...[1, 2, 3, 4].map((n) => `floor-pharmacy-${n}.json`),
+]
+const storeIdsOf = ({ storeId, storeIds = [storeId] }) => storeIds
 
 /** Seed partitions as setPartitions takes them; their products are linked by seedPartitionProducts. */
 const withoutProducts = (partitions) => partitions.map(({ productIds: _products, ...p }) => p)
@@ -115,30 +122,33 @@ export function seedProducts(db, lang = DEFAULT_LANG) {
 }
 
 /**
- * Link the products of the demo floor plans (`productIds` of the partitions in seed/<lang>/store-*.json) to those stores'
+ * Link the products of the demo floor plans (`productIds` of the partitions in the seed/<lang> plan files) to those stores'
  * partitions, found by plan item + partition name on the store's first floor. A partition that is missing or
  * renamed, or that already holds products, is left alone, and products that don't exist are skipped, so it is safe on
  * a DB that has data. Needs the products (seedProducts first). Call inside a transaction.
  * @param {string[]} [files] the floor plans to do; default: all of them
+ * @param {number[]} [onlyStores] only these of the floor plans' stores; default: all of them
  * @returns {number} links added
  */
-export function seedPartitionProducts(db, lang = DEFAULT_LANG, files = [STORE_FILE, ...FLOOR_PLANS]) {
+export function seedPartitionProducts(db, lang = DEFAULT_LANG, files = FLOOR_PLANS, onlyStores = null) {
   const find = db.prepare(
     `SELECT pp.id FROM plan_item_partitions pp JOIN plan_items pi ON pi.id = pp.plan_item_id
      WHERE pi.floor_id = (SELECT id FROM floors WHERE store_id = :storeId ORDER BY sort_order, id LIMIT 1)
-       AND pi.name = :item AND (:itemId IS NULL OR pi.id = :itemId) AND pp.name = :partition
+       AND pi.name = :item AND pp.name = :partition
        AND NOT EXISTS (SELECT 1 FROM partition_products x WHERE x.partition_id = pp.id)`,
   )
   const add = db.prepare('INSERT INTO partition_products (partition_id, product_id) SELECT ?, id FROM products WHERE id = ?')
   let added = 0
   for (const file of files) {
-    const { storeId = STORE_ID, planItems } = readSeed(lang, file)
-    for (const item of planItems) {
-      for (const { name, productIds } of item.partitions ?? []) {
-        if (!productIds) continue
-        // store 1000's plan items have fixed ids (one has no name)
-        const rows = find.all({ storeId, item: item.name ?? '', itemId: item.id ? Number(item.id) : null, partition: name })
-        for (const { id } of rows) for (const productId of productIds) added += add.run(id, productId).changes
+    const plan = readSeed(lang, file)
+    for (const storeId of storeIdsOf(plan)) {
+      if (onlyStores && !onlyStores.includes(storeId)) continue
+      for (const item of plan.planItems) {
+        for (const { name, productIds } of item.partitions ?? []) {
+          if (!productIds) continue
+          const rows = find.all({ storeId, item: item.name ?? '', partition: name })
+          for (const { id } of rows) for (const productId of productIds) added += add.run(id, productId).changes
+        }
       }
     }
   }
@@ -146,12 +156,12 @@ export function seedPartitionProducts(db, lang = DEFAULT_LANG, files = [STORE_FI
 }
 
 /**
- * Fill the first floor of the stores in FLOOR_PLANS (seed/<lang>/store-*.json: floor
+ * Fill the first floor of the stores in FLOOR_PLANS (seed/<lang>/store-*.json, floor-*.json: floor
  * size, plan items, catalog items placed on them) and publish those stores. A store that is missing or
  * whose first floor already has plan items is skipped. Adds the categories and products
  * that are missing first, since the items and partitions use them. Call inside a
  * transaction (seed does).
- * @returns {number} floor plans filled
+ * @returns {number} stores whose floor was filled
  */
 export function seedFloorPlans(db, lang = DEFAULT_LANG) {
   seedCategories(db, lang)
@@ -168,25 +178,30 @@ export function seedFloorPlans(db, lang = DEFAULT_LANG) {
   const addItem = db.prepare('INSERT INTO items (name, category_id, plan_item_id) VALUES (?, ?, ?)')
   let filled = 0
   for (const file of FLOOR_PLANS) {
-    const { storeId, floor, planItems, items } = readSeed(lang, file)
-    const floorId = firstFloor.get(storeId)?.id
-    if (floorId === undefined || hasItems.get(floorId)) continue
-    setFloor.run(floor.name, floor.width, floor.height, floorId)
-    publish.run(storeId) // the stores with a demo floor plan are published
-    const ids = new Map()
-    for (const p of planItems) {
-      const { lastInsertRowid } = addPlan.run(floorId, Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
-      // without "partitions" the plan item keeps the default "Partition 1" (DB trigger)
-      if (p.partitions) setPartitions(db, lastInsertRowid, withoutProducts(p.partitions))
-      ids.set(p.key, lastInsertRowid)
+    const plan = readSeed(lang, file)
+    const { floor, planItems, items } = plan
+    const filledStores = []
+    for (const storeId of storeIdsOf(plan)) {
+      const floorId = firstFloor.get(storeId)?.id
+      if (floorId === undefined || hasItems.get(floorId)) continue
+      setFloor.run(floor.name, floor.width, floor.height, floorId)
+      publish.run(storeId) // the stores with a demo floor plan are published
+      const ids = new Map()
+      for (const p of planItems) {
+        const { lastInsertRowid } = addPlan.run(floorId, Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
+        // without "partitions" the plan item keeps the default "Partition 1" (DB trigger)
+        if (p.partitions) setPartitions(db, lastInsertRowid, withoutProducts(p.partitions))
+        ids.set(p.key, lastInsertRowid)
+      }
+      for (const i of items) {
+        const planItemId = i.planItem ? ids.get(i.planItem) : null
+        if (planItemId === undefined) throw new Error(`${file}: no plan item with key ${i.planItem}`)
+        addItem.run(i.name, i.categoryId ?? null, planItemId)
+      }
+      filledStores.push(storeId)
     }
-    for (const i of items) {
-      const planItemId = i.planItem ? ids.get(i.planItem) : null
-      if (planItemId === undefined) throw new Error(`${file}: no plan item with key ${i.planItem}`)
-      addItem.run(i.name, i.categoryId ?? null, planItemId)
-    }
-    seedPartitionProducts(db, lang, [file])
-    filled++
+    seedPartitionProducts(db, lang, [file], filledStores)
+    filled += filledStores.length
   }
   return filled
 }
@@ -194,36 +209,18 @@ export function seedFloorPlans(db, lang = DEFAULT_LANG) {
 /** Load a language's whole demo set (seed/<lang>) into an empty DB. */
 export function seed(db, lang = DEFAULT_LANG) {
   const types = readSeed(lang, 'floorItemTypes.json')
-  const { store, floor, planItems } = readSeed(lang, STORE_FILE)
-  const { items } = readSeed(lang, 'catalog.json')
+  const { store, floor } = readSeed(lang, STORE_FILE)
 
   tx(db, () => {
     const addType = db.prepare('INSERT INTO floor_item_types (id, name, color) VALUES (?, ?, ?)')
     for (const t of Object.values(types)) addType.run(Number(t.id), t.name, t.color)
 
     seedChains(db, lang) // the sectors first: the demo store has its own
-    db.prepare(`INSERT INTO stores (id, name, sector_id, address1, city, provision_status)
-      VALUES (?, ?, ?, ?, ?, 'not-ready')`)
+    db.prepare(`INSERT INTO stores (id, name, sector_id, address1, city)
+      VALUES (?, ?, ?, ?, ?)`)
       .run(STORE_ID, store.name, store.sectorId, store.address1, store.city)
     db.prepare('INSERT INTO floors (id, store_id, name, width, height) VALUES (?, ?, ?, ?, ?)')
       .run(Number(floor.id), STORE_ID, floor.name, floor.width, floor.height)
-
-    const addPlan = db.prepare(
-      `INSERT INTO plan_items (id, floor_id, type_id, name, x, y, width, height, rotation)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    for (const p of planItems) {
-      addPlan.run(Number(p.id), Number(floor.id), Number(p.type), p.name ?? '', p.x, p.y, p.width, p.height, p.rotation ?? 0)
-    }
-
-    seedCategories(db, lang) // needs the sectors (seedChains)
-    seedProducts(db, lang)
-    // partitions link to categories: after seedCategories
-    for (const p of planItems) if (p.partitions) setPartitions(db, Number(p.id), withoutProducts(p.partitions))
-    seedPartitionProducts(db, lang, [STORE_FILE])
-
-    const addItem = db.prepare('INSERT INTO items (name, category_id, plan_item_id) VALUES (?, ?, ?)')
-    for (const i of items) addItem.run(i.name, i.categoryId ?? null, i.planItemId ?? null)
 
     seedStores(db, lang)
     seedFloorPlans(db, lang)

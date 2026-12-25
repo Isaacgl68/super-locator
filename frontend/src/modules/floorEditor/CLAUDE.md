@@ -1,7 +1,9 @@
 # Floor editor module
 
 Admin floor plan editor for one store. Paths are relative to this folder. Public parts (`index.js`):
-`FloorEditor`, `FloorSelect`, `FloorEditorStore`, `useFloorEditorStore`.
+`FloorEditor`, `FloorSelect`, `FloorEditorStore`, `useFloorEditorStore`. `viewer.js` exports what the end user app shows
+read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, also in the Toolbar), `locate`. There the store has
+`readOnly` (so `editable` is false), and `finding` / `found` highlight what the user looks for (`model/locate.js`).
 
 ## State
 - State is `FloorEditorStore` (`model/FloorEditorStore.js`), the root's `rootStore.floorEditor` sub-store (see
@@ -19,7 +21,7 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
   in two halves: `components/PlanItemList.jsx` on top (all plan items; search, type filter, sort by
   name/type/position; filter state kept in `PropertiesPanel` so it survives tab switches) and the selected item's
   fields below (empty state when nothing is selected). Selection is shared: picking a row selects the item and
-  `store.revealItem` pans the canvas to it if it is off screen; selecting on the canvas switches to the Items tab and
+  `store.revealItems` pans the canvas to it if it is off screen; selecting on the canvas switches to the Items tab and
   scrolls its row into view (unless the Partitions tab is open: it stays). A Partitions tab
   (`components/PartitionList.jsx`) edits the selected item's partitions, one card each (bordered, shadow lifts on hover; order = round badge; drop position = a line in the gap; 3 columns: drag handle | fields | delete, the side buttons centered in the card's height): drag handle (HTML5 drag and
   drop, the card is draggable only while the handle is pressed; Up/Down keys on the handle), name, relative width
@@ -49,8 +51,8 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
   `components/TypeSelect.jsx` picks a type in the Properties panel. `components/FloorTooltip.jsx` = delayed hover tooltip
   (lists the partitions when there are several).
 - Partitions (`item.partitions`, `[{ id, name, order, width, categoryIds, productIds }]`): side by side along the item's width, left to right
-  in the unrotated item; `width` is relative (share = width / sum). `geometry.partitionDividers` gives the split
-  offsets; `PlanItemShape` draws them as dashed lines. Store actions `addPartition`, `updatePartition`,
+  in the unrotated item; `width` is relative (share = width / sum). `geometry.partitionSpans` gives the part of
+  each; `PlanItemShape` draws the splits as dashed lines. Store actions `addPartition`, `updatePartition`,
   `removePartition` (keeps the last one), `movePartition` (by ±1) and `reorderPartition` (to an index); they renumber
   `order`. New ones get `new-N` ids too.
 - What a partition holds: categories, sub-categories and products, each picked on its own (a sub-category and some of its
@@ -58,7 +60,7 @@ Admin floor plan editor for one store. Paths are relative to this folder. Public
   them, from the store response; the sector's whole tree is never loaded here.
 - `PartitionContentsDialog.jsx` picks them in two lists: left the tree of the store's sector (`store.sectorId` = its
   `effectiveSectorId`; none = can't pick), loaded level by level or searched on the server like the categories page (shares
-  its `contentsOf`, `buildTree`, `contentsLoader`); right the picked ones as a tree (italic = not picked itself, its ×
+  its `CatalogTreeStore`, `contentsOf`); right the picked ones as a tree (italic = not picked itself, its ×
   removes all in it). + / × or a double-click moves a row. State: `model/CatalogPickerStore.js`, one per opening; Apply →
   `store.setPartitionContents` (stored by Save, like all edits), Cancel drops it.
 

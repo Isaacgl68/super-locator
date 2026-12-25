@@ -352,15 +352,35 @@ export async function deleteCategory(categoryId, signal) {
  *   chain: { id: string, name: string }|null, city: string|null, q: string|null, count: number }|null }>} filter = the store search the
  *   message is about, for `storeFinder.apply`; count = the stores it finds (at least 1)
  */
-export async function askChat(messages, signal) {
-  const res = await fetch(`${API}/chat`, {
+export const askChat = (messages, signal) => postChat('/chat', messages, signal);
+
+/**
+ * Ask the AI chat about one published store for the next reply: where things are in it.
+ * POST /super-api/stores/{storeId}/chat
+ * @param {string} storeId
+ * @param {{ role: 'user'|'assistant', content: string }[]} messages as in askChat
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{ message: string, findings: { type: 'category'|'product'|'item', id: string, name: string,
+ *   above: { id: string, name: string }[], via: { id: string, name: string }|null, planItemId?: string,
+ *   places: { name: string, floor: { id: string, name: string } }[] }[] }>} findings = what the message found (0..5), for
+ *   `floorPlan.show`; places = where it is (at least one); via = the category above it that is marked there instead of it
+ */
+export const askItemChat = (storeId, messages, signal) =>
+  postChat(`/stores/${encodeURIComponent(String(storeId))}/chat`, messages, signal);
+
+/** Throws an Error that also has `status` and `retryAfter` (seconds, when over a limit). */
+async function postChat(path, messages, signal) {
+  const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages }),
     signal,
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok || !body) throw new Error(body?.message || `Request failed ${res.status} ${res.statusText}`);
+  if (!res.ok || !body) {
+    const error = new Error(body?.message || `Request failed ${res.status} ${res.statusText}`);
+    throw Object.assign(error, { status: res.status, retryAfter: Number(res.headers.get('Retry-After')) || null });
+  }
   return body;
 }
 
@@ -369,6 +389,6 @@ const api = {
   getStores, getStore, createStore, updateStore, deleteStore, getFloorItemTypes, saveFloorPlan,
   getCategories, getCategoryProducts, createCategory, updateCategory, deleteCategory,
   getRootCategories, getSubCategories, searchCategories, searchCategoryTree, createProduct, updateProduct, deleteProduct,
-  searchRetailSectors, searchChains, searchCities, findStores, askChat,
+  searchRetailSectors, searchChains, searchCities, findStores, askChat, askItemChat,
 };
 export default api;
