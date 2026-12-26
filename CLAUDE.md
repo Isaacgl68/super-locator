@@ -54,6 +54,7 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | `frontend/src/modules/storeFinder/CLAUDE.md` | user app: find stores by type, chain, city (server-filtered selects), name or address |
 | `frontend/src/modules/floorPlan/CLAUDE.md` | user app: read-only floor plan of a published store, tree drop-down to find a category / product, highlight |
 | `frontend/src/modules/floorPlan3d/CLAUDE.md` | user app: the 3D view of that floor plan: scene, furniture builders, camera, quality levels |
+| `frontend/src/modules/walk/CLAUDE.md` | user app: the yellow figure (where the user is) and the dotted way to what was found, in 2D and 3D |
 | `frontend/src/modules/chat/CLAUDE.md` | user app: the two floating AI chats (find stores, find things in a store), limits, stop / retry, buttons under a reply |
 | `backend/CLAUDE.md` | backend commands/env, app setup, routes, static serving, tests |
 | `backend/src/db/CLAUDE.md` | SQLite schema + migrations, query modules, seed data |

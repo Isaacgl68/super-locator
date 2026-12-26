@@ -6,7 +6,8 @@ import FloorCanvas from '../components/FloorCanvas';
 import FloorTooltip from '../components/FloorTooltip';
 import MiniMap from '../components/MiniMap';
 
-const MainPanel = () => {
+/** `children` = more layers over the canvas (end user app: the user's figure and the way). */
+const MainPanel = ({ children }) => {
   const store = useFloorEditorStore();
   const containerRef = useRef(null);
   const fittedFloorId = useRef(null);
@@ -40,7 +41,7 @@ const MainPanel = () => {
   return (
     <div className="main-panel" ref={containerRef}>
       {/* ltr: the plan and its names are drawn the same in every language */}
-      <div className="floor-canvas" dir="ltr"><FloorCanvas /></div>
+      <div className="floor-canvas" dir="ltr"><FloorCanvas>{children}</FloorCanvas></div>
       <FloorTooltip />
       <MiniMap />
     </div>

@@ -39,6 +39,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `storeFinder` (user app): see `src/modules/storeFinder/CLAUDE.md`.
   - `floorPlan` (user app): see `src/modules/floorPlan/CLAUDE.md`.
   - `floorPlan3d` (user app): see `src/modules/floorPlan3d/CLAUDE.md`.
+  - `walk` (user app): see `src/modules/walk/CLAUDE.md`.
   - `chat` (user app): see `src/modules/chat/CLAUDE.md`.
 - `src/shared/`: used by both apps.
   - `api.js`: all backend calls (see below).

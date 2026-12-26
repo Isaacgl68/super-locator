@@ -3,14 +3,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { MathUtils } from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import turnOutside from './turnOutside.js';
-import { FRONT, MAX_POLAR, MIN_DISTANCE, MIN_POLAR, ViewMove, applyView, currentView, fitDepth, viewOf, viewOfFound } from './view.js';
+import { FRONT, MAX_POLAR, MIN_DISTANCE, MIN_POLAR, ViewMove, applyView, calm, currentView, fitDepth, viewOf, viewOfFound } from './view.js';
 
 const HEIGHT = 4; // of the furniture, to have it all in view
 const FAR_AWAY = 1.25; // how far one can go: times the distance that shows the whole floor
 const FOUND_POLAR = { min: MathUtils.degToRad(30), max: MathUtils.degToRad(60) }; // looking at what was found
 const margins = ({ width }) => (width < 500 ? { x: 14, top: 64, bottom: 28 } : { x: 48, top: 44, bottom: 36 });
-
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The camera and how it is moved: by hand (map controls), by the buttons (the handle given to `onReady`) and by itself to
