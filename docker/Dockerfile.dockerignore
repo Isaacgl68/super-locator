@@ -1,0 +1,21 @@
+# Only the two projects go to the build
+*
+!backend
+!frontend
+
+# Installed and built inside the image
+**/node_modules
+**/dist
+
+# Secrets are passed when the container runs
+**/.env
+**/.env.*
+
+# The local databases: the image makes its own from backend/seed
+backend/data
+
+# Not needed to build or run
+backend/test
+**/.playwright-cli
+**/*.log
+**/*.md

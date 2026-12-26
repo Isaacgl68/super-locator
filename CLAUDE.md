@@ -15,6 +15,9 @@ Two independent npm projects (no root package.json, no workspaces); run npm comm
 - `frontend/`: React 18 + Vite 7, Fluent UI v9, MobX, Konva (floor plan canvas), Sass.
 - `backend/`: Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13, no native build). ESM, no build step.
 - `scripts/dev.mjs`: dev runner for both servers.
+- `docker/`: the image of the single-server deployment, with the databases seeded at build. Build from the repo root:
+  `docker build -f docker/Dockerfile -t super-fe .` (`Dockerfile.dockerignore` lists what is sent: add new top-level folders the build needs).
+  `docker/compose.yaml` builds and runs it with `backend/.env` and a volume for the databases, on port 8080 (3001 is the dev backend).
 
 Dev runs two servers (Vite proxies `/super-api` to the backend). For simple deployment the backend also serves
 the built frontend from the same server (`cd frontend && npm run build`, then `cd backend && npm start`).

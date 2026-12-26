@@ -51,7 +51,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `AppHeader.jsx`: the admin app's top bar (`title`, optional `onBack`, `confirmLeave`, children on the right); like `UserHeader.jsx`, it ends with
     `DataLangSwitch.jsx`: US / Israeli flags (SVG; Windows has no flag emojis) that switch between the English and the
     Hebrew database. The user app's own texts change too, the admin app's stay in English.
-  - `dataLang.js`: `dataLang` = `en` (default) / `he`, from localStorage `super.dataLang`, read once per page load;
+  - `dataLang.js`: `dataLang` = `en` / `he`, from localStorage `super.dataLang` (not set yet: `he` in the user app, `en` in the admin app), read once per page load;
     `switchDataLang(lang)` stores it and reloads the page (so no store keeps the other database's data).
   - `DemoDisclaimer.jsx`: bottom bar of both apps saying the data is demo data and may not be real or current.
   - `TabbedPanel.jsx`: floating side panel card: slate title bar, vertical rail of icon tabs on the left (selected =
