@@ -8,10 +8,22 @@ const SAMPLE_RATE = 44100; // of the main voice, so it is played as it is
 /** Each character's own voice; the backend's agents speak of themselves in the same gender. */
 const VOICES = { bar: 'female', shimi: 'male' };
 
+const MUTED_KEY = 'super.chatMuted';
+
+function readMuted() {
+  try {
+    return window.localStorage.getItem(MUTED_KEY) === 'true';
+  } catch {
+    return false; // storage is blocked
+  }
+}
+
 /** Reads replies of the AI chats aloud, one at a time. `rootStore.speech`, shared by both chats. */
 export default class SpeechStore {
   /** What the server offers (see getSpeechMode); 'off' until it answers: no buttons. @type {'off'|'on'|'full'} */
   mode = 'off';
+  /** The user silenced both chats: no speech is requested from the server. Kept in localStorage. */
+  muted = readMuted();
   /** The message being read or prepared, or null. */
   message = null;
   loading = false;
@@ -29,6 +41,21 @@ export default class SpeechStore {
     }, { autoBind: true });
   }
 
+  get canPlay() {
+    return this.mode !== 'off' && !this.muted;
+  }
+
+  toggleMuted() {
+    this.muted = !this.muted;
+    if (this.muted) this.stop();
+    else if (this.mode === 'full') this.unlock(); // a reply may be on its way
+    try {
+      window.localStorage.setItem(MUTED_KEY, this.muted);
+    } catch {
+      // storage is blocked: kept until the page is reloaded
+    }
+  }
+
   *load() {
     try {
       this.mode = yield getSpeechMode();
@@ -39,7 +66,7 @@ export default class SpeechStore {
 
   /** A reply was asked for: silence the one before it. Called during the user's click, as unlock() needs. */
   onAsk() {
-    if (this.mode !== 'full') return;
+    if (this.mode !== 'full' || this.muted) return;
     this.stop();
     this.unlock();
   }
@@ -67,6 +94,7 @@ export default class SpeechStore {
 
   /** Read a message aloud in the character's voice, instead of the one being read. It is heard from its first chunk on. */
   *play(message, character) {
+    if (!this.canPlay) return;
     this.stop();
     this.unlock();
     const ctrl = new AbortController();

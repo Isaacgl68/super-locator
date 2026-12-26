@@ -155,6 +155,7 @@ test('replies are in the language of the app, each character in its own gender',
     const prompt = JSON.stringify(requests[0].body.messages[0].content)
     assert.match(prompt, new RegExp(`always write the message in ${language}`))
     assert.match(prompt, who)
+    assert.equal(prompt.includes('address the user in the plural'), language === 'Hebrew')
   }
 })
 

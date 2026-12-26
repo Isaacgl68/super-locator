@@ -43,7 +43,7 @@ const ItemChat = observer(function ItemChat() {
   return (
     <Chat store={itemChat} actionsOf={actionsOf} hideButton
       helper={{ name: t('chat.shimi'), ask: t('chat.askShimi'), color: C.blue, avatar: (className) => <Shimi className={className} /> }}
-      hint={t('chat.itemHint')} />
+      hint={t('chat.itemHint', { context: floorEditor.sectorId })} />
   );
 });
 

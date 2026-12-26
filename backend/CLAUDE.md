@@ -48,7 +48,7 @@ fields rather than rejecting them; patch bodies need at least one field).
 - AI chat, `POST /super-api/chat` (`src/routes/public/chat.js`): `{ messages: [{ role: user|assistant, content }] }` →
   `{ message, filter }`; `filter` = `{ sector: { id, name }|null, chain: { id, name }|null, city|null, q|null, count }` for the store finder, or null.
   The agent is in `src/ai/storeAgent.js` (what all agents share: `src/ai/agent.js`): OpenAI Agents SDK (`@openai/agents`; don't call the low-level `openai` client), on OpenRouter
-  (Chat Completions) or OpenAI (Responses API). One agent per data language, which always replies in that language, as its character (`speakAs`: Bar Code a woman, Shimi a man); its tools read that database: `list_store_types`,
+  (Chat Completions) or OpenAI (Responses API). One agent per data language, which always replies in that language, as its character (`speakAs`: Bar Code a woman, Shimi a man; in Hebrew the user is addressed in the plural, as their gender is unknown); its tools read that database: `list_store_types`,
   `list_chains`, `list_cities`, `count_stores`, `search_stores` (by name / address), and `answer_user`, which ends the run. The answer is a tool with `toolChoice: 'required'`, not
   an `outputType`: with a JSON response format the model answered without calling the tools. Filters are checked against the
   database (`resolveFilter`); a wrong or empty one goes back to the model as an error. No conversation is stored.

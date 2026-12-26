@@ -6,7 +6,7 @@ browser. There are two chats, each with its own agent on the backend and its own
   its "Show N stores" button applies it to `rootStore.storeFinder`.
 - Floor plan page, "Shimi on the Shelf": `ItemChat.jsx`, `rootStore.itemChat`, `POST /super-api/stores/:id/chat`: finds categories, products and items in that store. A reply has
   `findings` (0–5); each has a "Show X" button that highlights it (`rootStore.floorPlan.show`), with its exact
-  places from the data below it. The conversation is cleared on leaving the page.
+  places from the data below it. The conversation is cleared on leaving the page. Its hint's examples are by the store's type (`chat.itemHint_<sectorId>`: supermarket, pharmacy; plain `itemHint` = other types, without examples).
 
 What a reply gives to show is already checked by the backend.
 
@@ -15,7 +15,8 @@ What a reply gives to show is already checked by the backend.
   backend's limits. A reply arrives whole. After a failure `retry()` asks again; the error shown is by HTTP status, the server's message goes to the console.
 - `SpeechStore.js`: `rootStore.speech`, shared by both chats: reads a reply aloud (the "Listen" button under it, `POST /super-api/speech`), one at a
   time. `mode` from the server (`load()` in `main.jsx`): `off` = no button, `on` = only by the button, `full` = `ChatStore` also has each
-  reply read when it arrives (panel open). A 503 (key rejected) turns it `off`. The voices are fixed: Bar Code female, Shimi male;
+  reply read when it arrives (panel open). A 503 (key rejected) turns it `off`.
+  `muted` (speaker icon in the panel's header, both chats, kept in localStorage `super.chatMuted`) stops the voice, hides the "Listen" buttons and sends no speech requests. The voices are fixed: Bar Code female, Shimi male;
   the language is the text's own, and the agents always write in the app's. Recordings are kept per message. Closing the panel or clearing the conversation stops it.
 - `PcmPlayer.js`: plays the raw samples through Web Audio while they arrive, so a reply is heard from its first chunk.
 - `Chat.jsx`: the button and the panel of either chat (`store`, `hint`, `actionsOf(reply)` = the buttons under a reply; clicking one closes the panel;
