@@ -21,4 +21,5 @@ What a reply gives to show is already checked by the backend.
 - `PcmPlayer.js`: plays the raw samples through Web Audio while they arrive, so a reply is heard from its first chunk.
 - `Chat.jsx`: the button and the panel of either chat (`store`, `hint`, `actionsOf(reply)` = the buttons under a reply; clicking one closes the panel;
   `hideButton` where the page has its own button: the home page while its hero is on screen, the floor plan page always).
+  With an on-screen keyboard open the panel fills the visible part above it (over the page's header too), with a lower header (`KEYBOARD` styles).
   Enter sends, Shift+Enter = new line. Messages use `dir="auto"` (Hebrew / English).

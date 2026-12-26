@@ -18,6 +18,7 @@ const useStyles = makeStyles({
     borderTopStyle: 'solid',
     borderTopColor: tokens.colorNeutralStroke2,
     textAlign: 'center',
+    ':global(html[data-keyboard])': { display: 'none' }, // little height is left
   },
   icon: { flexShrink: 0, fontSize: '16px' },
 });
