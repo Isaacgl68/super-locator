@@ -9,12 +9,15 @@ import Highlight from '../categories/Highlight.jsx';
 import { contentsOf } from '../categories/tree.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
 
+const PHONE = '@media (max-width: 640px)';
 const INDENT = 24; // px per level = the chevron's width
 
 const useStyles = makeStyles({
-  trigger: { justifyContent: 'space-between', width: '100%', maxWidth: '340px', fontWeight: tokens.fontWeightRegular },
+  trigger: { justifyContent: 'space-between', width: '100%', height: '40px', [PHONE]: { paddingInline: '10px' }, fontWeight: tokens.fontWeightRegular },
   triggerText: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   placeholder: { color: tokens.colorNeutralForeground3 },
+  long: { [PHONE]: { display: 'none' } },
+  short: { display: 'none', [PHONE]: { display: 'inline' } },
   surface: {
     display: 'flex',
     flexDirection: 'column',
@@ -120,7 +123,12 @@ const CatalogDropdown = observer(function CatalogDropdown() {
       <PopoverTrigger disableButtonEnhancement>
         <Button className={styles.trigger} size="large" icon={<ChevronDownRegular />} iconPosition="after">
           <span className={mergeClasses(styles.triggerText, !finding && styles.placeholder)}>
-            {finding?.name ?? t('floorPlan.find')}
+            {finding?.name ?? (
+              <>
+                <span className={styles.long}>{t('floorPlan.find')}</span>
+                <span className={styles.short}>{t('floorPlan.findShort')}</span>
+              </>
+            )}
           </span>
         </Button>
       </PopoverTrigger>

@@ -12,7 +12,7 @@ First stage is a demo: no login (just separate end user and admin entry points) 
 
 ## Repository layout
 Two independent npm projects (no root package.json, no workspaces); run npm commands inside each:
-- `frontend/`: React 18 + Vite 7, Fluent UI v9, MobX, Konva (floor plan canvas), Sass.
+- `frontend/`: React 18 + Vite 7, Fluent UI v9, MobX, Konva (floor plan canvas), React Three Fiber (3D floor map), Sass.
 - `backend/`: Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13, no native build). ESM, no build step.
 - `scripts/dev.mjs`: dev runner for both servers.
 - `docker/`: the image of the single-server deployment, with the databases seeded at build. Build from the repo root:
@@ -53,6 +53,7 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, tree loaded level by level (sub-categories, products), table or cards, server search, dialogs |
 | `frontend/src/modules/storeFinder/CLAUDE.md` | user app: find stores by type, chain, city (server-filtered selects), name or address |
 | `frontend/src/modules/floorPlan/CLAUDE.md` | user app: read-only floor plan of a published store, tree drop-down to find a category / product, highlight |
+| `frontend/src/modules/floorPlan3d/CLAUDE.md` | user app: the 3D view of that floor plan: scene, furniture builders, camera, quality levels |
 | `frontend/src/modules/chat/CLAUDE.md` | user app: the two floating AI chats (find stores, find things in a store), limits, stop / retry, buttons under a reply |
 | `backend/CLAUDE.md` | backend commands/env, app setup, routes, static serving, tests |
 | `backend/src/db/CLAUDE.md` | SQLite schema + migrations, query modules, seed data |

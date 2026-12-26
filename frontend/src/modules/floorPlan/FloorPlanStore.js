@@ -1,8 +1,19 @@
-import { makeAutoObservable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import i18n from '../../i18n';
 import Loader from '../../state/Loader.js';
 import CatalogTreeStore from '../categories/CatalogTreeStore.js';
 import { locate } from '../floorEditor/viewer.js';
+
+const VIEW_KEY = 'super.floorView';
+
+/** The map the user looked at last: '2d' (also when they never chose) or '3d'. */
+function readView() {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d';
+  } catch {
+    return '2d'; // storage is blocked
+  }
+}
 
 /**
  * Floor plan page of the end user app (`rootStore.floorPlan`): a published store's floor plan, read-only, and the
@@ -16,6 +27,12 @@ export default class FloorPlanStore {
   isPickerOpen = false;
   /** Aborts the loading of another floor by show(). */
   floorCtrl = null;
+  /** '2d' = the floor editor's canvas, '3d' = modules/floorPlan3d. */
+  view = readView();
+  /** What the buttons of the open 3D map call ({ zoomBy, turnBy, front }); null = not open (yet). */
+  scene = null;
+  /** The 3D map can't be shown on this device; said once, over the 2D map. */
+  failed3d = false;
 
   constructor(root) {
     this.root = root;
@@ -26,7 +43,7 @@ export default class FloorPlanStore {
       runInAction(() => { this.tree = floorEditor.sectorId ? new CatalogTreeStore(floorEditor.sectorId) : null; });
       return true;
     });
-    makeAutoObservable(this, { root: false, loader: false, floorCtrl: false }, { autoBind: true });
+    makeAutoObservable(this, { root: false, loader: false, floorCtrl: false, scene: observable.ref }, { autoBind: true });
   }
 
   /** The store's plan is loaded and may be shown. */
@@ -34,6 +51,26 @@ export default class FloorPlanStore {
 
   /** Its name for the header; null until loaded. */
   get storeName() { return this.ready ? this.root.floorEditor.storeInfo.name : null; }
+
+  /** Flip between the 2D and the 3D map; remembered for the next visit. */
+  flipView() {
+    this.view = this.view === '3d' ? '2d' : '3d';
+    this.failed3d = false;
+    this.root.floorEditor.setHover(null);
+    try {
+      window.localStorage.setItem(VIEW_KEY, this.view);
+    } catch { /* storage is blocked: only for this visit */ }
+  }
+
+  setScene(scene) { this.scene = scene; }
+
+  /** The 3D map doesn't work here: back to 2D (the user's choice stays, it may work next time). */
+  fail3d() {
+    this.view = '2d';
+    this.failed3d = true;
+  }
+
+  dismissFailed3d() { this.failed3d = false; }
 
   open(storeId) {
     this.close();

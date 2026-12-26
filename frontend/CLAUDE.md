@@ -1,6 +1,6 @@
 # Frontend
 
-React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-icons`), MobX, `konva` + `react-konva`, i18next + `react-i18next`, Sass.
+React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-icons`), MobX, `konva` + `react-konva`, `three` + `@react-three/fiber` 8 (3D map, loaded on demand), i18next + `react-i18next`, Sass.
 
 ## Commands (`cd frontend`)
 - `npm run dev`: Vite dev server (needs the backend on `localhost:3001`: `vite.config.js` proxies `/super-api`)
@@ -11,7 +11,7 @@ React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-
 Vite multi-page (`build.rollupOptions.input` in `vite.config.js`):
 - `index.html` → `src/apps/user/` = end user app, the default: `/` = home page (`HomePage.jsx`): the hero (`modules/home`), the store finder (`modules/storeFinder`) and an AI chat (`modules/chat`),
   `/?storeId=1000` = that store's read-only floor plan with a category / product search (`modules/floorPlan`) and its own AI chat.
-  `main.jsx` provides a `UserRootStore` (`src/state/`), without the admin modules, and loads the fonts and theme. `UserHeader.jsx` = its top bar (on the home page inside the scrolled part: on a phone it scrolls away, else it is sticky).
+  `main.jsx` provides a `UserRootStore` (`src/state/`), without the admin modules, and loads the fonts and theme. `UserHeader.jsx` = its top bar, on the store page one low bar with the page's `tools` in it, to leave the height to the map (on the home page inside the scrolled part: on a phone it scrolls away, else it is sticky).
 - `admin/index.html` → `src/apps/admin/` = admin app at `/admin/`.
 
 Any `/admin...` path without a file extension gets the admin page: in dev the `adminFallback` plugin in
@@ -38,6 +38,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `home` (user app): `HomeHero.jsx`, the big question and the helpers on a shelf.
   - `storeFinder` (user app): see `src/modules/storeFinder/CLAUDE.md`.
   - `floorPlan` (user app): see `src/modules/floorPlan/CLAUDE.md`.
+  - `floorPlan3d` (user app): see `src/modules/floorPlan3d/CLAUDE.md`.
   - `chat` (user app): see `src/modules/chat/CLAUDE.md`.
 - `src/shared/`: used by both apps.
   - `api.js`: all backend calls (see below).

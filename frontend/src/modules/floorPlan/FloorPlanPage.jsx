@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { observer } from 'mobx-react';
-import { Button, MessageBar, MessageBarBody, Spinner, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, MessageBar, MessageBarActions, MessageBarBody, Spinner, makeStyles, tokens } from '@fluentui/react-components';
 import { Trans, useTranslation } from 'react-i18next';
 import { DismissRegular } from '@fluentui/react-icons';
 import Name from '../../i18n/Name.jsx';
@@ -8,7 +8,10 @@ import { useRootStore } from '../../state/RootStoreContext.js';
 import { C } from '../../shared/characters/palette.js';
 import { ItemChat } from '../chat';
 import { FloorView, ViewButtons } from '../floorEditor/viewer.js';
-import HelperShelf from './HelperShelf.jsx';
+import ViewButtons3D from '../floorPlan3d/ViewButtons3D.jsx';
+import FailBoundary from './FailBoundary.jsx';
+
+const FloorView3D = lazy(() => import('../floorPlan3d')); // brings three.js: only for those who open it
 
 const MAX_PLACES = 3; // named in the result line; all are highlighted
 
@@ -36,6 +39,8 @@ const useStyles = makeStyles({
   },
   clear: { flexShrink: 0, color: 'inherit' },
   floor: { position: 'relative', flex: 1, minHeight: 0, display: 'flex' },
+  loading3d: { flex: 1 },
+  failed3d: { position: 'absolute', insetInline: '12px 64px', bottom: '12px', zIndex: 1 },
   view: {
     position: 'absolute',
     top: tokens.spacingVerticalM,
@@ -72,7 +77,8 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { floorPlan: store, floorEditor } = useRootStore();
-  const { loader, ready } = store;
+  const { loader, ready, scene } = store;
+  const is3d = store.view === '3d';
 
   useEffect(() => {
     store.open(storeId);
@@ -90,9 +96,14 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
 
   return (
     <section className={styles.root}>
-      <HelperShelf />
       <div className={styles.floor}>
-        <FloorView />
+        {is3d ? (
+          <FailBoundary onFail={store.fail3d}>
+            <Suspense fallback={<Spinner className={styles.loading3d} label={t('floorPlan.loading3d')} />}>
+              <FloorView3D onReady={store.setScene} onFail={store.fail3d} />
+            </Suspense>
+          </FailBoundary>
+        ) : <FloorView />}
         <div className={floorEditor.finding ? styles.result : undefined}>
           <span role="status"><Result /></span>
           {floorEditor.finding && (
@@ -100,7 +111,17 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
               aria-label={t('floorPlan.clearSearch')} title={t('common.clear')} onClick={store.clear} />
           )}
         </div>
-        <div className={styles.view}><ViewButtons /></div>
+        <div className={styles.view}>
+          {is3d ? <ViewButtons3D scene={scene} /> : <ViewButtons />}
+        </div>
+        {store.failed3d && (
+          <MessageBar className={styles.failed3d} intent="warning">
+            <MessageBarBody>{t('floorPlan.no3d')}</MessageBarBody>
+            <MessageBarActions containerAction={(
+              <Button appearance="transparent" icon={<DismissRegular />} aria-label={t('common.close')} onClick={store.dismissFailed3d} />
+            )} />
+          </MessageBar>
+        )}
         <ItemChat />
       </div>
     </section>
