@@ -11,7 +11,8 @@ import { FloorView, ViewButtons } from '../floorEditor/viewer.js';
 import ViewButtons3D from '../floorPlan3d/ViewButtons3D.jsx';
 import FailBoundary from './FailBoundary.jsx';
 
-const FloorView3D = lazy(() => import('../floorPlan3d')); // brings three.js: only for those who open it
+const load3d = () => import('../floorPlan3d'); // brings three.js: not for those who chose 2D
+const FloorView3D = lazy(load3d);
 
 const MAX_PLACES = 3; // named in the result line; all are highlighted
 
@@ -84,6 +85,11 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
     store.open(storeId);
     return store.close;
   }, [store, storeId]);
+
+  // Loaded together with the store, not after it. If it fails, FailBoundary shows the 2D map.
+  useEffect(() => {
+    if (is3d) load3d().catch(() => {});
+  }, [is3d]);
 
   if (loader.error) {
     return (

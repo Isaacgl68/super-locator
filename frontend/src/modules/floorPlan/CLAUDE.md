@@ -8,8 +8,8 @@ product; the partitions that have it are highlighted. Opened by the "Enter this 
   only here: the public `GET /stores/:id` answers for every store (the admin's editor uses it too).
 - The canvas is the floor editor's, imported from `floorEditor/viewer.js` (not `index.js`, which has the editor). Its state
   is `rootStore.floorEditor`, in this app a `FloorEditorStore` with `readOnly`: nothing can be edited or selected.
-- 2D or 3D: `FlipViewButton.jsx`, shown in the header by `UserApp` (short text on a phone; `store.view`, remembered in localStorage `super.floorView`; 2D at first). 3D = `modules/floorPlan3d`,
-  loaded when first opened; if it can't be shown (`FailBoundary.jsx`, `store.fail3d`) the page goes back to 2D with a message. Search and chat work the same in both.
+- 2D or 3D: `FlipViewButton.jsx`, shown in the header by `UserApp` (short text on a phone; `store.view`, remembered in localStorage `super.floorView`; 3D at first). 3D = `modules/floorPlan3d`,
+  loaded together with the store, but not for those who chose 2D; if it can't be shown (`FailBoundary.jsx`, `store.fail3d`) the page goes back to 2D with a message. Search and chat work the same in both.
 - Highlight: `floorEditor.setFinding({ type, id, name, above })` → `floorEditor.found` = `{ spots, via }`
   (`floorEditor/model/locate.js`), drawn by `PlanItemShape` and `MiniMap`; the rest is faded. The view zooms to
   all of it; clearing the search shows the whole floor again. A category is found by anything

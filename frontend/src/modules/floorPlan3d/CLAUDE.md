@@ -1,9 +1,9 @@
 # 3D floor map (end user app)
 
-The store page's second view of the floor: the flip button in the header (`modules/floorPlan/FlipViewButton.jsx`) makes `FloorPlanPage.jsx` show this instead of the 2D canvas.
+The store page's default view of the floor: the flip button in the header (`modules/floorPlan/FlipViewButton.jsx`) makes `FloorPlanPage.jsx` show this or the 2D canvas.
 React Three Fiber 8 (for React 18) + `three`; no drei, no model files: all furniture is built in code.
 
-- **Loaded only when opened:** the page imports `index.js` with `lazy()`; it brings three.js (own chunk, about 200 kB gzip). `ViewButtons3D.jsx` is
+- **Not loaded for those who chose 2D:** the page imports `index.js` with `lazy()`; it brings three.js (own chunk, about 200 kB gzip). `ViewButtons3D.jsx` is
   imported directly by the page and must not import three.js.
 - **State** is `rootStore.floorEditor` as in 2D (`planItems`, `floorItemTypes`, `floorData`, `found`, `hover`, `viewSize`); the camera is not in a store.
   `floorPlan.view` = `'2d'` / `'3d'` (localStorage `super.floorView`), `floorPlan.scene` = what the buttons call (`{ zoomBy, turnBy, front, stats }`,
