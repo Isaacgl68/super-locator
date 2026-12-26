@@ -20,7 +20,7 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
   `STATIC_DIR` (default `frontend/dist`, served if it exists), AI chat: `AI_PROVIDER` (`openrouter`, the default, needs
   `OPENROUTER_API_KEY` + `SELECTED_MODEL`; `openai` needs `OPENAI_API_KEY` + `OPENAI_MODEL`),
   `OPENAI_TRACING` (default false; `true` = trace the chat to OpenAI, with either provider, needs `OPENAI_API_KEY`),
-  `CHAT_RATE_PER_MINUTE` (10), `CHAT_RATE_PER_DAY` (100), `CHAT_TOTAL_PER_DAY` (1000),
+  `CHAT_RATE_PER_MINUTE` (10), `CHAT_RATE_PER_DAY` (100), `CHAT_TOTAL_PER_DAY` (1000), `CLIENT_IP_HEADER` (none; for the limits per visitor behind a proxy),
   text to speech: `SPEECH_PAID_FALLBACK` (false), `TTL_SOUND` (`off`, the default, or `false`; `on` = by a button; `full` = also by itself), `GEMINI_API_KEY`, `GEMINI_TTS_MODEL` (`gemini-3.8-flash-lite-tts`, tried first), `SPEECH_RATE_PER_MINUTE` (10), `SPEECH_RATE_PER_DAY` (100), `SPEECH_TOTAL_PER_DAY` (1000).
   Resolved in `src/config.js`. `src/server.js` loads `backend/.env` (template: `.env_example`) before that; `node --watch` doesn't
   notice changes to it, so restart.
@@ -66,7 +66,8 @@ fields rather than rejecting them; patch bodies need at least one field).
   No token limit on replies; only the prompt keeps them short (1–3 sentences).
   503 = no key/model, 502 = the AI service failed or no answer; a client that leaves aborts the request. No auth yet.
   Rate limits (429 + `Retry-After`; `src/plugins/chatLimits.js`, `@fastify/rate-limit`): per IP a minute and a day, and a total a day,
-  shared by both chats and both languages, in memory. Behind a reverse proxy all visitors have its IP: set Fastify's `trustProxy` when deploying there.
+  shared by both chats and both languages, in memory. Behind a reverse proxy all visitors have its IP: `CLIENT_IP_HEADER` names the header with theirs
+  (Render: `cf-connecting-ip`, which Cloudflare sets and refuses from visitors; not `x-forwarded-for`, which they can fake). An IPv6 /64 counts as one visitor.
   The tests use a fake model, so after changing the prompt or tools also try real questions.
 - Text to speech, `POST /super-api/speech` (`src/routes/public/speech.js`, `src/ai/speech.js`): `{ text (max 2000), gender: female|male }` → raw samples
   (`audio/l16;rate=...`), streamed as they are made, by the first model that can: HeyGen Voice Turbo free on OpenRouter (`OPENROUTER_API_KEY`), Gemini's (Interactions API), HeyGen paid (only with

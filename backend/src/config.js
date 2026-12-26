@@ -92,6 +92,12 @@ export const resolveChatLimits = () => ({
   totalPerDay: countEnv('CHAT_TOTAL_PER_DAY', 1000),
 })
 
+/**
+ * CLIENT_IP_HEADER env: the request header with the visitor's IP address, when the server is behind a proxy (else all visitors
+ * have the proxy's address and share the limits). Only a header that the proxy sets itself, as a visitor can send any other.
+ */
+export const resolveClientIpHeader = () => process.env.CLIENT_IP_HEADER?.trim().toLowerCase() || undefined
+
 /** Text to speech limits, in recordings, like those of the chat. */
 export const resolveSpeechLimits = () => ({
   perMinute: countEnv('SPEECH_RATE_PER_MINUTE', 10),

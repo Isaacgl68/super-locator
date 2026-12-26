@@ -4,13 +4,13 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { getGlobalTraceProvider } from '@openai/agents'
 import { buildApp } from '../src/app.js'
-import { resolveAi, resolveChatLimits } from '../src/config.js'
+import { resolveAi, resolveChatLimits, resolveClientIpHeader } from '../src/config.js'
 
 // The AI chat against a fake OpenRouter / OpenAI (no network, no key), on the seed data.
 let fake, app, base, requests, respond
 const NO_LIMITS = { perMinute: 1000, perDay: 1000, totalPerDay: 1000 }
-const build = (ai, limits = NO_LIMITS) =>
-  buildApp({ dbFiles: { en: ':memory:', he: ':memory:' }, staticDir: '/nonexistent', logger: false, ai, limits })
+const build = (ai, limits = NO_LIMITS, clientIpHeader = undefined) =>
+  buildApp({ dbFiles: { en: ':memory:', he: ':memory:' }, staticDir: '/nonexistent', logger: false, ai, limits, clientIpHeader })
 
 before(async () => {
   fake = createServer(async (req, res) => {
@@ -440,7 +440,43 @@ test('messages are limited per visitor and in total', async (t) => {
   assert.deepEqual(await say('1.1.1.1'), ok)
 })
 
+test('behind a proxy, visitors are told apart by the address in CLIENT_IP_HEADER', async (t) => {
+  respond = (res) => call('answer_user', { message: 'Hi', filter: null })(res)
+  const limitedBy = async (header) => {
+    const limited = await build(
+      { apiKey: 'k', model: 'm', baseURL: `http://127.0.0.1:${fake.address().port}/v1` }, { ...NO_LIMITS, perMinute: 1 }, header)
+    t.after(() => limited.close())
+    return async (headers) => // always from the same address: the proxy's
+      (await limited.inject({ method: 'POST', url: '/super-api/chat', payload: { messages: hello }, headers })).statusCode
+  }
+
+  const say = await limitedBy('cf-connecting-ip')
+  const from = (ip) => say({ 'cf-connecting-ip': ip })
+  assert.equal(await from('1.1.1.1'), 200)
+  assert.equal(await from('2.2.2.2'), 200)
+  assert.equal(await from('1.1.1.1'), 429)
+  assert.equal(await say({ 'cf-connecting-ip': '1.1.1.1', 'x-forwarded-for': '9.9.9.9' }), 429)
+  // IPv6: the same /64 network is one visitor
+  assert.equal(await from('2001:db8:1:2::1'), 200)
+  assert.equal(await from('2001:DB8:1:2:aaaa:bbbb:cccc:dddd'), 429)
+  assert.equal(await from('2001:db8:1:3::1'), 200)
+  assert.equal(await from('2001:db8::1'), 200)
+  assert.equal(await from('2001:db8:0:0:5::1'), 429)
+  // no address in it: they share the connection's
+  assert.equal(await say({}), 200)
+  assert.equal(await from('not an address'), 429)
+
+  // without the setting a visitor can't choose an address
+  const direct = await limitedBy(undefined)
+  assert.equal(await direct({ 'cf-connecting-ip': '1.1.1.1' }), 200)
+  assert.equal(await direct({ 'cf-connecting-ip': '2.2.2.2' }), 429)
+})
+
 test('chat limits come from the env', (t) => {
+  setEnv(t, { CLIENT_IP_HEADER: ' CF-Connecting-IP ' })
+  assert.equal(resolveClientIpHeader(), 'cf-connecting-ip')
+  process.env.CLIENT_IP_HEADER = ''
+  assert.equal(resolveClientIpHeader(), undefined)
   setEnv(t, { CHAT_RATE_PER_MINUTE: undefined, CHAT_RATE_PER_DAY: '', CHAT_TOTAL_PER_DAY: '50' })
   assert.deepEqual(resolveChatLimits(), { perMinute: 10, perDay: 100, totalPerDay: 50 })
   for (const bad of ['0', '-1', 'many', '1.5']) {
