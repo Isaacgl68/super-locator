@@ -32,7 +32,8 @@ read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, als
   `GRID_UNIT_SIZE` (50px, `model/constants.js`) in stage coordinates.
 - Viewport lives in the store: `zoomLevel` (0.32–2 = a grid square is 16–100px on screen,
   `MIN_SQUARE_PX`/`MAX_SQUARE_PX` in `FloorEditorStore.js`; a big floor may not fit whole and is panned; with `readOnly` `minZoom` goes down to what fits the whole floor), `stagePos`,
-  `viewSize`. `zoomTo(level, point)` zooms around a screen point (wheel, toolbar); dragging empty space pans;
+  `viewSize`. `zoomTo(level, point)` zooms around a screen point (wheel, toolbar); two fingers zoom and pan (`components/usePinchZoom.js`
+  → `store.pinch`; Konva doesn't get those touches); dragging empty space pans;
   `fitFloor()` fits the whole floor, and `autoFit` re-fits on resize until the user zooms/pans. `setFinding` (end user app) zooms to the
   rectangle around all that was found (`zoomToItems`, not closer than `FOUND_ZOOM`); `fitsFound` = autoFit is for that, not the whole floor.
 - Grid: always 1 square = 1 grid unit (items line up with it), drawn as two `Shape` paths: light lines every
@@ -51,7 +52,8 @@ read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, als
 - Drag/resize/rotate snap via `snapCenter` (bounding box on grid lines, kept inside the floor). One Konva
   `Transformer` is attached to `store.selectedItemId`. `type` ids refer to `store.floorItemTypes` (colors);
   `components/TypeSelect.jsx` picks a type in the Properties panel. `components/FloorTooltip.jsx` = delayed hover tooltip
-  (lists the partitions when there are several).
+  (lists the partitions when there are several); with `readOnly` a tap or click shows it at once (touch screens have no hover), and a tap
+  beside the items, pan or zoom hides it.
 - Partitions (`item.partitions`, `[{ id, name, order, width, categoryIds, productIds }]`): side by side along the item's width, left to right
   in the unrotated item; `width` is relative (share = width / sum). `geometry.partitionSpans` gives the part of
   each; `PlanItemShape` draws the splits as dashed lines. Store actions `addPartition`, `updatePartition`,

@@ -10,5 +10,6 @@
   > .floor-canvas {
     position: absolute;
     inset: 0;
+    touch-action: none; // pinch zooms the floor, not the page
   }
 }

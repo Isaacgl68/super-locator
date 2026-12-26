@@ -34,8 +34,8 @@ const fmt = (n) => Math.round(n * 100) / 100;
 const clamp = (v, min, max) => (max < min ? min : Math.min(max, Math.max(min, v)));
 
 /**
- * HTML tooltip over the floor canvas for the plan item under the mouse.
- * Appears after SHOW_DELAY_MS, centered above the cursor (below it when there
+ * HTML tooltip over the floor canvas for the plan item under the mouse, or the tapped one.
+ * Appears after SHOW_DELAY_MS (a tapped one at once), centered above the cursor (below it when there
  * is no room above), and kept inside the canvas.
  */
 const FloorTooltip = observer(() => {
@@ -45,6 +45,7 @@ const FloorTooltip = observer(() => {
   const ref = useRef(null);
   const { hover, viewSize } = store;
   const hoverId = hover?.id ?? null;
+  const now = Boolean(hover?.now);
 
   // Restart the delay whenever the hovered item changes.
   const [shownId, setShownId] = useState(null);
@@ -54,6 +55,9 @@ const FloorTooltip = observer(() => {
     const t = setTimeout(() => setShownId(hoverId), SHOW_DELAY_MS);
     return () => clearTimeout(t);
   }, [hoverId]);
+
+  // Clicked while the delay runs: stays shown when the mouse then moves on the item.
+  useEffect(() => { if (now) setShownId(hoverId); }, [now, hoverId]);
 
   const item = shownId != null && shownId === hoverId
     ? store.planItems.find(i => i.id === hoverId)

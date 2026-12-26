@@ -4,6 +4,7 @@ import { observer } from 'mobx-react';
 import { useFloorEditorStore } from '../model';
 import { GRID_UNIT_SIZE as U } from '../model/constants';
 import PlanItemShape from './PlanItemShape.jsx';
+import usePinchZoom from './usePinchZoom.js';
 
 const WHEEL_ZOOM_STEP = 1.1;
 const ROTATION_SNAPS = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -101,6 +102,9 @@ const SelectionTransformer = observer(() => {
 const FloorCanvas = observer(() => {
   const store = useFloorEditorStore();
   const { viewSize, zoomLevel, stagePos, found } = store;
+  const stageRef = useRef(null);
+  const ready = Boolean(viewSize.width && viewSize.height);
+  usePinchZoom(stageRef, store, ready);
   // The found items last, so their outlines are on top.
   const planItems = found
     ? [...store.planItems].sort((a, b) => found.spots.has(a.id) - found.spots.has(b.id))
@@ -119,10 +123,11 @@ const FloorCanvas = observer(() => {
     if (e.target === e.target.getStage()) store.setStagePos(e.target.position());
   };
 
-  if (!viewSize.width || !viewSize.height) return null;
+  if (!ready) return null;
 
   return (
     <Stage
+      ref={stageRef}
       width={viewSize.width}
       height={viewSize.height}
       scaleX={zoomLevel}
@@ -131,6 +136,8 @@ const FloorCanvas = observer(() => {
       y={stagePos.y}
       draggable
       onWheel={onWheel}
+      // A tap that no item took (see PlanItemShape): beside the items.
+      onTap={() => store.setHover(null)}
       onDragStart={() => store.setHover(null)}
       onDragEnd={onStageDragEnd}
     >
