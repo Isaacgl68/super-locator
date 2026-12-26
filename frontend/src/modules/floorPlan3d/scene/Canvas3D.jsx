@@ -43,7 +43,7 @@ export default function Canvas3D({ size, quality, label, onFail, children }) {
       size: { ...size, top: 0, left: 0 },
       dpr: [1, quality.dpr],
       shadows: quality.shadows ? 'percentage' : false,
-      camera: { fov: FOV, near: 1, far: 1500 },
+      camera: { fov: FOV, near: 1, far: 1500 }, // the depth is then fitted to the store (fitDepth)
       gl: { antialias: quality.antialias, toneMapping: NeutralToneMapping, powerPreference: 'high-performance' },
     });
     root.render(<FailBoundary onFail={onFail}>{children}</FailBoundary>);

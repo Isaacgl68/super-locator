@@ -107,7 +107,7 @@ export default function Floor({ floor, places, quality }) {
         {quality.standard ? <meshStandardMaterial map={tiles} roughness={0.55} /> : <meshLambertMaterial map={tiles} />}
       </mesh>
       {/* The slab it stands on */}
-      <mesh position={[w / 2, -0.42, h / 2]}>
+      <mesh position={[w / 2, -0.5, h / 2]}>
         <boxGeometry args={[w + 0.7, 0.8, h + 0.7]} />
         <Material color="#c9cfca" />
       </mesh>

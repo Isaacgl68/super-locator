@@ -31,6 +31,8 @@ React Three Fiber 8 (for React 18) + `three`; no drei, no model files: all furni
 - `index.js`: plan item type id → `[builder, options]`; unknown types get `block`. `height` is also where the name, pin and frame go.
 - A builder gets a `Piece` (`kit.js`): x along the width, z = depth with the front at +, y up; `box` / `tube` / `ball` / `row` add parts, `part: span.id` = belongs
   to that partition (for the highlight). `accent` = the type's 2D color. `detailed` false = fewer parts. Random only from `p.random` / `p.goods(span)`, so a store always looks the same.
+- Faces in one plane flicker (z-fighting). `Piece.box` moves a face out a little when it would lie in the plane of an earlier box's, so the later box is seen;
+  goods (`part`) and other shapes aren't checked: keep them at least 0.01 apart. `fitDepth` (`scene/view.js`) keeps the camera's near / far close to the store for the same reason.
 - `facing.js`: the plan doesn't say which way an item faces: the front is the side with more free floor; `twoSided` ones in the open get two fronts.
 
 ## Checking a change

@@ -56,6 +56,25 @@ export function randomFrom(seed) {
 }
 
 const QUARTER = Math.PI / 2;
+const APART = 0.012; // between faces that would lie in one plane
+
+/**
+ * Two faces in one plane flicker when the camera moves: the graphics card can't tell which is in front. So where a face of
+ * a new box would lie in the plane of an earlier box's, over it and in another color, it is moved out a little.
+ * @param {object[]} boxes the earlier ones: { min: [x, y, z], max, look }; the new one is added
+ */
+function keepApart(boxes, box) {
+  const { min, max, look } = box;
+  const over = (o, axis) => min[axis] < o.max[axis] && max[axis] > o.min[axis];
+  const others = boxes.filter((o) => o.look !== look);
+  for (let axis = 0; axis < 3; axis++) {
+    const near = others.filter((o) => over(o, (axis + 1) % 3) && over(o, (axis + 2) % 3));
+    while (near.some((o) => Math.abs(o.max[axis] - max[axis]) < APART * 0.9)) max[axis] += APART;
+    if (axis === 1) continue; // nobody looks from below
+    while (near.some((o) => Math.abs(o.min[axis] - min[axis]) < APART * 0.9)) min[axis] -= APART;
+  }
+  boxes.push(box);
+}
 
 /**
  * One piece of furniture (or one side of a two-sided one) while it is built: x = along its width, 0 in the middle;
@@ -75,6 +94,7 @@ export class Piece {
     Object.assign(this, { batch, frame, w, d, spans, accent, exit, detailed, itemId });
     this.random = randomFrom(hash(String(itemId)));
     this.goodsOf = new Map();
+    this.boxes = []; // of the furniture itself, for keepApart
   }
 
   /** Any part; y is its middle. */
@@ -84,7 +104,16 @@ export class Piece {
 
   /** A box standing at height y. */
   box(x, y, z, w, h, d, color, options) {
-    this.part('box', x, y + h / 2, z, w, h, d, color, options);
+    if (options?.part) { // goods: many, and they stand inside
+      this.part('box', x, y + h / 2, z, w, h, d, color, options);
+      return;
+    }
+    const min = [x - w / 2, y, z - d / 2];
+    const max = [x + w / 2, y + h, z + d / 2];
+    keepApart(this.boxes, { min, max, look: `${color}/${options?.m}` });
+    const middle = min.map((a, i) => (a + max[i]) / 2);
+    const size = min.map((a, i) => max[i] - a);
+    this.part('box', ...middle, ...size, color, options);
   }
 
   /** A cylinder standing at height y; `axis` x or z = lying, with y its middle. */
