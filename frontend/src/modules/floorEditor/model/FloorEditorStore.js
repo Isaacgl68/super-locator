@@ -36,13 +36,13 @@ function planPayload(floor, planItems) {
   };
 }
 
-/** The rectangle around plan items, in grid units. */
-function boundsOf(items) {
+/** The rectangle around plan items, and points if any, in grid units. */
+function boundsOf(items, points = []) {
   const boxes = items.map((item) => {
     const c = center(item);
     const h = halfExtents(item.width, item.height, item.rotation);
     return { left: c.x - h.x, top: c.y - h.y, right: c.x + h.x, bottom: c.y + h.y };
-  });
+  }).concat(points.map(({ x, y }) => ({ left: x, top: y, right: x, bottom: y })));
   return {
     left: Math.min(...boxes.map(b => b.left)),
     top: Math.min(...boxes.map(b => b.top)),
@@ -98,6 +98,8 @@ export default class FloorEditorStore {
   savedPlan = null;
   // The category, product or item being looked for on the floor ({ type, id, name, above }, see locate.js); null = none.
   finding = null;
+  // Gives points ({ x, y }) to show together with what was found: the way to it (set by modules/walk; not observable).
+  alsoInView = () => [];
   // While true the floor plan is read-only: user edits are ignored (see editable).
   saving = false;
 
@@ -440,12 +442,12 @@ export default class FloorEditorStore {
       this.centerOn(c.x, c.y);
     }
   }
-  /** Zoom so the plan items are all in view, in the middle: to the rectangle around them, but not closer than FOUND_ZOOM. */
-  zoomToItems(ids) {
+  /** Zoom so the plan items (and points) are all in view, in the middle: to the rectangle around them, but not closer than FOUND_ZOOM. */
+  zoomToItems(ids, points) {
     const items = this.planItems.filter(i => ids.includes(i.id));
     const { width, height } = this.viewSize;
     if (!items.length || !width || !height) return;
-    const { left, top, right, bottom } = boundsOf(items);
+    const { left, top, right, bottom } = boundsOf(items, points);
     const room = (size) => Math.max(size - 2 * FOUND_MARGIN_PX, size / 2);
     const fit = Math.min(room(width) / (right - left), room(height) / (bottom - top)) / GRID_UNIT_SIZE;
     this.zoomLevel = Math.max(this.minZoom, Math.min(FOUND_ZOOM, fit));
@@ -454,7 +456,7 @@ export default class FloorEditorStore {
   }
   /** Fit what autoFit is for: what was found, else the whole floor. */
   fitView() {
-    if (this.fitsFound && this.found) this.zoomToItems([...this.found.spots.keys()]);
+    if (this.fitsFound && this.found) this.zoomToItems([...this.found.spots.keys()], this.alsoInView());
     else this.fitWhole();
   }
   /** Show the whole floor (the Fit button), also when something is highlighted. */

@@ -13,7 +13,8 @@ import { FoundFrames, Furniture, Names } from './scene/Furniture.jsx';
 import Lighting from './scene/Lighting.jsx';
 import PartBatch from './scene/partBatch.js';
 import Picker from './scene/Picker.jsx';
-import { boxAround, foundParts } from './scene/highlight.js';
+import Walker from './scene/Walker.jsx';
+import { boxAround, foundParts, withPoints } from './scene/highlight.js';
 import { FrameWatch, lowerQuality, pickQuality } from './scene/quality.js';
 import useBrokenCanvas from './scene/useBrokenCanvas.js';
 
@@ -34,7 +35,7 @@ const useStyles = makeStyles({
 const FloorView3D = observer(function FloorView3D({ onReady, onFail }) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { floorEditor: store } = useRootStore();
+  const { floorEditor: store, walk } = useRootStore();
   const { floorData: floor, planItems: items, floorItemTypes: types, found, viewSize } = store;
   const rootRef = useRef(null);
   const [quality, setQuality] = useState(pickQuality);
@@ -93,7 +94,7 @@ const FloorView3D = observer(function FloorView3D({ onReady, onFail }) {
       {quality && (
         <div className={styles.canvas} dir="ltr">
           <Canvas3D key={canvasKey} size={size} quality={quality} label={t('floorView.map3d')} onFail={onFail}>
-            <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} quality={quality}
+            <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} walk={walk} quality={quality}
               onReady={onReady} onMove={onMove} onHover={onHover} onSlow={onSlow} onBroken={onBroken} />
           </Canvas3D>
         </div>
@@ -115,11 +116,12 @@ function useFurniture(items, floor, types, quality) {
   return built;
 }
 
-function Scene({ floor, items, types, spots, quality, onReady, onMove, onHover, onSlow, onBroken }) {
+function Scene({ floor, items, types, spots, walk, quality, onReady, onMove, onHover, onSlow, onBroken }) {
   const { gl } = useThree();
   const { batch, meshes, places } = useFurniture(items, floor, types, quality);
   const parts = useMemo(() => (spots ? foundParts(places, spots) : NONE), [places, spots]);
-  const foundBox = useMemo(() => (parts.length ? boxAround(parts) : null), [parts]);
+  // With the way to it as it is now: moving the figure later doesn't move the camera
+  const foundBox = useMemo(() => (parts.length ? withPoints(boxAround(parts), walk.way ?? NONE) : null), [parts, walk]);
   const watch = useMemo(() => new FrameWatch(), []);
   useFrame(() => { if (!quality.forced && watch.add(performance.now())) onSlow(); });
   useBrokenCanvas(gl, onBroken);
@@ -132,6 +134,7 @@ function Scene({ floor, items, types, spots, quality, onReady, onMove, onHover, 
       {parts.length > 0 && <FoundFrames parts={parts} />}
       <Names places={places} types={types} parts={parts} />
       <CameraRig floor={floor} foundBox={foundBox} onReady={onReady} onMove={onMove} />
+      <Walker walk={walk} onHover={onHover} />
       <Picker places={places} onHover={onHover} />
     </>
   );

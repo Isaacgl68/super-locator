@@ -21,6 +21,8 @@ React Three Fiber 8 (for React 18) + `three`; no drei, no model files: all furni
 - `turnOutside.js`: dragging the store moves it, dragging the empty space around it turns it (also right-drag, shift + drag, two fingers, the buttons).
 - `labels.js`: names and pins, one texture + one draw call, constant size on screen; picks the names that have room on every frame.
 - `highlight.js`: red frames, pins and the box the camera goes to. `Picker.jsx`: hover / tap, tested against one box per plan item.
+- `Walker.jsx` + `walkShapes.js`: the user's figure and the dotted way (`modules/walk`). It listens on the canvas's parent, so a press on the figure doesn't reach the map controls and the picker.
+  `figureMoves.js`: it waves, takes steps (a new way) and hangs from the pointer while held. Only for a moment each, as the map draws no frames while it is still; none with reduced motion.
 - `Floor.jsx`: tiles, walls (one-sided, so a wall never hides the store; open at the entrance / exit gates), soft patches under the furniture.
   `Lighting.jsx`: shadows are drawn once per plan, reflections on `high` only.
 - `quality.js`: `high` / `low` picked from the device (touch, cores, memory, software rendering), lowered when frames are slow: pixels first, then the

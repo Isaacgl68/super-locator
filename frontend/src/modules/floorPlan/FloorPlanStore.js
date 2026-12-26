@@ -86,6 +86,7 @@ export default class FloorPlanStore {
     this.isPickerOpen = false;
     this.floorCtrl?.abort();
     this.root.floorEditor.setFinding(null);
+    this.root.walk.reset();
     this.root.itemChat.reset(); // it is about this store
   }
 

@@ -35,7 +35,7 @@ read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, als
   `viewSize`. `zoomTo(level, point)` zooms around a screen point (wheel, toolbar); two fingers zoom and pan (`components/usePinchZoom.js`
   → `store.pinch`; Konva doesn't get those touches); dragging empty space pans;
   `fitFloor()` fits the whole floor, and `autoFit` re-fits on resize until the user zooms/pans. `setFinding` (end user app) zooms to the
-  rectangle around all that was found (`zoomToItems`, not closer than `FOUND_ZOOM`); `fitsFound` = autoFit is for that, not the whole floor.
+  rectangle around all that was found and the way to it (`alsoInView`, set by `modules/walk`) (`zoomToItems`, not closer than `FOUND_ZOOM`); `fitsFound` = autoFit is for that, not the whole floor.
 - Grid: always 1 square = 1 grid unit (items line up with it), drawn as two `Shape` paths: light lines every
   unit, darker every 10 units. Don't thin the grid out when zoomed out: users rely on squares = units.
   With `readOnly` (end user app) only the darker lines are drawn.
