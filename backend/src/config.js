@@ -54,7 +54,7 @@ const SOUND_MODES = { '': 'off', off: 'off', false: 'off', on: 'on', true: 'on',
 
 /**
  * Text to speech of the chat's replies (HeyGen on OpenRouter, then Gemini). TTL_SOUND env = off (default; or false), on (a reply is heard by clicking its button) or
- * full (it is also read by itself when it arrives). Without a working key it is off too: see createSpeech() in ai/speech.js.
+ * full (it is also read by itself when it arrives). Without a working key it is off too: see createSpeech() in ai/speech/index.js.
  */
 export const resolveSpeech = () => ({
   mode: resolveSoundMode(),

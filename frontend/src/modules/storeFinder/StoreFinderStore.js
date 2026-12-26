@@ -4,7 +4,7 @@ import Api from '../../shared/api.js';
 import Loader from '../../state/Loader.js';
 import FilterStore from './FilterStore.js';
 
-const LARGE_LIST = 25; // more stores than this: suggest to narrow the search (as the backend's storeAgent.js)
+const LARGE_LIST = 25; // more stores than this: suggest to narrow the search (as the backend's ai/storeAgent/results.js)
 
 /**
  * Store finder state (`rootStore.storeFinder`): the three selects, the text and the stores of the last "Find".

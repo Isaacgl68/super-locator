@@ -1,6 +1,6 @@
 const LEAD = 0.1; // seconds kept ahead, so a chunk that is a little late isn't heard
 
-/** Plays a recording while it is still arriving: 16-bit little-endian mono samples (backend/src/ai/speech.js). */
+/** Plays a recording while it is still arriving: 16-bit little-endian mono samples (backend/src/ai/speech/). */
 export default class PcmPlayer {
   sources = new Set();
   rest = new Uint8Array(0); // half a sample, when a chunk ends inside one

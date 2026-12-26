@@ -1,6 +1,7 @@
-import { MaxTurnsExceededError, OpenAIProvider, Runner, assistant } from '@openai/agents'
-import { askItemAgent, createItemAgent } from '../../ai/itemAgent.js'
-import { askStoreAgent, createStoreAgent } from '../../ai/storeAgent.js'
+import { MaxTurnsExceededError, assistant } from '@openai/agents'
+import { askItemAgent, createItemAgent } from '../../ai/itemAgent/index.js'
+import { createRunner } from '../../ai/runner.js'
+import { askStoreAgent, createStoreAgent } from '../../ai/storeAgent/index.js'
 import { AI_PROVIDERS } from '../../config.js'
 import { getStore } from '../../db/stores.js'
 
@@ -32,8 +33,8 @@ const body = {
 }
 
 /**
- * AI chat: agents of the OpenAI Agents SDK, on a model from OpenRouter or OpenAI. One finds stores (src/ai/storeAgent.js), one finds
- * things in a store (src/ai/itemAgent.js); they have the same limits, counted together.
+ * AI chat: agents of the OpenAI Agents SDK, on a model from OpenRouter or OpenAI. One finds stores (src/ai/storeAgent/), one finds
+ * things in a store (src/ai/itemAgent/); they have the same limits, counted together.
  * The server keeps no conversation: the client sends it each time.
  * @param {{ db: import('node:sqlite').DatabaseSync, lang: 'en'|'he', ai: { provider?: 'openrouter'|'openai', apiKey?: string, model?: string, baseURL: string,
  *   tracing?: boolean, tracingApiKey?: string } }} options
@@ -44,16 +45,8 @@ export default async function chatRoutes(fastify, { db, lang, ai }) {
   const configured = Boolean(ai.apiKey && ai.model)
   const storeAgent = createStoreAgent({ db, lang, model: ai.model, provider })
   const itemAgent = createItemAgent({ lang, model: ai.model, provider })
-  const createRunner = (workflowName) => new Runner({
-    // OpenAI through its Responses API (the SDK's default), OpenRouter through Chat Completions
-    modelProvider: new OpenAIProvider({ apiKey: ai.apiKey, baseURL: ai.baseURL, useResponses: provider === 'openai' }),
-    // Traces go to OpenAI, with the whole conversation and the tool calls in them.
-    tracingDisabled: !(ai.tracing && ai.tracingApiKey),
-    tracing: { apiKey: ai.tracingApiKey },
-    workflowName,
-  })
-  const storeRunner = createRunner('Store chat')
-  const itemRunner = createRunner('Item chat')
+  const storeRunner = createRunner(ai, 'Store chat')
+  const itemRunner = createRunner(ai, 'Item chat')
 
   // Answers { message, filter }: see askStoreAgent.
   fastify.post('/chat', { schema: { body } }, (req, reply) =>
