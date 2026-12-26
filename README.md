@@ -33,6 +33,17 @@ cd ../backend && npm start
 
 The backend serves `frontend/dist` (override with `STATIC_DIR`) alongside the API.
 
+## Docker
+
+One container with one server (backend + built frontend) and the demo data. With Docker Desktop running, from the repo root:
+
+```sh
+docker compose -f docker/compose.yaml up -d --build
+```
+
+Then open http://localhost:8080 (user app) or http://localhost:8080/admin/ (admin app).
+Settings, stopping and starting, resetting the data and common problems: [docker/README.md](docker/README.md).
+
 ## Backend configuration
 
 | Env var      | Default                    |

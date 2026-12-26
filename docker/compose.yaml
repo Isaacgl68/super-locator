@@ -1,0 +1,26 @@
+# Starts the image of docker/Dockerfile with its settings. Run from the repo root:
+#   docker compose -f docker/compose.yaml up -d --build
+# Run it again after a change to the code or to backend/.env. Stop: `... stop` (`... down` also removes the container).
+name: super-fe
+
+services:
+  app:
+    image: super-fe
+    container_name: super-fe
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - '8080:3001' # not 3001 outside: the dev backend uses it
+    env_file:
+      - path: ../backend/.env # AI keys...; without the file all but the AI chat works
+        required: false
+    environment:
+      PORT: 3001 # the port inside the container, also if backend/.env has another
+    volumes:
+      - data:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  data:
+    name: super-fe-data # the databases, with the admin app's edits
