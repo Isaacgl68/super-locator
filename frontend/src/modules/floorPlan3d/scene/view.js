@@ -10,6 +10,7 @@ export const MAX_POLAR = MathUtils.degToRad(76);
 export const MIN_DISTANCE = 9;
 const FOUND_DISTANCE = 34; // not closer to what was found, so what is around it shows
 const MOVE_MS = 750;
+const STORE_TOP = 7; // higher than the walls and all the furniture
 
 const right = new Vector3();
 const up = new Vector3();
@@ -111,6 +112,22 @@ export function applyView(camera, target, { x, z, distance, polar, azimuth }) {
   target.set(x, 0, z);
   camera.position.setFromSphericalCoords(distance, polar, azimuth).add(target);
   camera.lookAt(target);
+}
+
+/**
+ * Lets the camera see just from the store's nearest to its farthest point. With a much wider range the graphics card can't
+ * tell surfaces close to each other apart, and they flicker.
+ * @param {{ width: number, height: number }} floor
+ */
+export function fitDepth(camera, floor) {
+  const { x, y, z } = camera.position;
+  const outside = (v, max) => Math.max(-v, 0, v - max);
+  const near = Math.max(1, Math.hypot(outside(x, floor.width), outside(y, STORE_TOP), outside(z, floor.height)) * 0.9 - 1);
+  const far = Math.hypot(Math.max(x, floor.width - x), y, Math.max(z, floor.height - z)) + 10;
+  if (near === camera.near && far === camera.far) return;
+  camera.near = near;
+  camera.far = far;
+  camera.updateProjectionMatrix();
 }
 
 /** The view the camera has now. */
