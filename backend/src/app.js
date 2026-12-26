@@ -11,7 +11,7 @@ import { createSpeech } from './ai/speech.js'
 import chatRoutes from './routes/public/chat.js'
 import speechRoutes from './routes/public/speech.js'
 import adminRoutes from './routes/admin/index.js'
-import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveDbFiles, resolveSpeech, resolveSpeechLimits, resolveStaticDir } from './config.js'
+import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveClientIpHeader, resolveDbFiles, resolveSpeech, resolveSpeechLimits, resolveStaticDir } from './config.js'
 
 const API_PREFIX = '/super-api'
 
@@ -22,12 +22,13 @@ export async function buildApp({
   dbFiles = resolveDbFiles(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true,
   ai = resolveAi(), limits = resolveChatLimits(),
   speech = resolveSpeech(), speechLimits = resolveSpeechLimits(),
+  clientIpHeader = resolveClientIpHeader(),
 } = {}) {
   const app = Fastify({ logger })
 
   await app.register(cors, { origin: true })
   await app.register(sensible)
-  await app.register(chatLimits, { limits, speechLimits }) // here, so the languages share the counters
+  await app.register(chatLimits, { limits, speechLimits, clientIpHeader }) // here, so the languages share the counters
   await app.register(sqlitePlugin, { files: dbFiles, seedIfEmpty })
 
   app.setErrorHandler((err, req, reply) => {
