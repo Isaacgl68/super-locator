@@ -32,6 +32,14 @@ no stores with its language's data), then `/live` (health + `dbs`: row counts + 
 `/super-api/he` = Hebrew, the same route plugins with that language's `db` as an option. Languages: `LANGS` in `src/config.js`. The error handler turns
 SQLite constraint errors (incl. trigger `RAISE(ABORT)`) into HTTP 409.
 
+## AI code (`src/ai/`)
+- `agent.js`: what all chat agents share (`createChatAgent`, `askChatAgent`); `persona.js`: `speakAs` (character, reply language); `runner.js`: the AI service and tracing.
+- `storeAgent/`, `itemAgent/`: one folder per agent. `index.js` = `create...Agent` + `ask...Agent`, all that other code imports; `instructions.js` = the prompt
+  and character; `tools/` = one file per tool, listed in `tools/index.js` (a new tool: add its file there, and mention it in the prompt); `results.js` = how results are
+  shown to the model; `storeAgent/filter.js` = the filter's schema and check. A limit that one tool uses is in that tool's file.
+  The store agent's tools are made for a database (`(db) => tool(...)`); the item agent's read the run's context.
+- `speech/`: `index.js` = `createSpeech` (which model speaks, resting, on / off), `heygen.js` and `gemini.js` = a service each, `errors.js`.
+
 ## Routes
 Request validation is JSON schema on each route (`additionalProperties: false`, but Fastify's Ajv strips unknown
 fields rather than rejecting them; patch bodies need at least one field).
@@ -47,7 +55,7 @@ fields rather than rejecting them; patch bodies need at least one field).
   (max `limit` = 200 of each) with all the categories above them (flat, `match` = found by name).
 - AI chat, `POST /super-api/chat` (`src/routes/public/chat.js`): `{ messages: [{ role: user|assistant, content }] }` →
   `{ message, filter }`; `filter` = `{ sector: { id, name }|null, chain: { id, name }|null, city|null, q|null, count }` for the store finder, or null.
-  The agent is in `src/ai/storeAgent.js` (what all agents share: `src/ai/agent.js`): OpenAI Agents SDK (`@openai/agents`; don't call the low-level `openai` client), on OpenRouter
+  The agent is in `src/ai/storeAgent/`: OpenAI Agents SDK (`@openai/agents`; don't call the low-level `openai` client), on OpenRouter
   (Chat Completions) or OpenAI (Responses API). One agent per data language, which always replies in that language, as its character (`speakAs`: Bar Code a woman, Shimi a man; in Hebrew the user is addressed in the plural, as their gender is unknown); its tools read that database: `list_store_types`,
   `list_chains`, `list_cities`, `count_stores`, `search_stores` (by name / address), and `answer_user`, which ends the run. The answer is a tool with `toolChoice: 'required'`, not
   an `outputType`: with a JSON response format the model answered without calling the tools. Filters are checked against the
@@ -57,7 +65,7 @@ fields rather than rejecting them; patch bodies need at least one field).
 - AI chat about one store, `POST /super-api/stores/:id/chat` (same body; 404 unless the store is `published`) → `{ message, findings }`;
   `findings` = 0–5 of `{ type: category|product|item, id, name, above, via, planItemId (of an item), places: [{ name, floor }] }` to highlight on the
   floor plan; `places` is from the data, the message is the model's own wording (not checked).
-  Its own agent, `src/ai/itemAgent.js`, with the tools `search_items` (several texts at once), `list_departments`, `list_category` and
+  Its own agent, `src/ai/itemAgent/`, with the tools `search_items` (several texts at once), `list_departments`, `list_category` and
   `answer_user`. They read `src/db/storePlan.js`, opened for each request: where things are on all the store's floors, with the same rules as the
   frontend's `floorEditor/model/locate.js` (change both). A finding that isn't in the store goes back to the model as an error.
   The prompt keeps it to this store and general shopping questions.
@@ -69,9 +77,9 @@ fields rather than rejecting them; patch bodies need at least one field).
   shared by both chats and both languages, in memory. Behind a reverse proxy all visitors have its IP: `CLIENT_IP_HEADER` names the header with theirs
   (Render: `cf-connecting-ip`, which Cloudflare sets and refuses from visitors; not `x-forwarded-for`, which they can fake). An IPv6 /64 counts as one visitor.
   The tests use a fake model, so after changing the prompt or tools also try real questions.
-- Text to speech, `POST /super-api/speech` (`src/routes/public/speech.js`, `src/ai/speech.js`): `{ text (max 2000), gender: female|male }` → raw samples
+- Text to speech, `POST /super-api/speech` (`src/routes/public/speech.js`, `src/ai/speech/`): `{ text (max 2000), gender: female|male }` → raw samples
   (`audio/l16;rate=...`), streamed as they are made, by the first model that can: HeyGen Voice Turbo free on OpenRouter (`OPENROUTER_API_KEY`), Gemini's (Interactions API), HeyGen paid (only with
-  `SPEECH_PAID_FALLBACK=true`). All plain `fetch`. Voices: `HEYGEN_VOICES`, `GEMINI_VOICES`. When a model is over its quota, fails or gives no sound in 5 seconds, the next one speaks and
+  `SPEECH_PAID_FALLBACK=true`). All plain `fetch`. Voices: `VOICES` in each service's file. When a model is over its quota, fails or gives no sound in 5 seconds, the next one speaks and
   it rests (Google's `Retry-After`, else a minute). Its own limits, like the chat's.
   `GET /super-api/speech` → `{ mode: off|on|full }` = `TTL_SOUND`, but `off` without a key or when neither service accepts its key (checked once, by the first call;
   a network failure is checked again). 503 = off, 429 = our limit or the services' quotas (then without `Retry-After`), 502 = they failed.

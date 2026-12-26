@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream'
-import { GENDERS } from '../../ai/speech.js'
+import { GENDERS } from '../../ai/speech/index.js'
 
 const MAX_CHARS = 2000 // a chat reply is 1-3 sentences
 const TIMEOUT = 60_000
@@ -15,7 +15,7 @@ const body = {
 
 /**
  * Text to speech, for the replies of the AI chats.
- * @param {{ speech: ReturnType<typeof import('../../ai/speech.js').createSpeech>, lang: 'en'|'he' }} options lang = the language of the texts
+ * @param {{ speech: ReturnType<typeof import('../../ai/speech/index.js').createSpeech>, lang: 'en'|'he' }} options lang = the language of the texts
  */
 export default async function speechRoutes(fastify, { speech, lang }) {
   const isOff = () => fastify.httpErrors.serviceUnavailable('Text to speech is off: see TTL_SOUND, OPENROUTER_API_KEY and GEMINI_API_KEY in backend/.env')
