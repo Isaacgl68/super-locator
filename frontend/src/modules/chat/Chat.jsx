@@ -10,6 +10,10 @@ import { DISPLAY_FONT } from '../../shared/userTheme.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import { MAX_MESSAGE_LENGTH } from './ChatStore.js';
 
+// While the on-screen keyboard is open (shared/visibleArea.js) little height is left: more of it for the messages.
+const KEYBOARD = ':global(html[data-keyboard])';
+const KEYBOARD_HEIGHT = 'min(540px, var(--visible-height) - 16px)'; // of the panel
+
 const useStyles = makeStyles({
   // Bottom right corner (right to left: bottom left) of the nearest positioned parent
   corner: {
@@ -38,6 +42,14 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground1,
     borderRadius: tokens.borderRadiusXLarge,
     boxShadow: tokens.shadow28,
+    // At the bottom of the visible part, over the page's header and strips too
+    [KEYBOARD]: {
+      position: 'fixed',
+      bottom: 'auto',
+      height: KEYBOARD_HEIGHT,
+      maxHeight: 'none',
+      top: `calc(var(--visible-top) + var(--visible-height) - 8px - ${KEYBOARD_HEIGHT})`,
+    },
   },
   header: {
     display: 'flex',
@@ -50,9 +62,10 @@ const useStyles = makeStyles({
     borderBottomWidth: '4px',
     borderBottomStyle: 'solid',
     borderBottomColor: C.ink,
+    [KEYBOARD]: { height: '52px' },
   },
   // Stands on the header's edge, like on a shelf
-  avatar: { alignSelf: 'flex-end', width: '60px', height: '66px', flexShrink: 0 },
+  avatar: { alignSelf: 'flex-end', width: '60px', height: '66px', flexShrink: 0, [KEYBOARD]: { width: '42px', height: '46px' } },
   titles: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' },
   title: { margin: 0, fontFamily: DISPLAY_FONT, fontSize: '30px', lineHeight: '30px', fontWeight: 700 },
   headerButton: { color: 'inherit' },
@@ -136,6 +149,14 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
   useEffect(() => {
     list.current.scrollTop = list.current.scrollHeight;
   }, [messages.length, sending, error]);
+
+  // Also when the panel gets lower (on-screen keyboard)
+  useEffect(() => {
+    const el = list.current;
+    const ro = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Silent when the panel closes or the conversation is cleared
   const empty = messages.length === 0;

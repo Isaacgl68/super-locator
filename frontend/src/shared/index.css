@@ -9,15 +9,19 @@ body {
   margin: 0;
   padding: 0;
   min-width: 320px;
-  min-height: 100vh;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
+/* Covers what is visible now (visibleArea.js): on a phone 100vh also counts what is behind the address bar and the keyboard. */
 #root {
+  position: fixed;
+  top: var(--visible-top, 0);
+  left: 0;
   width: 100%;
-  height: 100vh;
+  height: 100vh; /* browsers without dvh */
+  height: var(--visible-height, 100dvh);
   display: flex;
   flex-direction: column;
 }

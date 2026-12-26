@@ -65,7 +65,8 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
     `actions` (nodes; actions sit next to the title), `countLabel` (what the count calls the rows),
     `renderList(shown)` (draw the rows yourself, e.g. a table, instead of the card grid). Pages render their
     dialogs next to it (they are portals).
-  - `renderApp.jsx` (mounts an app in `FluentProvider`; theme = 2nd argument, default `webLightTheme`), `index.css` (root layout: `.app-root`, `.app-body`).
+  - `renderApp.jsx` (mounts an app in `FluentProvider`; theme = 2nd argument, default `webLightTheme`), `index.css` (root layout: `.app-root`, `.app-body`),
+    `visibleArea.js` (keeps `#root` over the visible part of the page: phone browser bars, on-screen keyboard; `html[data-keyboard]` while one is open). Don't use `100vh`.
 - Leftovers, unused: `src/TestComponent.jsx`, `src/test.scss`, `src/colors.scss`, `src/assets/react.svg`,
   `modules/floorEditor/components/tenp.js`; mock wiring: `vite-plugin-mock` with an empty `mock/`, `MockApis.js`,
   `data/` (the backend seed was copied from `data/`). All can be removed.
