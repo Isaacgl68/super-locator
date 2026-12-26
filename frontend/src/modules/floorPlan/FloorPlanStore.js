@@ -6,12 +6,12 @@ import { locate } from '../floorEditor/viewer.js';
 
 const VIEW_KEY = 'super.floorView';
 
-/** The map the user looked at last: '2d' (also when they never chose) or '3d'. */
+/** The map the user chose last: '3d' (also when they never chose) or '2d'. */
 function readView() {
   try {
-    return window.localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d';
+    return window.localStorage.getItem(VIEW_KEY) === '2d' ? '2d' : '3d';
   } catch {
-    return '2d'; // storage is blocked
+    return '3d'; // storage is blocked
   }
 }
 
