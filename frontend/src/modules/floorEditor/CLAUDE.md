@@ -2,7 +2,7 @@
 
 Admin floor plan editor for one store. Paths are relative to this folder. Public parts (`index.js`):
 `FloorEditor`, `FloorSelect`, `FloorEditorStore`, `useFloorEditorStore`. `viewer.js` exports what the end user app shows
-read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, also in the Toolbar), `locate`. There the store has
+read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, also in the Toolbar), `locate`, and for the 3D map (`modules/floorPlan3d`) `FloorTooltip` and geometry helpers. There the store has
 `readOnly` (so `editable` is false), and `finding` / `found` highlight what the user looks for (`model/locate.js`).
 
 ## State

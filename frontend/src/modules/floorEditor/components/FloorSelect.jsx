@@ -3,10 +3,17 @@ import { Select, makeStyles, tokens } from '@fluentui/react-components'
 import { useTranslation } from 'react-i18next';
 import { useFloorEditorStore } from '../model';
 
+const PHONE = '@media (max-width: 640px)' // the header has little room there
+
 const useStyles = makeStyles({
   field: { display: 'flex', alignItems: 'center' },
-  root: { minWidth: '160px' },
-  label: { color: 'inherit', marginInlineEnd: tokens.spacingHorizontalS },
+  root: { minWidth: '160px', [PHONE]: { minWidth: 0, width: '88px' } },
+  label: {
+    color: 'inherit',
+    marginInlineEnd: tokens.spacingHorizontalS,
+    // Only for screen readers
+    [PHONE]: { position: 'absolute', width: '1px', height: '1px', margin: 0, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
+  },
 })
 
 /**

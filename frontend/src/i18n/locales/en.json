@@ -55,11 +55,13 @@
   },
   "floorPlan": {
     "helpers": "Who will find it for you?",
-    "shimiRole": "Tell him what you need",
-    "gabriel": "Grandpa Gabriel",
-    "gabrielRole": "Nostalgic search",
+    "askShimi": "Ask Shimi",
     "title": "Floor plan",
     "loading": "Loading floor plan...",
+    "loading3d": "Building the store in 3D...",
+    "show3d": "See it in 3D",
+    "show2d": "Flat map (2D)",
+    "no3d": "The 3D map could not be shown on this device. Here is the flat map.",
     "error": "Could not show the floor plan: {{error}}",
     "notPublished": "this store has no published floor plan.",
     "noType": "This store has no store type, so there is nothing to search.",
@@ -67,6 +69,7 @@
     "notOnFloor": "Not on this floor.",
     "unnamedItem": "Unnamed item",
     "find": "Find a category or product",
+    "findShort": "Find a product",
     "search": "Search categories and products",
     "list": "Categories and products",
     "expand": "Expand {{name}}",
@@ -89,7 +92,11 @@
     "hideMiniMap": "Hide mini map",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "fit": "Fit floor"
+    "fit": "Fit floor",
+    "turnLeft": "Turn counterclockwise",
+    "turnRight": "Turn clockwise",
+    "front": "Whole store from the front",
+    "map3d": "3D map of the store"
   },
   "chat": {
     "bar": "Bar Code",
