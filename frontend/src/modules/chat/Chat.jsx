@@ -4,7 +4,7 @@ import {
   Button, Link, MessageBar, MessageBarBody, Spinner, Text, Textarea, Tooltip, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
-import { DeleteRegular, DismissRegular, SendRegular, Speaker2Regular, StopRegular } from '@fluentui/react-icons';
+import { DeleteRegular, DismissRegular, SendRegular, Speaker2Regular, SpeakerMuteRegular, StopRegular } from '@fluentui/react-icons';
 import { C } from '../../shared/characters/palette.js';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
@@ -151,7 +151,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
         return (
           <Fragment key={m.id}>
             <Text dir="auto" className={mergeClasses(styles.message, styles[m.role])}>{m.content}</Text>
-            {m.role === 'assistant' && speech.mode !== 'off' && <ListenButton message={m} character={store.character} />}
+            {m.role === 'assistant' && speech.canPlay && <ListenButton message={m} character={store.character} />}
             {actions.length > 0 && (
               <div className={styles.actions}>
                 {actions.map(({ key, label, icon, note, onClick }) => (
@@ -166,7 +166,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
           </Fragment>
         );
       })}
-      {sending && <Spinner className={styles.thinking} size="tiny" label={t('chat.thinking')} />}
+      {sending && <Spinner className={styles.thinking} size="tiny" label={t('chat.thinking', { context: store.character })} />}
       {error && (
         <MessageBar intent="error" layout="multiline" className={styles.error}>
           <MessageBarBody>{error} <Link as="button" inline onClick={store.retry}>{t('common.tryAgain')}</Link></MessageBarBody>
@@ -189,6 +189,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
 const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton = false }) {
   const styles = useStyles();
   const { t } = useTranslation();
+  const { speech } = useRootStore();
 
   if (!store.isOpen) {
     if (hideButton) return null;
@@ -217,6 +218,12 @@ const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton
           <h2 className={styles.title}>{helper.name}</h2>
           <Text size={200}>{t('chat.panel')}</Text>
         </div>
+        {speech.mode !== 'off' && (
+          <Tooltip content={t(speech.muted ? 'chat.speech.unmute' : 'chat.speech.mute')} relationship="label">
+            <Button className={styles.headerButton} appearance="transparent"
+              icon={speech.muted ? <SpeakerMuteRegular /> : <Speaker2Regular />} onClick={speech.toggleMuted} />
+          </Tooltip>
+        )}
         <Tooltip content={t('chat.clear')} relationship="label">
           <Button className={styles.headerButton} appearance="transparent" icon={<DeleteRegular />} disabled={!store.messages.length} onClick={store.clear} />
         </Tooltip>

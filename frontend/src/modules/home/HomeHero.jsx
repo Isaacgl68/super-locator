@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import BarCode from '../../shared/characters/BarCode.jsx';
 import Shimi from '../../shared/characters/Shimi.jsx';
 import { Can, Cereal, Milk, PickleJar } from '../../shared/characters/Groceries.jsx';
@@ -38,6 +38,8 @@ const useStyles = makeStyles({
     [NARROW]: { gridTemplateColumns: 'minmax(0, 1fr)' },
   },
   optionName: { fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '30px', lineHeight: '32px' },
+  // Large and dark enough to stand out on the yellow; its line is taller, so it doesn't cover the next one
+  emoji: { fontSize: '36px', lineHeight: '40px', verticalAlign: 'middle' },
   optionText: { margin: 0, fontSize: '18px', lineHeight: '25px' },
   helpers: {
     marginBlock: '20px 0',
@@ -112,7 +114,7 @@ export default function HomeHero({ onAskBar, onPickStore }) {
           </div>
           <div>
             <dt className={styles.optionName}>{t('home.option2')}</dt>
-            <dd className={styles.optionText}>{t('home.option2Text')}</dd>
+            <dd className={styles.optionText}><Trans i18nKey="home.option2Text" components={{ emoji: <span className={styles.emoji} /> }} /></dd>
           </div>
         </dl>
         <p className={styles.helpers}>{t('home.helpers')}</p>

@@ -76,6 +76,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   in getters / actions, not at module load (`initI18n` runs later).
 - `main.jsx` calls `initI18n(lang)` first: the user app with `dataLang`, the admin app with `en`. The admin's own texts are still plain
   English, but the parts it shares with the user app (header, disclaimer, the floor view: canvas tooltip, mini map, zoom, floor select) use keys.
+- Hebrew wording by the gender of the chat's character: i18next context (`thinking_bar` = Bar Code, female; plain `thinking` = Shimi and English).
 - Counts: i18next plurals (`_one` / `_other`; Hebrew also `_two` / `_many`). A data name inside a text: `<Trans>` with `Name.jsx`.
 - Hebrew is right to left (`dir` on `<html>` and `FluentProvider`). Griffel mirrors `left` / `right` by itself (`/* @noflip */` stops it);
   directional icons (back arrow, tree chevron) are picked by `i18n.dir()`. The Konva canvas stays `ltr`.
