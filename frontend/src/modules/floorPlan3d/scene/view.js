@@ -12,6 +12,9 @@ const FOUND_DISTANCE = 34; // not closer to what was found, so what is around it
 const MOVE_MS = 750;
 const STORE_TOP = 7; // higher than the walls and all the furniture
 
+/** The user asked their device for less motion. */
+export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const right = new Vector3();
 const up = new Vector3();
 const back = new Vector3();

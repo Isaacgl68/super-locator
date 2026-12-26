@@ -53,6 +53,13 @@ export function boxAround(parts) {
   return box;
 }
 
+/** The box, large enough for points of the floor ({ x, y }) too. */
+export function withPoints(box, points) {
+  return points.reduce((b, { x, y }) => ({
+    ...b, left: Math.min(b.left, x), right: Math.max(b.right, x), top: Math.min(b.top, y), bottom: Math.max(b.bottom, y),
+  }), box);
+}
+
 /** Red frames around the found parts; seen faintly through what stands before them. */
 export function makeFrames(parts) {
   const bars = [];

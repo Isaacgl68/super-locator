@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { observer } from 'mobx-react';
-import { Button, MessageBar, MessageBarActions, MessageBarBody, Spinner, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, MessageBar, MessageBarActions, MessageBarBody, Spinner, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { Trans, useTranslation } from 'react-i18next';
 import { DismissRegular } from '@fluentui/react-icons';
 import Name from '../../i18n/Name.jsx';
@@ -8,6 +8,7 @@ import { useRootStore } from '../../state/RootStoreContext.js';
 import { C } from '../../shared/characters/palette.js';
 import { ItemChat } from '../chat';
 import { FloorView, ViewButtons } from '../floorEditor/viewer.js';
+import { Walk2D, WalkButton } from '../walk';
 import ViewButtons3D from '../floorPlan3d/ViewButtons3D.jsx';
 import FailBoundary from './FailBoundary.jsx';
 
@@ -38,6 +39,7 @@ const useStyles = makeStyles({
     borderRadius: '0 0 6px 6px',
     fontWeight: tokens.fontWeightSemibold,
   },
+  hint: { pointerEvents: 'none' },
   clear: { flexShrink: 0, color: 'inherit' },
   floor: { position: 'relative', flex: 1, minHeight: 0, display: 'flex' },
   loading3d: { flex: 1 },
@@ -77,7 +79,7 @@ const Result = observer(function Result() {
 const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { floorPlan: store, floorEditor } = useRootStore();
+  const { floorPlan: store, floorEditor, walk } = useRootStore();
   const { loader, ready, scene } = store;
   const is3d = store.view === '3d';
 
@@ -109,7 +111,7 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
               <FloorView3D onReady={store.setScene} onFail={store.fail3d} />
             </Suspense>
           </FailBoundary>
-        ) : <FloorView />}
+        ) : <FloorView><Walk2D /></FloorView>}
         <div className={floorEditor.finding ? styles.result : undefined}>
           <span role="status"><Result /></span>
           {floorEditor.finding && (
@@ -117,8 +119,12 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
               aria-label={t('floorPlan.clearSearch')} title={t('common.clear')} onClick={store.clear} />
           )}
         </div>
+        {!floorEditor.finding && !walk.moved && walk.position && (
+          <div className={mergeClasses(styles.result, styles.hint)}>{t('floorPlan.dragFigure')}</div>
+        )}
         <div className={styles.view}>
           {is3d ? <ViewButtons3D scene={scene} /> : <ViewButtons />}
+          <WalkButton />
         </div>
         {store.failed3d && (
           <MessageBar className={styles.failed3d} intent="warning">

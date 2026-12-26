@@ -99,7 +99,7 @@ const SelectionTransformer = observer(() => {
   );
 });
 
-const FloorCanvas = observer(() => {
+const FloorCanvas = observer(({ children }) => {
   const store = useFloorEditorStore();
   const { viewSize, zoomLevel, stagePos, found } = store;
   const stageRef = useRef(null);
@@ -148,6 +148,7 @@ const FloorCanvas = observer(() => {
         {planItems.map(item => <PlanItemShape key={item.id} item={item} />)}
         <SelectionTransformer />
       </Layer>
+      {children}
     </Stage>
   );
 });
