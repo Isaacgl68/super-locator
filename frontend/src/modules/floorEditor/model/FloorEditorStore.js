@@ -92,7 +92,7 @@ export default class FloorEditorStore {
   // What autoFit fits: what was found (when it is on the floor) instead of the whole floor.
   fitsFound = false;
   showMiniMap = true;
-  // Item under the mouse, for the tooltip: { id, x, y } (x/y = px inside the canvas).
+  // Item under the mouse or tapped, for the tooltip: { id, x, y, now } (x/y = px inside the canvas; now = without delay).
   hover = null;
   // Last saved/loaded floor plan (JSON of planPayload), to know if there are unsaved changes.
   savedPlan = null;
@@ -146,6 +146,7 @@ export default class FloorEditorStore {
       setFloorData: action,
       setZoomLevel: action,
       zoomTo: action,
+      pinch: action,
       setStagePos: action,
       setViewSize: action,
       fitFloor: action,
@@ -391,6 +392,7 @@ export default class FloorEditorStore {
   /** Zoom keeping `point` (screen px inside the canvas, default: its center) fixed. */
   zoomTo(level, point) {
     this.autoFit = false;
+    this.hover = null;
     const next = Math.min(MAX_ZOOM, Math.max(this.minZoom, level));
     const p = point ?? { x: this.viewSize.width / 2, y: this.viewSize.height / 2 };
     const old = this.zoomLevel;
@@ -398,8 +400,14 @@ export default class FloorEditorStore {
     this.zoomLevel = next;
     this.stagePos = { x: p.x - world.x * next, y: p.y - world.y * next };
   }
+  /** Two-finger zoom and pan, from one touch event to the next: { x, y, distance } = middle of the fingers, px between them. */
+  pinch(from, to) {
+    this.setStagePos({ x: this.stagePos.x + to.x - from.x, y: this.stagePos.y + to.y - from.y });
+    if (from.distance && to.distance) this.zoomTo(this.zoomLevel * to.distance / from.distance, to);
+  }
   setStagePos(pos) {
     this.autoFit = false;
+    this.hover = null;
     this.stagePos = { x: pos.x, y: pos.y };
   }
   setViewSize(size) {
@@ -464,6 +472,7 @@ export default class FloorEditorStore {
     const h = this.floorData.height * unit;
     const scale = Math.min(MAX_ZOOM, Math.max(this.minZoom, fit));
     this.autoFit = true;
+    this.hover = null;
     this.zoomLevel = scale;
     this.stagePos = { x: (width - w * scale) / 2, y: (height - h * scale) / 2 };
   }

@@ -70,6 +70,13 @@ const PlanItemShape = observer(({ item }) => {
     if (p) store.setHover({ id: item.id, x: p.x, y: p.y });
   };
   const hideHover = () => store.setHover(null);
+  // A touch screen has no hover, so in the end user app a tap (or click) shows it, at once.
+  const showOnTap = (e) => {
+    if (!store.readOnly) return;
+    e.cancelBubble = true; // the stage's tap hides it
+    const p = e.target.getStage()?.getPointerPosition();
+    if (p) store.setHover({ id: item.id, x: p.x, y: p.y, now: true });
+  };
 
   // Label: one line, "…" when too long, font sized for the screen (not the
   // floor) so it stays readable at any zoom, but never taller than the box.
@@ -92,7 +99,8 @@ const PlanItemShape = observer(({ item }) => {
       opacity={found && !foundPartitions ? FADED_OPACITY : 1}
       draggable={store.editable}
       onMouseDown={select}
-      onTap={select}
+      onTap={(e) => { select(); showOnTap(e); }}
+      onClick={showOnTap}
       onDragStart={() => { select(); hideHover(); }}
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
