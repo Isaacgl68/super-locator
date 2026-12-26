@@ -12,6 +12,8 @@ import { useRootStore } from '../../state/RootStoreContext.js';
 import FilterCombobox from './FilterCombobox.jsx';
 import FloorPlanIcon from './FloorPlanIcon.jsx';
 
+const SETTLE_MS = 1000; // an on-screen keyboard is closed by then
+
 const useStyles = makeStyles({
   root: {
     display: 'flex',
@@ -84,6 +86,7 @@ const useStyles = makeStyles({
   },
   published: { borderBottomColor: C.yellow },
   storeName: { margin: 0, fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '30px', lineHeight: '30px', overflowWrap: 'anywhere' },
+  results: { scrollMarginTop: tokens.spacingVerticalL },
   muted: { color: tokens.colorNeutralForeground3 },
   open: { marginTop: tokens.spacingVerticalS },
 });
@@ -95,12 +98,22 @@ const StoreFinder = observer(function StoreFinder() {
   const { storeFinder: store, navigation } = useRootStore();
   const { stores, loader, narrowHint } = store;
   const root = useRef(null);
+  const results = useRef(null);
 
   // New stores (also from the AI chat), or back from a floor plan: bring the search and its stores into view.
+  // On a phone the search fills the screen: only the stores.
   useEffect(() => {
-    if (!loader.data) return;
+    if (!loader.data) return undefined;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    root.current.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    const target = window.matchMedia('(max-width: 640px)').matches ? results : root;
+    const scroll = () => target.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    scroll();
+    // The on-screen keyboard that closes meanwhile resizes the page, which can stop the scrolling.
+    const view = window.visualViewport;
+    const settle = () => view?.removeEventListener('resize', scroll);
+    view?.addEventListener('resize', scroll);
+    const timer = setTimeout(settle, SETTLE_MS);
+    return () => { clearTimeout(timer); settle(); };
   }, [loader.data]);
 
   const filterProps = (filter) => ({
@@ -142,7 +155,7 @@ const StoreFinder = observer(function StoreFinder() {
           <MessageBarBody>{t('storeFinder.error', { error: loader.error })}</MessageBarBody>
         </MessageBar>
       )}
-      <Text aria-live="polite">
+      <Text ref={results} className={styles.results} aria-live="polite">
         {!stores && !loader.error && t('storeFinder.start')}
         {stores && (stores.length ? t('storeFinder.found', { count: stores.length }) : t('storeFinder.none'))}
         {narrowHint && `. ${narrowHint}`}

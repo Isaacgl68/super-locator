@@ -22,10 +22,7 @@ const UserApp = observer(function UserApp() {
           <FloorPlanPage storeId={storeId} />
         </>
       ) : (
-        <>
-          <UserHeader />
-          <HomePage />
-        </>
+        <HomePage />
       )}
       <DemoDisclaimer />
     </div>

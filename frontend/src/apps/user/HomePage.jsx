@@ -5,6 +5,7 @@ import { StoreChat } from '../../modules/chat'
 import { HomeHero } from '../../modules/home'
 import { StoreFinder } from '../../modules/storeFinder'
 import { useRootStore } from '../../state/RootStoreContext.js'
+import UserHeader from './UserHeader.jsx'
 
 const useStyles = makeStyles({
   // The chat floats over the page, above the bottom bar.
@@ -13,10 +14,17 @@ const useStyles = makeStyles({
     flex: 1,
     minHeight: 0,
     overflowY: 'auto',
+    '@media (min-width: 641px)': { scrollPaddingTop: '64px' }, // the header
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     backgroundColor: tokens.colorNeutralBackground3,
+  },
+  // Stays in view, but on a phone it scrolls away with the page
+  header: {
+    width: '100%',
+    flexShrink: 0,
+    '@media (min-width: 641px)': { position: 'sticky', top: 0, zIndex: 5 },
   },
   hero: { width: '100%', flexShrink: 0 },
   finder: { width: '100%', display: 'flex', justifyContent: 'center', paddingBlock: '48px 32px' },
@@ -24,7 +32,7 @@ const useStyles = makeStyles({
   admin: { flexShrink: 0, paddingBottom: '88px' },
 })
 
-/** Home page: the hero with the helpers, then the store search. */
+/** Home page: the top bar, the hero with the helpers, then the store search. */
 export default function HomePage() {
   const styles = useStyles()
   const { t } = useTranslation()
@@ -48,6 +56,7 @@ export default function HomePage() {
   return (
     <div className={styles.content}>
       <main className={styles.body}>
+        <div className={styles.header}><UserHeader /></div>
         <div ref={hero} className={styles.hero}><HomeHero onAskBar={chat.open} onPickStore={goToFinder} /></div>
         <div ref={finder} className={styles.finder}><StoreFinder /></div>
         <div className={styles.admin}><Link href="/admin/">{t('app.goToAdmin')}</Link></div>
