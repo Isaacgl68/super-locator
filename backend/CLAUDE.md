@@ -33,7 +33,7 @@ no stores with its language's data), then `/live` (health + `dbs`: row counts + 
 SQLite constraint errors (incl. trigger `RAISE(ABORT)`) into HTTP 409.
 
 ## AI code (`src/ai/`)
-- `agent.js`: what all chat agents share (`createChatAgent`, `askChatAgent`); `persona.js`: `speakAs` (character, reply language); `runner.js`: the AI service and tracing.
+- `agent.js`: what all chat agents share (`createChatAgent`, `askChatAgent`); `persona.js`: `speakAs` (character, slightly humorous tone with its limits, reply language); `runner.js`: the AI service and tracing.
 - `storeAgent/`, `itemAgent/`: one folder per agent. `index.js` = `create...Agent` + `ask...Agent`, all that other code imports; `instructions.js` = the prompt
   and character; `tools/` = one file per tool, listed in `tools/index.js` (a new tool: add its file there, and mention it in the prompt); `results.js` = how results are
   shown to the model; `storeAgent/filter.js` = the filter's schema and check. A limit that one tool uses is in that tool's file.
