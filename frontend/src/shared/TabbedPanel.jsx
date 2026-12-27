@@ -2,18 +2,6 @@ import React, { useRef, useState } from 'react';
 import { Button, Tooltip, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { PanelRightContractRegular, PanelRightExpandRegular } from '@fluentui/react-icons';
 
-/** Panel colors (slate title bar, coral selected tab). */
-const PANEL_COLORS = {
-  titleBar: '#8e92a8',
-  titleText: '#ffffff',
-  rail: '#ffffff',
-  divider: '#d9dbe3',
-  icon: '#2b2d38',
-  iconHover: '#f4f5f8',
-  selectedBg: '#fde4e1',
-  selectedAccent: '#f2715f',
-};
-
 // Width of the tab rail; also the whole panel's width when collapsed.
 const RAIL_WIDTH = '44px';
 
@@ -26,8 +14,7 @@ const useStyles = makeStyles({
     minHeight: 0,
     overflow: 'hidden',
     backgroundColor: tokens.colorNeutralBackground1,
-    borderRadius: tokens.borderRadiusXLarge,
-    boxShadow: tokens.shadow16,
+    borderLeft: `1px solid ${tokens.colorNeutralStroke2}`,
     textAlign: 'start',
   },
   // Only the tab rail is shown (after the caller's className, so it wins over its width).
@@ -39,10 +26,10 @@ const useStyles = makeStyles({
     height: '44px',
     flexShrink: 0,
     paddingInline: tokens.spacingHorizontalM,
-    backgroundColor: PANEL_COLORS.titleBar,
-    color: PANEL_COLORS.titleText,
-    fontSize: tokens.fontSizeBase400,
-    fontWeight: tokens.fontWeightBold,
+    color: tokens.colorNeutralForeground1,
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
   },
   titleBarCollapsed: { paddingInline: 0, justifyContent: 'center' },
   titleText: {
@@ -52,12 +39,7 @@ const useStyles = makeStyles({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
-  titleIcon: { fontSize: '22px', display: 'flex' },
-  collapseButton: {
-    color: PANEL_COLORS.titleText,
-    ':hover': { color: PANEL_COLORS.titleText, backgroundColor: 'rgba(255, 255, 255, 0.18)' },
-    ':hover:active': { color: PANEL_COLORS.titleText, backgroundColor: 'rgba(255, 255, 255, 0.28)' },
-  },
+  titleIcon: { fontSize: '20px', display: 'flex', color: tokens.colorNeutralForeground3 },
   body: {
     flex: 1,
     minHeight: 0,
@@ -70,8 +52,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     paddingTop: tokens.spacingVerticalS,
-    backgroundColor: PANEL_COLORS.rail,
-    borderRight: `1px solid ${PANEL_COLORS.divider}`,
+    borderRight: `1px solid ${tokens.colorNeutralStroke2}`,
   },
   tab: {
     height: '44px',
@@ -80,23 +61,23 @@ const useStyles = makeStyles({
     justifyContent: 'center',
     padding: 0,
     border: 'none',
-    borderLeft: '4px solid transparent',
+    borderLeft: '3px solid transparent',
     backgroundColor: 'transparent',
-    color: PANEL_COLORS.icon,
+    color: tokens.colorNeutralForeground3,
     cursor: 'pointer',
-    ':hover': { backgroundColor: PANEL_COLORS.iconHover },
+    ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover, color: tokens.colorNeutralForeground1 },
     ':focus-visible': {
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: '-2px',
     },
   },
   tabSelected: {
-    backgroundColor: PANEL_COLORS.selectedBg,
-    borderLeftColor: PANEL_COLORS.selectedAccent,
-    color: PANEL_COLORS.selectedAccent,
-    ':hover': { backgroundColor: PANEL_COLORS.selectedBg },
+    backgroundColor: tokens.colorBrandBackground2,
+    borderLeftColor: tokens.colorBrandStroke1,
+    color: tokens.colorBrandForeground1,
+    ':hover': { backgroundColor: tokens.colorBrandBackground2, color: tokens.colorBrandForeground1 },
   },
-  tabIcon: { fontSize: '24px', display: 'flex' },
+  tabIcon: { fontSize: '20px', display: 'flex' },
   // A column, so a tab's content can take the remaining height (flex: 1, minHeight: 0) and scroll inside.
   content: {
     flex: 1,
@@ -109,15 +90,15 @@ const useStyles = makeStyles({
   },
   heading: {
     margin: `0 0 ${tokens.spacingVerticalM}`,
-    fontSize: tokens.fontSizeBase400,
-    lineHeight: tokens.lineHeightBase400,
-    fontWeight: tokens.fontWeightBold,
+    fontSize: tokens.fontSizeBase300,
+    lineHeight: tokens.lineHeightBase300,
+    fontWeight: tokens.fontWeightSemibold,
     color: tokens.colorNeutralForeground1,
   },
 });
 
 /**
- * Side panel: title bar on top, a vertical rail of icon tabs on the left and the selected tab's content.
+ * Side panel docked to the right edge: title bar on top, a vertical rail of icon tabs on the left and the selected tab's content.
  * @param {string} title text in the title bar
  * @param {React.ReactNode} [titleIcon]
  * @param {{ id: string, label: string, icon: React.ReactNode, content: React.ReactNode }[]} tabs
@@ -161,8 +142,7 @@ const TabbedPanel = ({ title, titleIcon, tabs, selectedTab, onTabSelect, classNa
         {!collapsed && <span className={styles.titleText}>{title}</span>}
         <Tooltip content={collapsed ? 'Expand panel' : 'Collapse panel'} relationship="label" positioning="before">
           <Button
-            appearance="transparent"
-            className={styles.collapseButton}
+            appearance="subtle"
             icon={collapsed ? <PanelRightExpandRegular /> : <PanelRightContractRegular />}
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((c) => !c)}

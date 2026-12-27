@@ -17,7 +17,7 @@ Kept while the admin is on other pages, so filters, sort and view survive a visi
   while a filter is set; Sort by = "Type, then name" (default, `DEFAULT_SORT`; no-type chains last) or "Name".
   Filter state is not kept in the URL.
 - Two views, picked with `shared/SegmentedToggle.jsx` (icon only) next to "Add chain"; not kept in the URL.
-  **Cards** (default) or a plain **table** (`ChainTable.jsx`, `ListPage` `renderList`): Chain / Type / Stores
+  A plain **table** (default; `ChainTable.jsx`, `ListPage` `renderList`) or **cards** (`shared/cardStyles.js`). Table: Chain / Type / Stores
   (count, "None") / actions, in the toolbar's sort order, sticky header (shared look: `shared/tableStyles.js`).
 - Each card / row: edit (pencil) and delete (trash) icon buttons (`ChainActions.jsx`); "Add chain" button next to the title (`actions`,
   so it shows even with no chains). After a save/delete the store loads again

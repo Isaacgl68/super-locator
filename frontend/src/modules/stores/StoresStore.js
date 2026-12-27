@@ -54,7 +54,7 @@ const inFilter = (selected, value) => selected.length === 0 || selected.includes
  * page's filters/sort/view and the open dialog. Kept while the admin moves to another page.
  */
 export default class StoresStore {
-  view = 'cards'; // 'cards' | 'table' (grouped by chain)
+  view = 'table'; // 'table' (grouped by chain) | 'cards'
   query = '';
   chainIds = []; // filters (NONE = without one); empty = all
   sectorIds = [];

@@ -2,69 +2,60 @@ import React, { useEffect } from 'react';
 import { observer } from 'mobx-react';
 import {
   Button,
-  Card,
-  CardHeader,
-  Dropdown,
-  Field,
   Option,
   SearchBox,
   Text,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import { AddRegular, BuildingShopRegular, DismissRegular, GridRegular, TableRegular } from '@fluentui/react-icons';
+import { AddRegular, DismissRegular, GridRegular, TableRegular } from '@fluentui/react-icons';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import ListPage from '../../shared/ListPage.jsx';
+import useCardStyles from '../../shared/cardStyles.js';
 import SegmentedToggle from '../../shared/SegmentedToggle.jsx';
+import ToolbarDropdown from '../../shared/ToolbarDropdown.jsx';
 import StoreActions from './StoreActions.jsx';
 import StoreDialog from './StoreDialog.jsx';
 import StoreTable from './StoreTable.jsx';
 import DeleteStoreDialog from './DeleteStoreDialog.jsx';
-import ProvisionStatusDot from './ProvisionStatusDot.jsx';
+import ProvisionStatus from './ProvisionStatus.jsx';
 import { SORTS } from './StoresStore.js';
 
 const useStyles = makeStyles({
-  icon: {
-    fontSize: '32px',
-    color: tokens.colorBrandForeground1,
-  },
-  search: { width: '240px' },
-  dropdown: { minWidth: '180px' },
+  search: { width: '220px', '@media (max-width: 640px)': { width: '100%', maxWidth: 'none' } },
   actions: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalM },
-  cardTitle: { display: 'inline-flex', alignItems: 'center', columnGap: tokens.spacingHorizontalS },
 });
 
-// Cards (default) or a table grouped by chain.
+// A table grouped by chain (default) or cards.
 const VIEWS = [
-  { value: 'cards', label: 'Cards', icon: <GridRegular /> },
   { value: 'table', label: 'Table grouped by chain', icon: <TableRegular /> },
+  { value: 'cards', label: 'Cards', icon: <GridRegular /> },
 ];
 
 // One multi-select filter (none selected = all).
-const MultiFilter = ({ label, placeholder, options, selected, onChange, className }) => (
-  <Field label={label}>
-    <Dropdown
-      className={className}
-      multiselect
-      placeholder={placeholder}
-      selectedOptions={selected}
-      value={options.filter((o) => selected.includes(o.value)).map((o) => o.label).join(', ')}
-      onOptionSelect={(_, d) => onChange(d.selectedOptions)}
-    >
-      {options.map((o) => (
-        <Option key={o.value} value={o.value} text={o.label}>{`${o.label} (${o.count})`}</Option>
-      ))}
-    </Dropdown>
-  </Field>
+const MultiFilter = ({ label, placeholder, options, selected, onChange }) => (
+  <ToolbarDropdown
+    label={label}
+    text={options.filter((o) => selected.includes(o.value)).map((o) => o.label).join(', ') || placeholder}
+    multiselect
+    selectedOptions={selected}
+    onOptionSelect={(_, d) => onChange(d.selectedOptions)}
+  >
+    {options.map((o) => (
+      <Option key={o.value} value={o.value} text={o.label}>{`${o.label} (${o.count})`}</Option>
+    ))}
+  </ToolbarDropdown>
 );
 
 /**
- * Admin landing page: the list of stores, as cards (default) or a table grouped by chain. Filter by text/chain/type/city/status, sort,
+ * Admin landing page: the list of stores, as a table grouped by chain (default) or cards. Filter by text/chain/type/city/status, sort,
  * add/edit in a popup, delete after confirming; "Floor plan" opens the store's editor.
  * All its state is in `rootStore.stores` (StoresStore.js).
  */
 const StoresPage = observer(function StoresPage() {
   const styles = useStyles();
+  const card = useCardStyles();
   const { stores: store, navigation } = useRootStore();
 
   // Load on every visit; the last list (and filters) stay shown meanwhile.
@@ -78,47 +69,45 @@ const StoresPage = observer(function StoresPage() {
 
   const toolbar = (
     <>
-      <Field label="Search">
-        <SearchBox
-          className={styles.search}
-          placeholder="Name, address, city, #..."
-          value={store.query}
-          onChange={(_, d) => store.setQuery(d.value)}
-        />
-      </Field>
+      <SearchBox
+        className={styles.search}
+        aria-label="Search"
+        placeholder="Name, address, city, #..."
+        value={store.query}
+        onChange={(_, d) => store.setQuery(d.value)}
+      />
       <MultiFilter
-        label="Chain" placeholder="All chains" className={styles.dropdown}
+        label="Chain" placeholder="All chains"
         options={store.chainOptions} selected={store.chainIds} onChange={store.setChainIds}
       />
       <MultiFilter
-        label="Type" placeholder="All types" className={styles.dropdown}
+        label="Type" placeholder="All types"
         options={store.sectorOptions} selected={store.sectorIds} onChange={store.setSectorIds}
       />
       <MultiFilter
-        label="City" placeholder="All cities" className={styles.dropdown}
+        label="City" placeholder="All cities"
         options={store.cityOptions} selected={store.cities} onChange={store.setCities}
       />
       <MultiFilter
-        label="Status" placeholder="All statuses" className={styles.dropdown}
+        label="Status" placeholder="All statuses"
         options={store.statusOptions} selected={store.statuses} onChange={store.setStatuses}
       />
+      <ToolbarDropdown
+        wide
+        label="Sort by"
+        text={`Sort: ${SORTS[store.sortBy].label}`}
+        selectedOptions={[store.sortBy]}
+        onOptionSelect={(_, d) => d.optionValue && store.setSortBy(d.optionValue)}
+      >
+        {Object.entries(SORTS).map(([id, s]) => (
+          <Option key={id} value={id}>{s.label}</Option>
+        ))}
+      </ToolbarDropdown>
       {store.filtered && (
         <Button appearance="subtle" icon={<DismissRegular />} onClick={store.clearFilters}>
           Clear filters
         </Button>
       )}
-      <Field label="Sort by">
-        <Dropdown
-          className={styles.dropdown}
-          selectedOptions={[store.sortBy]}
-          value={SORTS[store.sortBy].label}
-          onOptionSelect={(_, d) => d.optionValue && store.setSortBy(d.optionValue)}
-        >
-          {Object.entries(SORTS).map(([id, s]) => (
-            <Option key={id} value={id}>{s.label}</Option>
-          ))}
-        </Dropdown>
-      </Field>
     </>
   );
 
@@ -131,7 +120,7 @@ const StoresPage = observer(function StoresPage() {
         error={store.error}
         actions={(
           <div className={styles.actions}>
-            <SegmentedToggle label="View" options={VIEWS} value={store.view} onChange={store.setView} iconOnly />
+            <SegmentedToggle label="View" options={VIEWS} value={store.view} onChange={store.setView} iconOnly quiet />
             <Button appearance="primary" icon={<AddRegular />} onClick={store.openAdd}>
               Add store
             </Button>
@@ -140,23 +129,18 @@ const StoresPage = observer(function StoresPage() {
         toolbar={toolbar}
         renderList={store.view === 'table' ? (stores) => <StoreTable stores={stores} {...handlers} /> : undefined}
         renderRow={(s) => (
-          <Card key={s.id}>
-            <CardHeader
-              image={<BuildingShopRegular className={styles.icon} />}
-              header={(
-                <span className={styles.cardTitle}>
-                  <ProvisionStatusDot status={s.provisionStatus} />
-                  <Text weight="semibold">{s.name}</Text>
-                </span>
-              )}
-              description={
-                <Text size={200}>
-                  {[s.chainName, s.sectorName, s.address, `Store #${s.id}`].filter(Boolean).join(' · ')}
-                </Text>
-              }
-              action={<StoreActions store={s} {...handlers} />}
-            />
-          </Card>
+          <div key={s.id} className={card.card}>
+            <div className={card.head}>
+              <Text weight="semibold" className={card.name}>{s.name}</Text>
+              <div className={card.actions}><StoreActions store={s} size="small" {...handlers} /></div>
+            </div>
+            <Text size={200}>{s.chainName}, {s.sectorName}</Text>
+            <Text size={200} className={card.muted}>{s.address || 'No address'}</Text>
+            <div className={mergeClasses(card.foot, card.muted)}>
+              <ProvisionStatus status={s.provisionStatus} />
+              <Text size={200}>#{s.id}</Text>
+            </div>
+          </div>
         )}
       />
       {store.editing && (

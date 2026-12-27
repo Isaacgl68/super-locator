@@ -19,15 +19,18 @@ import {
 } from '@fluentui/react-icons';
 import useTableStyles from '../../shared/tableStyles.js';
 import StoreActions from './StoreActions.jsx';
-import ProvisionStatusDot from './ProvisionStatusDot.jsx';
+import ProvisionStatus from './ProvisionStatus.jsx';
 
 const NO_CHAIN_KEY = ''; // group key of the stores without a chain
 
 const useStyles = makeStyles({
-  idCol: { width: '96px' },
-  typeCol: { width: '180px' },
-  actionsCol: { width: '128px' },
-  storeName: { paddingInlineStart: '28px' }, // under the group's name, past its chevron
+  wide: { minWidth: '940px' }, // more columns than the other lists
+  nameCol: { width: '28%' },
+  idCol: { width: '64px' },
+  typeCol: { width: '152px' },
+  statusCol: { width: '104px' },
+  actionsCol: { width: '88px' },
+  storeName: { paddingInlineStart: '24px' }, // under the group's name, past its chevron
   groupCount: { flexShrink: 0 },
 });
 
@@ -48,7 +51,7 @@ const groupByChain = (stores) => {
 
 /**
  * Stores as a table grouped by chain: a shaded group row per chain (collapse/expand with the chevron, all at
- * once from the header) with its stores below: Store / # / Type / Address / actions.
+ * once from the header) with its stores below: Store / # / Type / Address / Status / actions.
  * @param {object[]} stores rows to show, filtered and sorted (with chainName, sectorName, address)
  * @param {{ onOpenFloorEditor, onEdit, onDelete }} handlers see StoreActions
  */
@@ -69,7 +72,7 @@ const StoreTable = ({ stores, ...handlers }) => {
     const open = !collapsed.has(g.key);
     rows.push(
       <TableRow key={`group:${g.key}`} className={styles.group} aria-level={1}>
-        <TableCell colSpan={5}>
+        <TableCell colSpan={6}>
           <div className={styles.name}>
             <Button
               className={styles.toggle}
@@ -82,7 +85,7 @@ const StoreTable = ({ stores, ...handlers }) => {
             />
             <Text className={styles.text} weight="semibold" title={g.name}>{g.name}</Text>
             <Text size={200} className={mergeClasses(styles.muted, styles.groupCount)}>
-              · {storesText(g.stores.length)}
+              {storesText(g.stores.length)}
             </Text>
           </div>
         </TableCell>
@@ -94,7 +97,6 @@ const StoreTable = ({ stores, ...handlers }) => {
         <TableRow key={s.id} aria-level={2}>
           <TableCell>
             <div className={mergeClasses(styles.name, styles.storeName)}>
-              <ProvisionStatusDot status={s.provisionStatus} />
               <Text block className={styles.text} title={s.name}>{s.name}</Text>
             </div>
           </TableCell>
@@ -107,6 +109,7 @@ const StoreTable = ({ stores, ...handlers }) => {
               {s.address || 'No address'}
             </Text>
           </TableCell>
+          <TableCell><ProvisionStatus status={s.provisionStatus} /></TableCell>
           <TableCell>
             <div className={styles.actions}>
               <StoreActions store={s} size="small" {...handlers} />
@@ -118,11 +121,11 @@ const StoreTable = ({ stores, ...handlers }) => {
   }
 
   return (
-    <div className={styles.root}>
+    <div className={mergeClasses(styles.root, styles.wide)}>
       <Table size="small" className={styles.table} aria-label="Stores">
         <TableHeader className={styles.head}>
           <TableRow>
-            <TableHeaderCell>
+            <TableHeaderCell className={styles.nameCol}>
               <div className={styles.headSplit}>
                 <span>Store</span>
                 <Button
@@ -138,6 +141,7 @@ const StoreTable = ({ stores, ...handlers }) => {
             <TableHeaderCell className={styles.idCol}>Store #</TableHeaderCell>
             <TableHeaderCell className={styles.typeCol}>Type</TableHeaderCell>
             <TableHeaderCell>Address</TableHeaderCell>
+            <TableHeaderCell className={styles.statusCol}>Status</TableHeaderCell>
             <TableHeaderCell className={styles.actionsCol} aria-label="Actions" />
           </TableRow>
         </TableHeader>

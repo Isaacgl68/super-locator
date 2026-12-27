@@ -30,8 +30,6 @@ const fmt = (n) => Math.round(n * 100) / 100;
 const useStyles = makeStyles({
   root: {
     width: '340px',
-    margin: tokens.spacingHorizontalS,
-    marginLeft: 0,
   },
   fields: {
     display: 'flex',
@@ -69,9 +67,9 @@ const useStyles = makeStyles({
     marginTop: tokens.spacingVerticalM,
     paddingTop: tokens.spacingVerticalM,
     marginBottom: tokens.spacingVerticalS,
-    borderTop: '1px solid #d9dbe3',
+    borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
     fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
+    fontWeight: tokens.fontWeightSemibold,
   },
   empty: {
     display: 'flex',
@@ -83,12 +81,11 @@ const useStyles = makeStyles({
     textAlign: 'center',
   },
   emptyIcon: {
-    fontSize: '56px',
-    color: '#c9ccd8',
+    fontSize: '32px',
+    color: tokens.colorNeutralStroke1,
   },
   emptyText: {
-    color: '#7c8098',
-    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground3,
   },
 });
 

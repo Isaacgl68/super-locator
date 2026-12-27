@@ -123,7 +123,7 @@ const StoreDialog = ({ store, chains, sectors, onSave, onClose }) => {
                     button={{
                       children: (
                         <span className={styles.status}>
-                          <ProvisionStatusDot status={form.provisionStatus} decorative />
+                          <ProvisionStatusDot status={form.provisionStatus} />
                           {provisionStatusLabel(form.provisionStatus)}
                         </span>
                       ),
@@ -133,7 +133,7 @@ const StoreDialog = ({ store, chains, sectors, onSave, onClose }) => {
                     {PROVISION_STATUSES.map((o) => (
                       <Option key={o.value} value={o.value} text={o.label}>
                         <span className={styles.status}>
-                          <ProvisionStatusDot status={o.value} decorative />
+                          <ProvisionStatusDot status={o.value} />
                           {o.label}
                         </span>
                       </Option>

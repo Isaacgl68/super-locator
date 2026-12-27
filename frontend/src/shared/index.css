@@ -34,10 +34,18 @@ body {
   height: 100%;
 }
 
-/* Below the header: e.g. the admin nav rail + the current module. */
+/* Below the header: e.g. the admin sidebar + the current module. */
 .app-body {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: row;
+}
+
+/* Beside the admin sidebar: the list page, then the demo note. */
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }

@@ -1,4 +1,8 @@
+import '@fontsource-variable/ibm-plex-sans'
+import '@fontsource/ibm-plex-sans-hebrew/hebrew-400.css'
+import '@fontsource/ibm-plex-sans-hebrew/hebrew-600.css'
 import { initI18n } from '../../i18n'
+import { adminTheme } from '../../shared/adminTheme.js'
 import renderApp from '../../shared/renderApp.jsx'
 import RootStore from '../../state/RootStore.js'
 import { RootStoreContext } from '../../state/RootStoreContext.js'
@@ -15,4 +19,5 @@ renderApp(
   <RootStoreContext.Provider value={rootStore}>
     <AdminApp />
   </RootStoreContext.Provider>,
+  adminTheme,
 )

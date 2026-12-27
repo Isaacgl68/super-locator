@@ -22,7 +22,7 @@ const DEFAULT_SORT = 'sector';
  * Kept while the admin moves to another page, so coming back shows the same list and filters.
  */
 export default class ChainsStore {
-  view = 'cards'; // 'cards' | 'table'
+  view = 'table'; // 'table' | 'cards'
   query = '';
   sectorIds = []; // type filter; empty = all types
   sortBy = DEFAULT_SORT;

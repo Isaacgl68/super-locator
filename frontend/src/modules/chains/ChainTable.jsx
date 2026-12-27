@@ -40,7 +40,7 @@ const ChainTable = ({ chains, onEdit, onDelete }) => {
           {chains.map((c) => (
             <TableRow key={c.id}>
               <TableCell>
-                <Text block className={styles.text} weight="semibold" title={c.name}>{c.name}</Text>
+                <Text block className={styles.text} weight="medium" title={c.name}>{c.name}</Text>
               </TableCell>
               <TableCell>
                 <Text block className={`${styles.text} ${c.sectorId ? '' : styles.empty}`}>{c.sectorName}</Text>

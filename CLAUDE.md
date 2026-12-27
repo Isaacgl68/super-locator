@@ -48,8 +48,8 @@ URLs: `/` = end user app, `/admin/` = admin app. Per-project commands are in eac
 | `frontend/CLAUDE.md` | frontend commands, entry points (user/admin apps), modules, `shared/`, styling, API client, lint quirks |
 | `frontend/src/state/CLAUDE.md` | global MobX root store + per-module sub-stores: shape, conventions, what stays local React state |
 | `frontend/src/modules/floorEditor/CLAUDE.md` | floor plan editor: MobX store, Konva canvas, zoom/pan, grid, mini map, plan item geometry, saving |
-| `frontend/src/modules/chains/CLAUDE.md` | chains page: cards or table, filters/sort, add/edit/delete dialogs |
-| `frontend/src/modules/stores/CLAUDE.md` | stores page: cards or table grouped by chain, filters/sort, add/edit/delete dialogs, type inheritance in the UI |
+| `frontend/src/modules/chains/CLAUDE.md` | chains page: table or cards, filters/sort, add/edit/delete dialogs |
+| `frontend/src/modules/stores/CLAUDE.md` | stores page: table grouped by chain or cards, filters/sort, add/edit/delete dialogs, type inheritance in the UI |
 | `frontend/src/modules/categories/CLAUDE.md` | categories page: one store type at a time, tree loaded level by level (sub-categories, products), table or cards, server search, dialogs |
 | `frontend/src/modules/storeFinder/CLAUDE.md` | user app: find stores by type, chain, city (server-filtered selects), name or address |
 | `frontend/src/modules/floorPlan/CLAUDE.md` | user app: read-only floor plan of a published store, tree drop-down to find a category / product, highlight |

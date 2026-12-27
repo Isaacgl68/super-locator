@@ -70,9 +70,9 @@ const useStyles = makeStyles({
   },
   // Same colors as the selected tab of the panel.
   rowSelected: {
-    backgroundColor: '#fde4e1',
-    borderLeftColor: '#f2715f',
-    ':hover': { backgroundColor: '#fde4e1' },
+    backgroundColor: tokens.colorBrandBackground2,
+    borderLeftColor: tokens.colorBrandStroke1,
+    ':hover': { backgroundColor: tokens.colorBrandBackground2 },
   },
   swatch: {
     width: '12px',

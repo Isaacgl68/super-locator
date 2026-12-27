@@ -9,7 +9,7 @@ const pickle = {
   90: '#4a934f', 100: '#67a565', 110: '#83b77d', 120: '#9ec896', 130: '#b8d9b0', 140: '#d0e8ca', 150: '#e4f2e0', 160: '#f3faf1',
 };
 
-/** The user app's Fluent theme (the admin app keeps Fluent's own). */
+/** The user app's Fluent theme (the admin app's: adminTheme.js). */
 export const userTheme = {
   ...createLightTheme(pickle),
   fontFamilyBase: "'Assistant Variable', 'Segoe UI', Arial, sans-serif",
