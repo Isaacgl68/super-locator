@@ -22,11 +22,13 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   module of `rootStore.navigation.view`, read from the query string (no router library; `history.pushState` + `popstate`,
   so reload and back/forward work): `/admin/` = stores (entry point), `/admin/?view=chains` = chains,
   `/admin/?view=categories` = categories,
-  `/admin/?storeId=1000` = that store's floor editor (shown under Stores). Leaving the floor editor with
+  `/admin/?storeId=1000` = that store's floor editor (under Stores). Leaving the floor editor with
   unsaved changes asks first (`rootStore.floorEditor.isDirty`).
-- `NavRail.jsx`: left navigation rail (Stores, Chains, Categories); the selected section's icon is filled. Shown on the list
-  pages only: the floor editor has its own left toolbar instead (one left bar per screen), and the header's back
-  arrow returns to Stores.
+- `NavRail.jsx`: the dark sidebar of the list pages, full height: `Wordmark.jsx`, the sections (Stores, Chains, Categories; the selected
+  one's icon is filled) and the data language; up to 1100px wide only a rail with the labels under the icons. There is no top bar there.
+- `EditorHeader.jsx`: the dark top bar of the floor editor, which has its own left toolbar instead of the sidebar (one left bar per
+  screen): back to Stores, the store's name and number, `FloorSelect`, the data language.
+- The dark parts are in a nested `FluentProvider` with `adminFrameTheme`, so any Fluent control in them has the right colors.
 
 ## Code layout
 - `src/state/`: the global MobX `RootStore` with a sub-store per module, `useRootStore()`; see `src/state/CLAUDE.md`.
@@ -45,14 +47,19 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `api.js`: all backend calls (see below).
   - `ConfirmDeleteDialog.jsx`: "Delete X?" popup (`name`, `message`, `onConfirm` promise), used by chains, stores and categories.
   - `SegmentedToggle.jsx`: segmented control (radio group of `ToggleButton`s; `options` `{ value, label, icon }`,
-    `value`, `onChange`, `label`, `iconOnly` = icons with the label as tooltip). Used for the categories, chains and stores view switches.
-  - `tableStyles.js`: `useTableStyles` (makeStyles) for the admin list tables: panel, sticky header (`head`),
+    `value`, `onChange`, `label`, `iconOnly` = icons with the label as tooltip, `quiet` = the selected one is shaded, not brand colored). Used for the categories, chains and stores view switches.
+  - `ListPage.jsx`: frame of the three admin lists: title + count + actions, one row of filters, and under them the rows, which scroll (table from
+    edge to edge, or cards).
+  - `ToolbarDropdown.jsx`: compact dropdown for that row, with no label above it: its text says what it is ("All chains", "Sort: Name").
+  - `cardStyles.js`: `useCardStyles` for the admin list cards: flat outlined sheet (`card`, `head`, `name`, `actions`, `muted`, `foot`).
+  - `tableStyles.js`: `useTableStyles` (makeStyles) for the admin list tables: from edge to edge, sticky header (`head`),
     `headSplit`, shaded `group` rows, `name`/`toggle`/`spacer` (chevron cell), `text` (one line, ellipsis),
-    `muted`, `empty`, `actions`. Merge with the table's own column widths.
+    `muted`, `empty`, `actions` (gray until pointed at). Merge with the table's own column widths.
   - `shineStyles.js`: `useShineStyles().shine`, a shine that passes over a button from time to time to draw attention (Ask Bar Code, Ask Shimi, the play button on the map).
+  - `adminTheme.js`: the admin app's Fluent themes: `adminTheme` and `adminFrameTheme` (see Styling).
   - `userTheme.js`: the user app's Fluent theme and `DISPLAY_FONT`; `characters/`: its drawings (see Styling).
-  - `AppHeader.jsx`: the admin app's top bar (`title`, optional `onBack`, `confirmLeave`, children on the right); like `UserHeader.jsx`, it ends with
-    `DataLangSwitch.jsx`: US / Israeli flags (SVG; Windows has no flag emojis) that switch between the English and the
+  - `DataLangSwitch.jsx` (`UserHeader.jsx`, the admin sidebar and `EditorHeader.jsx`): US / Israeli flags (SVG; Windows has no flag emojis), or EN / HE with
+    `asText` (admin), that switch between the English and the
     Hebrew database. The user app's own texts change too, the admin app's stay in English.
   - `dataLang.js`: `dataLang` = `en` / `he`, from localStorage `super.dataLang` (not set yet: `he` in the user app, `en` in the admin app), read once per page load;
     A link can set it: `/?lang=en` (or `he`, also with `storeId`) stores it and is then removed from the address.
@@ -91,7 +98,12 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
 The user app has its own look, a supermarket shelf: price-tag yellow header and hero, pickle green shelf edges and buttons, white shelf labels.
 `shared/userTheme.js` = Fluent theme (green brand, Assistant font) and `DISPLAY_FONT` (Karantina: headlines, names, labels); both fonts are npm
 packages (`@fontsource`), no request to Google. Drawing colours: `C` in `shared/characters/palette.js`. The characters are SVG components, one role each:
-`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search without AI (store search form, floor plan drop-down). The admin app keeps Fluent's default theme.
+`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search without AI (store search form, floor plan drop-down).
+
+The admin app is a sober back office, on purpose not like the user app: no characters, flags or display font. White sheets on cool grays, a
+dark slate frame, one drafting blue for actions and selection (`shared/adminTheme.js`; the status colors are separate), IBM Plex Sans (Latin; its
+Hebrew sibling for the Hebrew data; loaded in `apps/admin/main.jsx`), flat outlines instead of shadows. Take colors from `tokens`, not hex values.
+
 Griffel doesn't keep the order of different media queries: write ranges that don't overlap.
 
 Components use Fluent components and Griffel `makeStyles` with `tokens` (no Sass), except `MainPanel.scss`

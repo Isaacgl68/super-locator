@@ -1,50 +1,44 @@
 import { observer } from 'mobx-react'
-import AppHeader from '../../shared/AppHeader.jsx'
 import DemoDisclaimer from '../../shared/DemoDisclaimer.jsx'
 import { useRootStore } from '../../state/RootStoreContext.js'
+import EditorHeader from './EditorHeader.jsx'
 import NavRail from './NavRail.jsx'
 import { StoresPage } from '../../modules/stores'
 import { ChainsPage } from '../../modules/chains'
 import { CategoriesPage } from '../../modules/categories'
-import { FloorEditor, FloorSelect } from '../../modules/floorEditor'
+import { FloorEditor } from '../../modules/floorEditor'
+
+const LIST_PAGES = { stores: StoresPage, chains: ChainsPage, categories: CategoriesPage }
 
 /**
  * Admin app; entry module: stores. The shown module comes from the URL (`rootStore.navigation`).
- * One left bar per screen: the nav rail (Stores, Chains, Categories) on the list pages, the floor
- * editor's own toolbar in the floor editor (back = header arrow).
+ * One left bar per screen: the sidebar (Stores, Chains, Categories) on the list pages, the floor
+ * editor's own toolbar under a top bar in the floor editor.
  */
 const AdminApp = observer(function AdminApp() {
   const { navigation } = useRootStore()
   const { view } = navigation
-  const inFloorEditor = view.module === 'floorEditor'
 
-  let title = 'Super Admin'
-  let content
-  if (inFloorEditor) {
-    title = `Super Admin · Store #${view.storeId} floor plan`
-    content = <FloorEditor storeId={view.storeId} />
-  } else if (view.module === 'chains') {
-    content = <ChainsPage />
-  } else if (view.module === 'categories') {
-    content = <CategoriesPage />
-  } else {
-    content = <StoresPage />
+  if (view.module === 'floorEditor') {
+    return (
+      <div className="app-root">
+        <EditorHeader storeId={view.storeId} />
+        <div className="app-body"><FloorEditor storeId={view.storeId} /></div>
+        <DemoDisclaimer />
+      </div>
+    )
   }
 
+  const Page = LIST_PAGES[view.module] ?? StoresPage
   return (
     <div className="app-root">
-      <AppHeader
-        title={title}
-        onBack={inFloorEditor ? () => navigation.go({}) : undefined}
-        confirmLeave={navigation.confirmLeave}
-      >
-        {inFloorEditor && <FloorSelect />}
-      </AppHeader>
       <div className="app-body">
-        {!inFloorEditor && <NavRail selected={view.section} onSelect={navigation.goToSection} />}
-        {content}
+        <NavRail selected={view.section} onSelect={navigation.goToSection} />
+        <div className="app-main">
+          <Page />
+          <DemoDisclaimer />
+        </div>
       </div>
-      <DemoDisclaimer />
     </div>
   )
 })

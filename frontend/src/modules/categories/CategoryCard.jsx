@@ -1,8 +1,8 @@
 import React from 'react';
 import { observer } from 'mobx-react';
-import { Card, CardHeader, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { TagMultipleRegular } from '@fluentui/react-icons';
+import { Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { useRootStore } from '../../state/RootStoreContext.js';
+import useCardStyles from '../../shared/cardStyles.js';
 import CategoryActions from './CategoryActions.jsx';
 import { ContentsStatus, ContentsToggle, ProductActions, ProductName } from './CategoryContents.jsx';
 import Highlight from './Highlight.jsx';
@@ -10,8 +10,6 @@ import { contentsOf, countText } from './tree.js';
 
 const useStyles = makeStyles({
   card: { alignSelf: 'start' }, // opening one doesn't stretch the others in its row
-  image: { display: 'flex', alignItems: 'center' },
-  icon: { fontSize: '32px', color: tokens.colorBrandForeground1 },
   list: { listStyleType: 'none', margin: 0, paddingInlineStart: 0 },
   subList: { paddingInlineStart: tokens.spacingHorizontalXL },
   row: {
@@ -25,7 +23,7 @@ const useStyles = makeStyles({
   },
   name: { display: 'flex', alignItems: 'center', flexGrow: 1, minWidth: 0, columnGap: tokens.spacingHorizontalXS },
   leaf: { paddingInlineStart: '28px' }, // past the chevron
-  count: { color: tokens.colorNeutralForeground3 },
+  count: { flexShrink: 0, color: tokens.colorNeutralForeground3 },
 });
 
 /** What is shown in a category: sub-categories (each with its own, when open), products, loading / error. */
@@ -70,23 +68,21 @@ const SubCategory = observer(function SubCategory({ node }) {
 /** A top-level category as a card; what is in it is listed once it is opened (loaded then). */
 const CategoryCard = observer(function CategoryCard({ node }) {
   const styles = useStyles();
+  const card = useCardStyles();
   const { categories: store } = useRootStore();
   const contents = contentsOf(node, store.open);
   return (
-    <Card className={styles.card}>
-      <CardHeader
-        image={(
-          <div className={styles.image}>
-            <ContentsToggle category={node} contents={contents} />
-            <TagMultipleRegular className={styles.icon} />
-          </div>
-        )}
-        header={<Text weight="semibold"><Highlight text={node.name} query={store.query} /></Text>}
-        description={<Text size={200}>{countText(node) || 'No sub-categories'}</Text>}
-        action={<CategoryActions category={node} />}
-      />
+    <div className={mergeClasses(card.card, styles.card)}>
+      <div className={card.head}>
+        <div className={styles.name}>
+          <ContentsToggle category={node} contents={contents} />
+          <Text weight="semibold"><Highlight text={node.name} query={store.query} /></Text>
+        </div>
+        <div className={card.actions}><CategoryActions category={node} size="small" /></div>
+      </div>
+      <Text size={200} className={mergeClasses(card.muted, styles.leaf)}>{countText(node) || 'No sub-categories'}</Text>
       <Contents contents={contents} />
-    </Card>
+    </div>
   );
 });
 

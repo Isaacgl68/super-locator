@@ -22,7 +22,7 @@ const useStyles = makeStyles({
     flexShrink: 0,
     height: '100%',
     boxSizing: 'border-box',
-    backgroundColor: tokens.colorNeutralBackground2,
+    backgroundColor: tokens.colorNeutralBackground1,
     borderRight: `1px solid ${tokens.colorNeutralStroke2}`,
     display: 'flex',
     flexDirection: 'column',

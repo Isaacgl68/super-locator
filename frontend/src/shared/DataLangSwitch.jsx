@@ -28,21 +28,23 @@ const IsraelFlag = () => (
 );
 
 const OPTIONS = [
-  { value: 'en', labelKey: 'dataLang.en', icon: <UsFlag /> },
-  { value: 'he', labelKey: 'dataLang.he', icon: <IsraelFlag /> },
+  { value: 'en', labelKey: 'dataLang.en', icon: <UsFlag />, text: 'EN' },
+  { value: 'he', labelKey: 'dataLang.he', icon: <IsraelFlag />, text: 'HE' },
 ];
 
 /**
- * Flags that switch the database (English / Hebrew data), and in the user app also the language of the texts; the page reloads.
+ * Flags (or EN / HE: `asText`, the admin app) that switch the database (English / Hebrew data), and in the user app also the language of the texts; the page reloads.
  * @param {() => boolean} [confirmLeave] asked before switching; false = stay (e.g. unsaved changes)
+ * @param {boolean} [asText] short texts in a quiet look instead of the flags
  */
-const DataLangSwitch = ({ confirmLeave }) => {
+const DataLangSwitch = ({ confirmLeave, asText = false }) => {
   const { t } = useTranslation();
   return (
     <SegmentedToggle
       iconOnly
+      quiet={asText}
       label={t('dataLang.label')}
-      options={OPTIONS.map(({ labelKey, ...option }) => ({ ...option, label: t(labelKey) }))}
+      options={OPTIONS.map(({ value, labelKey, icon, text }) => ({ value, label: t(labelKey), ...(asText ? { text } : { icon }) }))}
       value={dataLang}
       onChange={(lang) => {
         if (lang !== dataLang && (!confirmLeave || confirmLeave())) switchDataLang(lang);

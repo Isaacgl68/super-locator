@@ -13,10 +13,10 @@ read-only (`modules/floorPlan`): the canvas, `ViewButtons` (mini map / zoom, als
   floors in `store.floors` and shows one (default: the first) via `loadFloorPlan`.
 - Floors: a store has 1..n floors (DB + API), but the demo creates only the default "Floor 1" and the UI has no
   add-floor. `components/FloorSelect.jsx` lists `store.floorOptions` (the shown floor with its edited name);
-  `AdminApp` puts it in the `AppHeader` while the floor editor is open. Picking another floor asks first if dirty.
+  the admin app's `EditorHeader` shows it. Picking another floor asks first if dirty.
 
 ## Layout and viewport
-- Three panels in `layout/` (Toolbar, Main, Properties) below the app's `AppHeader`; `FloorEditor.scss` lays them out.
+- Three panels in `layout/` (Toolbar, Main, Properties) below the app's `EditorHeader`; `FloorEditor.scss` lays them out.
 - `PropertiesPanel` is a `shared/TabbedPanel` ("Floor Details"): a Floor tab (name, size) and an Items tab split
   in two halves: `components/PlanItemList.jsx` on top (all plan items; search, type filter, sort by
   name/type/position; filter state kept in `PropertiesPanel` so it survives tab switches) and the selected item's

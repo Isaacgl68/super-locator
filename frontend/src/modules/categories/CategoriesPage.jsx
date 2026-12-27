@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { observer } from 'mobx-react';
 import {
   Button,
-  Dropdown,
   Field,
   Option,
   SearchBox,
@@ -14,6 +13,7 @@ import { AddRegular, DismissRegular, GridRegular, TableRegular } from '@fluentui
 import { useRootStore } from '../../state/RootStoreContext.js';
 import ListPage from '../../shared/ListPage.jsx';
 import SegmentedToggle from '../../shared/SegmentedToggle.jsx';
+import ToolbarDropdown from '../../shared/ToolbarDropdown.jsx';
 import CategoryCard from './CategoryCard.jsx';
 import CategoryDialog from './CategoryDialog.jsx';
 import CategoryTable from './CategoryTable.jsx';
@@ -29,9 +29,8 @@ const VIEWS = [
 ];
 
 const useStyles = makeStyles({
-  search: { width: '300px' },
-  dropdown: { minWidth: '220px' },
-  actions: { display: 'flex', alignItems: 'center', columnGap: tokens.spacingHorizontalM },
+  search: { width: '300px', '@media (max-width: 640px)': { width: '100%', maxWidth: 'none' } },
+  actions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', rowGap: tokens.spacingVerticalS, columnGap: tokens.spacingHorizontalM },
   typeLabel: { color: tokens.colorNeutralForeground2 },
 });
 
@@ -52,43 +51,42 @@ const CategoriesPage = observer(function CategoriesPage() {
   const toolbar = (
     <>
       <Field
-        label="Search"
+        className={styles.search}
         validationState={store.searchError ? 'error' : 'none'}
         validationMessage={store.searchError ? 'Could not search.' : undefined}
         hint={store.found?.truncated ? 'Not all matches are shown: type more.' : undefined}
       >
         <SearchBox
-          className={styles.search}
+          aria-label="Search"
+          style={{ maxWidth: 'none' }}
           placeholder="Category, sub-category or product..."
           value={query}
           onChange={(_, d) => store.setQuery(d.value)}
         />
       </Field>
-      <Field label="Show">
-        <Dropdown
-          className={styles.dropdown}
-          selectedOptions={[store.show]}
-          value={SHOW[store.show]}
-          onOptionSelect={(_, d) => d.optionValue && store.setShow(d.optionValue)}
-        >
-          {Object.entries(SHOW).map(([id, label]) => <Option key={id} value={id}>{label}</Option>)}
-        </Dropdown>
-      </Field>
+      <ToolbarDropdown
+        wide
+        label="Show"
+        text={`Show: ${SHOW[store.show]}`}
+        selectedOptions={[store.show]}
+        onOptionSelect={(_, d) => d.optionValue && store.setShow(d.optionValue)}
+      >
+        {Object.entries(SHOW).map(([id, label]) => <Option key={id} value={id}>{label}</Option>)}
+      </ToolbarDropdown>
+      <ToolbarDropdown
+        wide
+        label="Sort by"
+        text={`Sort: ${SORTS[store.sortBy].label}`}
+        selectedOptions={[store.sortBy]}
+        onOptionSelect={(_, d) => d.optionValue && store.setSortBy(d.optionValue)}
+      >
+        {Object.entries(SORTS).map(([id, s]) => <Option key={id} value={id}>{s.label}</Option>)}
+      </ToolbarDropdown>
       {store.filtered && (
         <Button appearance="subtle" icon={<DismissRegular />} onClick={store.clearFilters}>
           Clear filters
         </Button>
       )}
-      <Field label="Sort by">
-        <Dropdown
-          className={styles.dropdown}
-          selectedOptions={[store.sortBy]}
-          value={SORTS[store.sortBy].label}
-          onOptionSelect={(_, d) => d.optionValue && store.setSortBy(d.optionValue)}
-        >
-          {Object.entries(SORTS).map(([id, s]) => <Option key={id} value={id}>{s.label}</Option>)}
-        </Dropdown>
-      </Field>
     </>
   );
 
@@ -103,16 +101,16 @@ const CategoriesPage = observer(function CategoriesPage() {
         actions={(
           <div className={styles.actions}>
             <Text className={styles.typeLabel}>Store type</Text>
-            <Dropdown
-              className={styles.dropdown}
-              aria-label="Store type"
+            <ToolbarDropdown
+              wide
+              label="Store type"
+              text={store.sectors.find((t) => t.id === store.sectorId)?.name ?? store.sectorId}
               selectedOptions={[store.sectorId]}
-              value={store.sectors.find((t) => t.id === store.sectorId)?.name ?? store.sectorId}
               onOptionSelect={(_, d) => d.optionValue && store.setSectorId(d.optionValue)}
             >
               {store.sectors.map((t) => <Option key={t.id} value={t.id}>{t.name}</Option>)}
-            </Dropdown>
-            <SegmentedToggle label="View" options={VIEWS} value={store.view} onChange={store.setView} iconOnly />
+            </ToolbarDropdown>
+            <SegmentedToggle label="View" options={VIEWS} value={store.view} onChange={store.setView} iconOnly quiet />
             <Button appearance="primary" icon={<AddRegular />} disabled={!store.isCurrent} onClick={store.openAdd}>
               Add category
             </Button>

@@ -19,13 +19,12 @@ Kept while the admin is on other pages (filters, sort and view survive opening a
   filter is set; Sort by = "Chain, then name" (default, `DEFAULT_SORT`), Name, "City, then name", "Type, then
   name", Store # (rows missing the sort key go last). Filter state is not kept in the URL.
 - Two views, picked with `shared/SegmentedToggle.jsx` (icon only) next to "Add store"; not kept in the URL.
-  **Cards** (default) or a **table grouped by chain** (`StoreTable.jsx`, `ListPage` `renderList`): a shaded
+  A **table grouped by chain** (default; `StoreTable.jsx`, `ListPage` `renderList`): a shaded
   group row per chain (name + store count, chevron to collapse; chains by name, the stores without a chain last, in an "Independent" group) with its stores
-  below in the toolbar's sort order: Store / Store # / Type / Address / actions. Sticky header with Expand all /
-  Collapse all; collapsed groups are table state (reset by switching views). Shared look: `shared/tableStyles.js`.
-- Each card / row starts with a provision status dot (`ProvisionStatusDot.jsx`: red = not ready, amber = not
-  published, green = published; tooltip = the status; `decorative` = no tooltip, hidden from screen readers, for
-  use next to the status text). Statuses and labels: `provisionStatus.js`.
+  below in the toolbar's sort order: Store / Store # / Type / Address / Status / actions. Sticky header with Expand all /
+  Collapse all; collapsed groups are table state (reset by switching views). Shared look: `shared/tableStyles.js`. Or **cards** (`shared/cardStyles.js`).
+- Each card / row shows the provision status in words with a dot (`ProvisionStatus.jsx`; `ProvisionStatusDot.jsx` = only the dot, hidden
+  from screen readers: red = not ready, amber = not published, green = published). Statuses and labels: `provisionStatus.js`.
 - Each card / row: floor plan (map icon, opens the floor editor via `rootStore.navigation.openFloorEditor`), edit, delete (`StoreActions.jsx`). "Add store" next to the title.
   After a save/delete the store loads again.
 
