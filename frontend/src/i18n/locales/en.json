@@ -68,6 +68,8 @@
     "dragFigure": "The yellow figure is you: drag it to where you are.",
     "showFigure": "Show me and the way on the map",
     "hideFigure": "Hide me and the way",
+    "walkThere": "Walk there",
+    "backToMap": "Back to the map",
     "clearSearch": "Clear the search",
     "notOnFloor": "Not on this floor.",
     "unnamedItem": "Unnamed item",

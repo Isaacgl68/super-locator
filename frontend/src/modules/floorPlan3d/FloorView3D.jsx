@@ -8,6 +8,7 @@ import { FloorTooltip } from '../floorEditor/viewer.js';
 import { buildFurniture } from './furniture';
 import CameraRig from './scene/CameraRig.jsx';
 import Canvas3D from './scene/Canvas3D.jsx';
+import FirstPerson from './scene/FirstPerson.jsx';
 import Floor from './scene/Floor.jsx';
 import { FoundFrames, Furniture, Names } from './scene/Furniture.jsx';
 import Lighting from './scene/Lighting.jsx';
@@ -94,7 +95,7 @@ const FloorView3D = observer(function FloorView3D({ onReady, onFail }) {
       {quality && (
         <div className={styles.canvas} dir="ltr">
           <Canvas3D key={canvasKey} size={size} quality={quality} label={t('floorView.map3d')} onFail={onFail}>
-            <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} walk={walk} quality={quality}
+            <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} walk={walk} trip={walk.trip} quality={quality}
               onReady={onReady} onMove={onMove} onHover={onHover} onSlow={onSlow} onBroken={onBroken} />
           </Canvas3D>
         </div>
@@ -116,7 +117,7 @@ function useFurniture(items, floor, types, quality) {
   return built;
 }
 
-function Scene({ floor, items, types, spots, walk, quality, onReady, onMove, onHover, onSlow, onBroken }) {
+function Scene({ floor, items, types, spots, walk, trip, quality, onReady, onMove, onHover, onSlow, onBroken }) {
   const { gl } = useThree();
   const { batch, meshes, places } = useFurniture(items, floor, types, quality);
   const parts = useMemo(() => (spots ? foundParts(places, spots) : NONE), [places, spots]);
@@ -130,10 +131,12 @@ function Scene({ floor, items, types, spots, walk, quality, onReady, onMove, onH
       <color attach="background" args={[BACKGROUND]} />
       <Lighting floor={floor} places={places} quality={quality} />
       <Floor floor={floor} places={places} quality={quality} />
-      <Furniture batch={batch} meshes={meshes} spots={spots} />
-      {parts.length > 0 && <FoundFrames parts={parts} />}
-      <Names places={places} types={types} parts={parts} />
-      <CameraRig floor={floor} foundBox={foundBox} onReady={onReady} onMove={onMove} />
+      {/* On the walk the store has its colors */}
+      <Furniture batch={batch} meshes={meshes} spots={trip ? null : spots} />
+      {parts.length > 0 && <FoundFrames parts={parts} through={!trip} />}
+      <Names places={places} types={types} parts={parts} onlyFound={Boolean(trip)} />
+      <FirstPerson trip={trip} quality={quality} />
+      <CameraRig floor={floor} foundBox={foundBox} taken={Boolean(trip)} onReady={onReady} onMove={onMove} />
       <Walker walk={walk} onHover={onHover} />
       <Picker places={places} onHover={onHover} />
     </>

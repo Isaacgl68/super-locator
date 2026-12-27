@@ -1,0 +1,126 @@
+import {
+  BackSide, CapsuleGeometry, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial,
+  Quaternion, SphereGeometry, Vector3,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// The walker stands at 0, 0, 0 and looks to +z; 1 = half a meter.
+const HANDLE = { y: 2.3, z: 1.38, half: 0.62, r: 0.055 };
+const HAND_X = 0.36;
+const WIRE = 0.016;
+const TUBE = 0.035;
+const EDGE = 0.012; // dark outline of the hands, as of the figure
+const COLORS = { wire: '#aeb9bf', handle: '#247a3e', cap: '#ffd23f', wheel: '#2b3530', skin: '#ffc61a', ink: '#16291c' };
+
+const up = new Vector3(0, 1, 0);
+
+/** A round bar from a to b ([x, y, z]); `r2` = its radius at b; `round` = with round ends. */
+function bar(a, b, r, { r2 = r, round = false, sides = 6 } = {}) {
+  const from = new Vector3(...a);
+  const to = new Vector3(...b);
+  const along = new Vector3().subVectors(to, from);
+  const length = along.length();
+  const geometry = round ? new CapsuleGeometry(r, length, 4, 10) : new CylinderGeometry(r2, r, length, sides);
+  geometry.applyQuaternion(new Quaternion().setFromUnitVectors(up, along.normalize()));
+  return geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+}
+
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+
+/** The basket of wire: open at the top, lower and narrower at the front, as the real ones that go into each other. */
+function basketWires() {
+  // Corners: side (-1, 1) → [rear top, front top, rear bottom, front bottom]
+  const corners = (s) => [[s * 0.58, 2.12, 1.55], [s * 0.45, 1.98, 3.2], [s * 0.5, 1.2, 1.62], [s * 0.38, 1.36, 3.02]];
+  const [l, r] = [corners(-1), corners(1)];
+  const wires = [];
+  const grid = (topA, topB, lowA, lowB, across, down) => { // wires on one side of the basket
+    for (let i = 0; i <= across; i++) wires.push(bar(mix(topA, topB, i / across), mix(lowA, lowB, i / across), WIRE));
+    for (let i = 1; i <= down; i++) wires.push(bar(mix(topA, lowA, i / down), mix(topB, lowB, i / down), WIRE));
+  };
+  for (const [rearTop, frontTop, rearLow, frontLow] of [l, r]) grid(rearTop, frontTop, rearLow, frontLow, 14, 4);
+  grid(l[1], r[1], l[3], r[3], 8, 4); // front
+  grid(l[0], r[0], l[2], r[2], 9, 4); // rear
+  grid(l[2], r[2], l[3], r[3], 9, 9); // floor
+  const rim = [[l[0], l[1]], [l[1], r[1]], [r[1], r[0]], [r[0], l[0]]].map(([a, b]) => bar(a, b, TUBE, { round: true }));
+  return [...wires, ...rim];
+}
+
+function frameTubes() {
+  return [-1, 1].flatMap((s) => [
+    bar([s * 0.56, HANDLE.y, HANDLE.z], [s * 0.57, 2.1, 1.56], TUBE, { round: true }), // from the handle to the basket
+    bar([s * 0.52, 1.95, 1.58], [s * 0.5, 0.42, 1.75], TUBE, { round: true }),
+    bar([s * 0.5, 0.42, 1.75], [s * 0.36, 0.42, 3.05], TUBE, { round: true }),
+    bar([s * 0.38, 1.36, 3.0], [s * 0.36, 0.42, 3.05], TUBE, { round: true }),
+    bar([s * 0.5, 0.42, 1.75], [s * 0.5, 0.2, 1.7], TUBE),
+    bar([s * 0.36, 0.42, 3.05], [s * 0.36, 0.2, 3.0], TUBE),
+  ]);
+}
+
+const wheels = () => [[0.5, 1.7], [0.36, 3.0]].flatMap(([x, z]) => [-1, 1].map((s) => bar([s * x - 0.04, 0.13, z], [s * x + 0.04, 0.13, z], 0.13, { sides: 14 })));
+
+/** One hand on the handle: the palm rests on it from above, the fingers close around it. `s` = its side. */
+function hand(s) {
+  const at = (x, y, z) => [s * (HAND_X + x), HANDLE.y + y, HANDLE.z + z];
+  const palm = new SphereGeometry(1, 16, 12).scale(0.155, 0.062, 0.17).rotateX(0.12);
+  const parts = [palm.translate(...at(0, 0.09, -0.17))];
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 0.082;
+    const reach = [0.92, 1, 1.02, 0.88][i];
+    const knuckle = at(x, 0.105, -0.075);
+    const middle = at(x * 1.04, 0.075, 0.085 * reach);
+    parts.push(
+      bar(at(x * 0.7, 0.09, -0.2), knuckle, 0.034, { round: true }), // the back of the hand
+      bar(knuckle, middle, 0.036, { round: true }), // over the handle
+      bar(middle, at(x * 1.04, -0.05, 0.095 * reach), 0.033, { round: true }), // and down in front of it
+    );
+  }
+  parts.push(
+    bar(at(-0.1, 0.07, -0.22), at(-0.185, 0.03, -0.1), 0.042, { round: true }), // the thumb, along the handle to the middle
+    bar(at(-0.185, 0.03, -0.1), at(-0.225, -0.035, -0.03), 0.036, { round: true }),
+    bar(at(0, 0.075, -0.28), at(0.04, 0.01, -0.46), 0.072, { round: true }), // wrist
+    bar(at(0.04, 0.01, -0.44), at(0.2, -0.62, -1.2), 0.076, { r2: 0.135, sides: 16 }), // forearm
+  );
+  return parts;
+}
+
+function merged(parts) {
+  // Boxes and round bars have the same attributes; all are indexed
+  const geometry = mergeGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return geometry;
+}
+
+/** The shopping cart and the hands that push it: { root, hands, dispose }. */
+export function makeCart(quality) {
+  const solid = (color, look) => (quality.standard ? new MeshStandardMaterial({ color, ...look }) : new MeshLambertMaterial({ color }));
+  const disposables = [];
+  const mesh = (geometry, material) => {
+    disposables.push(geometry, material);
+    return new Mesh(geometry, material);
+  };
+  const end = (s) => [s * HANDLE.half, HANDLE.y, HANDLE.z];
+  const root = new Group();
+  root.add(
+    mesh(merged([...basketWires(), ...frameTubes()]), solid(COLORS.wire, { roughness: 0.35, metalness: 0.6 })),
+    mesh(bar(end(-1), end(1), HANDLE.r, { sides: 16 }), solid(COLORS.handle, { roughness: 0.45 })),
+    mesh(merged([-1, 1].map((s) => bar([s * (HANDLE.half - 0.05), HANDLE.y, HANDLE.z], [s * (HANDLE.half + 0.03), HANDLE.y, HANDLE.z], HANDLE.r * 1.35, { sides: 16 }))),
+      solid(COLORS.cap, { roughness: 0.5 })),
+    mesh(merged(wheels()), solid(COLORS.wheel, { roughness: 0.8 })),
+  );
+  const shade = mesh(new CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(0.75, 1, 1.15),
+    new MeshBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.22, depthWrite: false }));
+  shade.position.set(0, 0.05, 2.35);
+  root.add(shade);
+
+  const skin = merged([...hand(-1), ...hand(1)]);
+  const outline = skin.clone();
+  const { position, normal } = outline.attributes;
+  for (let i = 0; i < position.array.length; i++) position.array[i] += normal.array[i] * EDGE;
+  const hands = new Group();
+  hands.add(
+    mesh(outline, new MeshBasicMaterial({ color: COLORS.ink, side: BackSide })),
+    mesh(skin, new MeshLambertMaterial({ color: COLORS.skin, emissive: COLORS.skin, emissiveIntensity: 0.25 })),
+  );
+  root.add(hands);
+  return { root, hands, dispose: () => disposables.forEach((x) => x.dispose()) };
+}

@@ -8,7 +8,7 @@ import { useRootStore } from '../../state/RootStoreContext.js';
 import { C } from '../../shared/characters/palette.js';
 import { ItemChat } from '../chat';
 import { FloorView, ViewButtons } from '../floorEditor/viewer.js';
-import { Walk2D, WalkButton } from '../walk';
+import { PlayButton, Walk2D, WalkButton } from '../walk';
 import ViewButtons3D from '../floorPlan3d/ViewButtons3D.jsx';
 import FailBoundary from './FailBoundary.jsx';
 
@@ -123,9 +123,10 @@ const FloorPlanPage = observer(function FloorPlanPage({ storeId }) {
           <div className={mergeClasses(styles.result, styles.hint)}>{t('floorPlan.dragFigure')}</div>
         )}
         <div className={styles.view}>
-          {is3d ? <ViewButtons3D scene={scene} /> : <ViewButtons />}
+          {is3d ? <ViewButtons3D scene={walk.trip ? null : scene} /> : <ViewButtons />}
           <WalkButton />
         </div>
+        <PlayButton />
         {store.failed3d && (
           <MessageBar className={styles.failed3d} intent="warning">
             <MessageBarBody>{t('floorPlan.no3d')}</MessageBarBody>

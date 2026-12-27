@@ -76,6 +76,11 @@ export default class WalkMap {
     return col < 0 || row < 0 || col >= this.cols || row >= this.rows ? -1 : row * this.cols + col;
   }
 
+  /** How much free floor there is around a point; 0 = off the floor. */
+  freeAt(x, y) { return this.free[this.cellAt(x, y)] ?? 0; }
+
+  canStand({ x, y }) { return this.cost[this.cellAt(x, y)] < Infinity; }
+
   costs(blocks) {
     const { cell, cols, rows, floor } = this;
     const free = new Float32Array(cols * rows); // distance to the nearest furniture or wall
@@ -103,6 +108,7 @@ export default class WalkMap {
         }
       }
     }
+    this.free = free;
     return free.map((d) => (d < BODY ? Infinity : 1 + TIGHT * (1 - d / ROOM)));
   }
 
