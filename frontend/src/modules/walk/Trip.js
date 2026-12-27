@@ -15,17 +15,15 @@ const toward = (a, b) => Math.atan2(b.x - a.x, b.y - a.y); // 0 = to the bottom 
 
 /** One walk with the cart along a way (see WalkMap.wayFrom): where one is and looks after so many units or seconds. */
 export default class Trip {
-  /** How far one has come; kept here by who draws the walk, so it can be left at any time. */
+  /** How far one has come; kept here by who draws the walk. */
   walked = 0;
 
   /**
    * @param {import('./walkMap.js').default} map
    * @param {{ x: number, y: number }[]} way its last point = the shelf
-   * @param {string} floorId
    */
-  constructor(map, way, floorId) {
+  constructor(map, way) {
     this.way = way;
-    this.floorId = floorId;
     this.goal = way.at(-1);
     const middle = (points) => points.map((p, i) => {
       const near = Math.min(SMOOTH, i, points.length - 1 - i);

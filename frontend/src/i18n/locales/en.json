@@ -24,9 +24,9 @@
     "option2": "Option two",
     "option2Text": "Run around the supermarket and ask Mr. ‘Ezra Asap’ <emoji>🤷🏽‍♂️</emoji> and then run around the supermarket until you find them",
     "helpers": "Or… get help from ‘Bar Code’ and ‘Shimi on the Shelf’, our faithful helpers",
+    "helpersText": "Tell them which product you are looking for, and they will show you where it is in the store.",
     "barRole": "Finds you the store",
-    "shimiRole": "Waits inside the store and finds the shelf",
-    "pickStore": "Pick a store"
+    "shimiRole": "Waits inside the store and finds the shelf"
   },
   "storeFinder": {
     "title": "You can also search the old-fashioned way, with Grandpa Gabriel",

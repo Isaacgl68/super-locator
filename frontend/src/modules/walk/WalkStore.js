@@ -66,7 +66,7 @@ export default class WalkStore {
 
   /** The walk along the way as it is now. */
   get nextTrip() {
-    return this.way && !this.trip && !this.lifted ? new Trip(this.map, this.way, this.root.floorEditor.floorData.id) : null;
+    return this.way && !this.trip && !this.lifted ? new Trip(this.map, this.way) : null;
   }
 
   /** There is some way to go. */
@@ -81,14 +81,8 @@ export default class WalkStore {
     this.root.floorPlan.openIn3d();
   }
 
-  /** Back to the map, at the shelf or on the way: the figure stands where one has come to. */
-  leave() {
-    const { trip } = this;
-    if (!trip) return;
-    const { x, y } = trip.at(trip.walked);
-    this.placed.set(trip.floorId, { x, y });
-    this.trip = null;
-  }
+  /** Back to the map, at the shelf or on the way: the figure stands where the walk started, as the walk only shows the way. */
+  leave() { this.trip = null; }
 
   /** Hide or show the figure and the way; remembered for the next visit. Hidden, the figure keeps its place. */
   toggle() {

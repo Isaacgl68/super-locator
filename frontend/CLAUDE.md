@@ -35,7 +35,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `chains`: see `src/modules/chains/CLAUDE.md`.
   - `categories`: see `src/modules/categories/CLAUDE.md`.
   - `floorEditor`: see `src/modules/floorEditor/CLAUDE.md`.
-  - `home` (user app): `HomeHero.jsx`, the big question and the helpers on a shelf.
+  - `home` (user app): `HomeHero.jsx`, the big question and the helpers on a shelf. A shine passes over Bar Code's button on load and every 8 seconds (`calling`), not while her chat is open, on hover / focus, or with reduced motion.
   - `storeFinder` (user app): see `src/modules/storeFinder/CLAUDE.md`.
   - `floorPlan` (user app): see `src/modules/floorPlan/CLAUDE.md`.
   - `floorPlan3d` (user app): see `src/modules/floorPlan3d/CLAUDE.md`.
@@ -49,11 +49,13 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `tableStyles.js`: `useTableStyles` (makeStyles) for the admin list tables: panel, sticky header (`head`),
     `headSplit`, shaded `group` rows, `name`/`toggle`/`spacer` (chevron cell), `text` (one line, ellipsis),
     `muted`, `empty`, `actions`. Merge with the table's own column widths.
+  - `shineStyles.js`: `useShineStyles().shine`, a shine that passes over a button from time to time to draw attention (Ask Bar Code, Ask Shimi, the play button on the map).
   - `userTheme.js`: the user app's Fluent theme and `DISPLAY_FONT`; `characters/`: its drawings (see Styling).
   - `AppHeader.jsx`: the admin app's top bar (`title`, optional `onBack`, `confirmLeave`, children on the right); like `UserHeader.jsx`, it ends with
     `DataLangSwitch.jsx`: US / Israeli flags (SVG; Windows has no flag emojis) that switch between the English and the
     Hebrew database. The user app's own texts change too, the admin app's stay in English.
   - `dataLang.js`: `dataLang` = `en` / `he`, from localStorage `super.dataLang` (not set yet: `he` in the user app, `en` in the admin app), read once per page load;
+    A link can set it: `/?lang=en` (or `he`, also with `storeId`) stores it and is then removed from the address.
     `switchDataLang(lang)` stores it and reloads the page (so no store keeps the other database's data).
   - `DemoDisclaimer.jsx`: bottom bar of both apps saying the data is demo data and may not be real or current.
   - `TabbedPanel.jsx`: floating side panel card: slate title bar, vertical rail of icon tabs on the left (selected =

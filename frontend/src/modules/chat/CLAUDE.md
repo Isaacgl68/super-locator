@@ -19,7 +19,8 @@ What a reply gives to show is already checked by the backend.
   `muted` (speaker icon in the panel's header, both chats, kept in localStorage `super.chatMuted`) stops the voice, hides the "Listen" buttons and sends no speech requests. The voices are fixed: Bar Code female, Shimi male;
   the language is the text's own, and the agents always write in the app's. Recordings are kept per message. Closing the panel or clearing the conversation stops it.
 - `PcmPlayer.js`: plays the raw samples through Web Audio while they arrive, so a reply is heard from its first chunk.
-- `Chat.jsx`: the button and the panel of either chat (`store`, `hint`, `actionsOf(reply)` = the buttons under a reply; clicking one closes the panel;
+- `Chat.jsx`: the button and the panel of either chat (`store`, `hint`, `actionsOf(reply)` = the buttons right under a reply; the last reply's are green, as users
+  missed small white ones; clicking one closes the panel;
   `hideButton` where the page has its own button: the home page while its hero is on screen, the floor plan page always).
   With an on-screen keyboard open the panel fills the visible part above it (over the page's header too), with a lower header (`KEYBOARD` styles).
   Enter sends, Shift+Enter = new line. Messages use `dir="auto"` (Hebrew / English).

@@ -4,6 +4,7 @@ import { MapFilled, PlayFilled } from '@fluentui/react-icons';
 import { observer } from 'mobx-react';
 import { useTranslation } from 'react-i18next';
 import { useRootStore } from '../../state/RootStoreContext.js';
+import { useShineStyles } from '../../shared/shineStyles.js';
 import { C } from '../../shared/characters/palette.js';
 
 const useStyles = makeStyles({
@@ -41,12 +42,13 @@ const useStyles = makeStyles({
 /** The round button on the map: walk along the dots with a cart (always in 3D), and back to the map. */
 const PlayButton = observer(function PlayButton() {
   const styles = useStyles();
+  const { shine } = useShineStyles();
   const { t } = useTranslation();
   const { walk } = useRootStore();
   if (!walk.trip && !walk.canPlay) return null;
   return (
     <Tooltip content={t(walk.trip ? 'floorPlan.backToMap' : 'floorPlan.walkThere')} relationship="label">
-      <Button className={mergeClasses(styles.root, walk.trip && styles.back)} shape="circular"
+      <Button className={mergeClasses(!walk.trip && shine, styles.root, walk.trip && styles.back)} shape="circular"
         icon={walk.trip ? <MapFilled /> : <PlayFilled />} onClick={walk.trip ? walk.leave : walk.play} />
     </Tooltip>
   );
