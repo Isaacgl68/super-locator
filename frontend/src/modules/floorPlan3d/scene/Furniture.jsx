@@ -1,7 +1,20 @@
 import React, { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { Vector3 } from 'three';
+import { cartOnScreen } from './flight.js';
 import Labels from './labels.js';
 import { makeFrames, pinsOf } from './highlight.js';
+import Sight from './sight.js';
+
+const LONG = 5; // units, of a plan item: one who stands beside it doesn't see its middle, so its name can be near its ends too
+const TO_END = 0.35; // of its length, from its middle
+
+/** Where the name of a plan item can be: over its middle, over its ends. */
+function nameSpots({ item: { width, height: depth }, frame, height }) {
+  const length = Math.max(width, depth);
+  return (length > LONG ? [0, TO_END, -TO_END] : [0])
+    .map((k) => new Vector3(width >= depth ? k * length : 0, height + 0.25, width >= depth ? 0 : k * length).applyMatrix4(frame));
+}
 
 /** The furniture's instanced meshes; pale where nothing was found. */
 export function Furniture({ batch, meshes, spots }) {
@@ -20,16 +33,14 @@ export function FoundFrames({ parts, through }) {
   return frames.meshes.slice(0, through ? 2 : 1).map((mesh, i) => <primitive key={i} object={mesh} />);
 }
 
-/** The names of the furniture, and pins on what was found. `onlyFound` = no other names. */
-export function Names({ places, types, parts, onlyFound }) {
+/** The names of the furniture, and pins on what was found. `isDriving` = seen over the cart: no names of what is hidden; `onlyFound` = no other names. */
+export function Names({ places, types, parts, isDriving, onlyFound }) {
   const { camera, size, invalidate } = useThree();
-  const labels = useMemo(() => new Labels(places.map(({ item, frame, height }) => ({
+  const labels = useMemo(() => new Labels(places.map((place) => ({ item: place.item, spots: nameSpots(place) })).map(({ item, spots }) => ({
     id: item.id,
     text: item.name || types[item.type]?.name || '',
     color: types[item.type]?.color ?? '#90A4AE',
-    x: frame.elements[12],
-    y: height + 0.25,
-    z: frame.elements[14],
+    spots,
     length: Math.max(item.width, item.height),
   })).filter((n) => n.text)), [places, types]);
   useEffect(() => () => labels.dispose(), [labels]);
@@ -39,6 +50,9 @@ export function Names({ places, types, parts, onlyFound }) {
     invalidate();
   }, [labels, parts, invalidate]);
 
-  useFrame(() => { if (labels.update(camera, size, onlyFound)) invalidate(); }, -1); // after the camera has moved
+  const sight = useMemo(() => new Sight(places), [places]);
+  const seen = useMemo(() => (isDriving ? { sight, cart: cartOnScreen(size) } : { onlyFound }), [isDriving, onlyFound, sight, size]);
+  useEffect(() => invalidate(), [seen, invalidate]);
+  useFrame(() => { if (labels.update(camera, size, seen)) invalidate(); }, -1); // after the camera has moved
   return <primitive object={labels.mesh} />;
 }

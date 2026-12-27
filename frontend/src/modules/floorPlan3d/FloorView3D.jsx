@@ -137,7 +137,7 @@ function Scene({ floor, items, types, spots, walk, trip, drive, quality, onReady
       {/* Seen by the walker the store has its colors */}
       <Furniture batch={batch} meshes={meshes} spots={isRide ? null : spots} />
       {parts.length > 0 && <FoundFrames parts={parts} through={!isRide} />}
-      <Names places={places} types={types} parts={parts} onlyFound={isRide} />
+      <Names places={places} types={types} parts={parts} isDriving={Boolean(drive)} onlyFound={Boolean(trip)} />
       <FirstPerson trip={trip} drive={drive} quality={quality} />
       <CameraRig floor={floor} foundBox={foundBox} taken={isRide} onReady={onReady} onMove={onMove} />
       <Walker walk={walk} onHover={onHover} />
