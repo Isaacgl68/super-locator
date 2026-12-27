@@ -271,7 +271,7 @@ function curve(a, p, b, reach) {
   });
 }
 
-/** Points along a way at even distances (the dots), from the figure on; `skip` = left free at the figure's feet. */
+/** Points along a way at even distances, from its start on; the first one after `skip`. */
 export function alongWay(points, gap, skip = gap) {
   const dots = [];
   let next = skip;
@@ -286,4 +286,11 @@ export function alongWay(points, gap, skip = gap) {
     walked += length;
   }
   return dots;
+}
+
+/** The dots of a way, counted from its end: they stay where they are while the figure comes nearer. `feet` = left free before the figure. */
+export function dotsAlong(points, gap, feet) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  return alongWay([...points].reverse(), gap, gap / 2).filter((_, i) => (i + 0.5) * gap <= length - feet);
 }

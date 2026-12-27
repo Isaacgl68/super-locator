@@ -26,6 +26,8 @@ React Three Fiber 8 (for React 18) + `three`; no drei, no model files: all furni
 - `FirstPerson.jsx`: the walk along the dots (`walk/Trip.js`): glides down to the walker's eyes, pushes the cart, looks at the shelf. Meanwhile `CameraRig` (`taken`) leaves the
   camera alone and its controls are off; then it flies back up. `flight.js` = camera poses and the way between two; `cartShapes.js` = the cart and the hands. With reduced motion it is
   at the shelf at once. On the walk the store is in full color, without names and without what shows through the furniture.
+  The same when the user drives (`walk/Drive.js`, its `step` is called here on every frame); `DriveControls.jsx` = the buttons on the cart's handle (HTML over the canvas, placed by
+  `handleOnScreen`) and the keys W / A / D / S and arrows, by `e.code`, so also with a Hebrew keyboard.
 - `Floor.jsx`: tiles, walls (one-sided, so a wall never hides the store; open at the entrance / exit gates), soft patches under the furniture.
   `Lighting.jsx`: shadows are drawn once per plan, reflections on `high` only.
 - `quality.js`: `high` / `low` picked from the device (touch, cores, memory, software rendering), lowered when frames are slow: pixels first, then the

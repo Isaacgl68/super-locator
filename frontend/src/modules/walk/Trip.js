@@ -1,3 +1,4 @@
+import { action, makeObservable, observable } from 'mobx';
 import { alongWay } from './walkMap.js';
 
 // Lengths in grid units (half a meter), times in seconds
@@ -17,12 +18,15 @@ const toward = (a, b) => Math.atan2(b.x - a.x, b.y - a.y); // 0 = to the bottom 
 export default class Trip {
   /** How far one has come; kept here by who draws the walk. */
   walked = 0;
+  /** One has come to the shelf and looked at it. */
+  isDone = false;
 
   /**
    * @param {import('./walkMap.js').default} map
    * @param {{ x: number, y: number }[]} way its last point = the shelf
    */
   constructor(map, way) {
+    makeObservable(this, { isDone: observable, finish: action });
     this.way = way;
     this.goal = way.at(-1);
     const middle = (points) => points.map((p, i) => {
@@ -53,6 +57,13 @@ export default class Trip {
     }
     return best.s;
   }
+
+  finish() { this.isDone = true; }
+
+  /** Where one is now: { x, y }. */
+  get here() { return this.at(this.walked); }
+
+  get startHeading() { return this.headingAt(0); }
 
   /** The direction in which one comes to a place on the path. */
   directionTo(s) {

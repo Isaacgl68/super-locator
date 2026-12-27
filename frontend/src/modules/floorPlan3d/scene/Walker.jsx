@@ -41,7 +41,7 @@ function useDrag(walk, heightOf, onHover, onPoint) {
     };
     const feet = () => toScreen(walk.position.x, 0, walk.position.y);
     const isOn = (e) => {
-      if (!walk.position || walk.trip || e.target !== el) return false;
+      if (!walk.position || walk.ride || e.target !== el) return false;
       const p = pointerAt(e);
       const a = feet();
       const b = toScreen(walk.position.x, heightOf(), walk.position.y);
@@ -99,30 +99,29 @@ function useDrag(walk, heightOf, onHover, onPoint) {
   }, [camera, gl, walk, heightOf, onHover, onPoint]);
 }
 
-/** The dots of the way; larger and farther apart when seen from far. `through` = also faintly through the furniture. */
-function Way({ points, through }) {
+/** The dots of the way; larger and farther apart when seen from far. `isRide` = seen by the walker, who may be on the move: not also through the furniture. */
+function Way({ points, isRide }) {
   const { camera, size, invalidate } = useThree();
-  const way = useMemo(() => makeWay(points), [points]);
+  const way = useMemo(() => makeWay(), []);
   const filled = useRef({}).current;
-  useEffect(() => {
-    invalidate();
-    return () => way.dispose();
-  }, [way, invalidate]);
+  useEffect(() => () => way.dispose(), [way]);
+  useEffect(() => invalidate(), [points, isRide, invalidate]);
   useFrame(() => {
     const middle = points[points.length >> 1];
     const wanted = MIN_DOT_PX / pxPerUnit(camera, size, middle.x, middle.y);
-    const k = Math.max(1, Math.ceil(wanted * 2) / 2); // in steps, so the dots stay in place while the map moves
-    if (filled.way === way && filled.k === k) return;
-    Object.assign(filled, { way, k });
-    way.fill(k);
+    let k = Math.max(1, Math.ceil(wanted * 2) / 2); // in steps, so the dots stay in place while the map moves
+    if (isRide && filled.k) k = Math.min(k, filled.k); // nor do they grow again when another way is longer
+    if (filled.points === points && filled.k === k) return;
+    Object.assign(filled, { points, k });
+    way.fill(points, k);
   }, -1);
-  return way.meshes.slice(0, through ? 2 : 1).map((mesh, i) => <primitive key={i} object={mesh} />);
+  return way.meshes.slice(0, isRide ? 1 : 2).map((mesh, i) => <primitive key={i} object={mesh} />);
 }
 
 /** The user's yellow figure, to drag to where they are, and the dotted way to what was found. `walk` = rootStore.walk. */
 const Walker = observer(function Walker({ walk, onHover }) {
   const { camera, size, invalidate } = useThree();
-  const { position, way, distances, lifted, moved, trip } = walk;
+  const { position, way, distances, lifted, moved, ride } = walk;
   const figure = useMemo(() => makeFigure(), []);
   useEffect(() => () => figure.dispose(), [figure]);
   const heightOf = useMemo(() => () => FIGURE_HEIGHT * figure.root.scale.y, [figure]);
@@ -153,13 +152,13 @@ const Walker = observer(function Walker({ walk, onHover }) {
   }, [lifted, start]);
   // Hands to the cart
   useEffect(() => {
-    if (!trip) return undefined;
+    if (!ride) return undefined;
     moves.start('push');
     return () => {
       moves.stop('push');
       invalidate();
     };
-  }, [trip, moves, invalidate]);
+  }, [ride, moves, invalidate]);
 
   useLayoutEffect(() => {
     if (position) figure.root.position.set(position.x, 0, position.y);
@@ -174,8 +173,8 @@ const Walker = observer(function Walker({ walk, onHover }) {
     last.px = !last.px || Math.abs(px - last.px) < 0.5 ? px : last.px + (px - last.px) * 0.3;
     if (last.px !== px) invalidate();
     root.scale.setScalar(figureScale(camera, size, position.x, position.y, last.px));
-    root.visible = !isInHead(camera, trip?.at(trip.walked) ?? position);
-    if (trip) root.rotation.y = trip.headingAt(0);
+    root.visible = !isInHead(camera, ride?.here ?? position);
+    if (ride) root.rotation.y = ride.startHeading;
     else root.rotation.y = Math.atan2(camera.position.x - position.x, camera.position.z - position.y); // looks at the user
     const goal = lifted ? LIFT * FIGURE_HEIGHT : 0;
     const left = goal - body.position.y;
@@ -184,14 +183,14 @@ const Walker = observer(function Walker({ walk, onHover }) {
     const side = (position.x - last.x) * Math.cos(root.rotation.y) - (position.y - last.z) * Math.sin(root.rotation.y);
     Object.assign(last, { x: position.x, z: position.y });
     const isMoving = moves.update(seconds, lifted && !calm() ? side / Math.max(seconds, 0.008) : 0);
-    if ((isMoving && !trip) || body.position.y !== goal) invalidate();
+    if ((isMoving && !ride) || body.position.y !== goal) invalidate();
   }, -1); // after the camera has moved
 
   if (!position) return null;
   return (
     <>
       <primitive object={figure.root} />
-      {way && <Way points={way} through={!trip} />}
+      {way && <Way points={way} isRide={Boolean(ride)} />}
     </>
   );
 });

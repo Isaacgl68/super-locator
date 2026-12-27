@@ -5,6 +5,7 @@ import { observer } from 'mobx-react';
 import { useTranslation } from 'react-i18next';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import { FloorTooltip } from '../floorEditor/viewer.js';
+import DriveControls from './DriveControls.jsx';
 import { buildFurniture } from './furniture';
 import CameraRig from './scene/CameraRig.jsx';
 import Canvas3D from './scene/Canvas3D.jsx';
@@ -95,11 +96,12 @@ const FloorView3D = observer(function FloorView3D({ onReady, onFail }) {
       {quality && (
         <div className={styles.canvas} dir="ltr">
           <Canvas3D key={canvasKey} size={size} quality={quality} label={t('floorView.map3d')} onFail={onFail}>
-            <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} walk={walk} trip={walk.trip} quality={quality}
+            <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} walk={walk} trip={walk.trip} drive={walk.drive} quality={quality}
               onReady={onReady} onMove={onMove} onHover={onHover} onSlow={onSlow} onBroken={onBroken} />
           </Canvas3D>
         </div>
       )}
+      {walk.drive?.isReady && <DriveControls drive={walk.drive} size={size} />}
       <FloorTooltip />
     </div>
   );
@@ -117,12 +119,13 @@ function useFurniture(items, floor, types, quality) {
   return built;
 }
 
-function Scene({ floor, items, types, spots, walk, trip, quality, onReady, onMove, onHover, onSlow, onBroken }) {
+function Scene({ floor, items, types, spots, walk, trip, drive, quality, onReady, onMove, onHover, onSlow, onBroken }) {
   const { gl } = useThree();
+  const isRide = Boolean(trip ?? drive);
   const { batch, meshes, places } = useFurniture(items, floor, types, quality);
   const parts = useMemo(() => (spots ? foundParts(places, spots) : NONE), [places, spots]);
-  // With the way to it as it is now: moving the figure later doesn't move the camera
-  const foundBox = useMemo(() => (parts.length ? withPoints(boxAround(parts), walk.way ?? NONE) : null), [parts, walk]);
+  // With the way to it as it is now (after a ride: from the figure again): moving the figure later doesn't move the camera
+  const foundBox = useMemo(() => (parts.length ? withPoints(boxAround(parts), walk.way ?? NONE) : null), [parts, walk, isRide]); // eslint-disable-line react-hooks/exhaustive-deps
   const watch = useMemo(() => new FrameWatch(), []);
   useFrame(() => { if (!quality.forced && watch.add(performance.now())) onSlow(); });
   useBrokenCanvas(gl, onBroken);
@@ -131,12 +134,12 @@ function Scene({ floor, items, types, spots, walk, trip, quality, onReady, onMov
       <color attach="background" args={[BACKGROUND]} />
       <Lighting floor={floor} places={places} quality={quality} />
       <Floor floor={floor} places={places} quality={quality} />
-      {/* On the walk the store has its colors */}
-      <Furniture batch={batch} meshes={meshes} spots={trip ? null : spots} />
-      {parts.length > 0 && <FoundFrames parts={parts} through={!trip} />}
-      <Names places={places} types={types} parts={parts} onlyFound={Boolean(trip)} />
-      <FirstPerson trip={trip} quality={quality} />
-      <CameraRig floor={floor} foundBox={foundBox} taken={Boolean(trip)} onReady={onReady} onMove={onMove} />
+      {/* Seen by the walker the store has its colors */}
+      <Furniture batch={batch} meshes={meshes} spots={isRide ? null : spots} />
+      {parts.length > 0 && <FoundFrames parts={parts} through={!isRide} />}
+      <Names places={places} types={types} parts={parts} onlyFound={isRide} />
+      <FirstPerson trip={trip} drive={drive} quality={quality} />
+      <CameraRig floor={floor} foundBox={foundBox} taken={isRide} onReady={onReady} onMove={onMove} />
       <Walker walk={walk} onHover={onHover} />
       <Picker places={places} onHover={onHover} />
     </>

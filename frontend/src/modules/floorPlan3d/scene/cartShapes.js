@@ -5,7 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The walker stands at 0, 0, 0 and looks to +z; 1 = half a meter.
-const HANDLE = { y: 2.3, z: 1.38, half: 0.62, r: 0.055 };
+export const HANDLE = { y: 2.3, z: 1.38, half: 0.62, r: 0.055 };
 const HAND_X = 0.36;
 const WIRE = 0.016;
 const TUBE = 0.035;

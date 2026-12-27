@@ -14,7 +14,7 @@ product; the partitions that have it are highlighted. Opened by the "Enter this 
   (`floorEditor/model/locate.js`), drawn by `PlanItemShape` and `MiniMap`; the rest is faded. The view zooms to
   all of it; clearing the search shows the whole floor again. A category is found by anything
   in it. One that no partition holds is looked for in the categories above it (`via`, said in the result line).
-- The user's yellow figure and the way from it to what was found: `modules/walk`. A label in the place of the result says it can be dragged, until it was moved once. The round play button walks along it in 3D.
+- The user's yellow figure and the way from it to what was found: `modules/walk`. A label in the place of the result says it can be dragged, until it was moved once. The round play button walks along it in 3D, the cart button lets the user drive around.
 - `HelperShelf.jsx`: in the header (`tools` of `UserHeader`, put there by `UserApp`; a second row on a narrow screen), a small version of the home page's shelf: Shimi's button opens / closes the AI chat (which has no
   floating button here), Grandpa Gabriel's is the drop-down. What was found is said in a label over the top of the plan (`Result` in `FloorPlanPage.jsx`).
 - `CatalogDropdown.jsx`: the store type's tree, level by level or searched on the server; what isn't on the shown
