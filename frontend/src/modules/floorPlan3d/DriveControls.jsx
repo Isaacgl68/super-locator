@@ -9,7 +9,7 @@ import { useRootStore } from '../../state/RootStoreContext.js';
 import { handleOnScreen } from './scene/flight.js';
 
 const SIZE = 60; // px, of a button
-const SIDE = 0.6; // units from the middle of the handle: on its ends
+const SIDE = 0.54; // units from the middle of the handle: on its ends
 const BOTTOM = 8; // px left free below them
 const LEFT = 1;
 const RIGHT = -1;

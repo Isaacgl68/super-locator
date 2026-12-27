@@ -50,6 +50,13 @@ export function handleOnScreen(size) {
   return { y: size.height / 2 - (up * Math.cos(PITCH) - away * Math.sin(PITCH)) * perUnit, perUnit };
 }
 
+/** The part of the screen (px) that the cart takes. */
+export function cartOnScreen(size) {
+  const { y, perUnit } = handleOnScreen(size);
+  const half = 0.54 * perUnit;
+  return { left: size.width / 2 - half, right: size.width / 2 + half, top: y - 0.32 * perUnit, bottom: size.height };
+}
+
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /** Between two poses, t = 0 to 1; softly from standstill to standstill. `high` = both are down in the store: over the furniture between them. */

@@ -20,12 +20,13 @@ React Three Fiber 8 (for React 18) + `three`; no drei, no model files: all furni
   the camera, so it follows the canvas size and stays fitted when turned.
 - `turnOutside.js`: dragging the store moves it, dragging the empty space around it turns it (also right-drag, shift + drag, two fingers, the buttons).
 - `labels.js`: names and pins, one texture + one draw call, constant size on screen; picks the names that have room on every frame.
+  While the user drives also without what is hidden from the walker (`sight.js`: one box per plan item) and none over the cart; the name of a long shelf then moves to the end that is seen.
 - `highlight.js`: red frames, pins and the box the camera goes to. `Picker.jsx`: hover / tap, tested against one box per plan item.
 - `Walker.jsx` + `walkShapes.js`: the user's figure and the dotted way (`modules/walk`). It listens on the canvas's parent, so a press on the figure doesn't reach the map controls and the picker.
   `figureMoves.js`: it waves, takes steps (a new way) and hangs from the pointer while held. Only for a moment each, as the map draws no frames while it is still; none with reduced motion.
 - `FirstPerson.jsx`: the walk along the dots (`walk/Trip.js`): glides down to the walker's eyes, pushes the cart, looks at the shelf. Meanwhile `CameraRig` (`taken`) leaves the
   camera alone and its controls are off; then it flies back up. `flight.js` = camera poses and the way between two; `cartShapes.js` = the cart and the hands. With reduced motion it is
-  at the shelf at once. On the walk the store is in full color, without names and without what shows through the furniture.
+  at the shelf at once. On the walk the store is in full color, without names (when the user drives: with them) and without what shows through the furniture.
   The same when the user drives (`walk/Drive.js`, its `step` is called here on every frame); `DriveControls.jsx` = the buttons on the cart's handle (HTML over the canvas, placed by
   `handleOnScreen`) and the keys W / A / D / S and arrows, by `e.code`, so also with a Hebrew keyboard.
 - `Floor.jsx`: tiles, walls (one-sided, so a wall never hides the store; open at the entrance / exit gates), soft patches under the furniture.

@@ -133,13 +133,14 @@ const fragmentShader = /* glsl */ `
   }`;
 
 const at = new Vector3();
+const overlaps = (a, b) => a.left < b.right + GAP && a.right > b.left - GAP && a.top < b.bottom + GAP && a.bottom > b.top - GAP;
 const WHITE = [1, 1, 1];
 const YELLOW = new Color(FOUND_COLOR).convertLinearToSRGB().toArray(); // the shader works with screen colors
 
 export default class Labels {
   /**
-   * @param {{ id: string, text: string, color: string, x: number, y: number, z: number, length: number }[]} names
-   *   x, y, z = the top of the plan item; length = its longer side
+   * @param {{ id: string, text: string, color: string, spots: Vector3[], length: number }[]} names
+   *   spots = where the name can be, over the plan item: its middle, then others for one who stands beside it; length = its longer side
    */
   constructor(names) {
     this.names = names;
@@ -148,6 +149,7 @@ export default class Labels {
     this.rects = rects;
     this.textureHeight = height;
     this.shown = new Set();
+    this.spot = names.map(() => 0); // which of its spots a name is at
     this.material = new ShaderMaterial({
       uniforms: { map: { value: texture }, screen: { value: new Vector2(1, 1) } },
       vertexShader,
@@ -169,7 +171,7 @@ export default class Labels {
     this.pins = pins;
     // The name of a found item is over its (first) pin
     const pinOf = new Map([...pins].reverse().map((p) => [p.id, p.at]));
-    this.places = this.names.map((name) => pinOf.get(name.id) ?? name);
+    this.places = this.names.map((name, n) => pinOf.get(name.id) ?? name.spots[this.spot[n]]);
     this.found = new Set(pinOf.keys());
     const count = this.names.length + pins.length;
     const plane = new PlaneGeometry(1, 1);
@@ -182,7 +184,7 @@ export default class Labels {
       geometry.setAttribute(name, a);
       return a;
     };
-    const place = attribute('place', 3);
+    const place = this.place = attribute('place', 3);
     const area = attribute('area', 4);
     const size = attribute('size', 2);
     const lift = attribute('lift', 1);
@@ -215,31 +217,53 @@ export default class Labels {
     this.mesh.geometry = geometry;
   }
 
-  /** Picks the names that have room, for where the camera is now. Returns true while some still fade in or out. */
-  update(camera, { width, height }, onlyFound = false) {
+  /**
+   * Picks the names that have room, for where the camera is now. Returns true while some still fade in or out.
+   * @param {{ onlyFound?: boolean, sight?: import('./sight.js').default, cart?: object }} [seen] sight = by one who stands in the store: without
+   *   the names of what is hidden; cart = the part of the screen (px) without names: { left, right, top, bottom }
+   */
+  update(camera, { width, height }, { onlyFound = false, sight = null, cart = null } = {}) {
     this.material.uniforms.screen.value.set(width, height);
     const pxPerUnit = height / (2 * Math.tan((camera.fov * Math.PI) / 360)); // at distance 1
     const candidates = [];
     this.names.forEach((name, n) => {
       if (onlyFound && !this.found.has(name.id)) return;
-      const { x: px, y: py, z: pz } = this.places[n];
-      at.set(px, py, pz).applyMatrix4(camera.matrixWorldInverse);
-      const distance = -at.z;
-      if (distance <= 1) return;
       const { width: w, height: h } = this.rects[n];
       const found = this.found.has(name.id);
-      if (!found && (name.length * pxPerUnit) / distance < w * FIT) return;
-      at.applyMatrix4(camera.projectionMatrix);
-      const x = (at.x * 0.5 + 0.5) * width;
-      const y = (0.5 - at.y * 0.5) * height - (found ? PIN.height : 0);
-      // Not cut off at the sides, except what was found
-      const cut = found ? -w / 2 : w / 2;
-      if (x < cut || x > width - cut || y < h || y > height + h) return;
-      candidates.push({ id: name.id, found, was: this.shown.has(name.id), distance, left: x - w / 2, right: x + w / 2, top: y - h, bottom: y });
+      /** Its area on the screen at a place; null = it can't be there. */
+      const areaAt = (place) => {
+        at.copy(place).applyMatrix4(camera.matrixWorldInverse);
+        const distance = -at.z;
+        if (distance <= 1) return null;
+        if (!found && (name.length * pxPerUnit) / distance < w * FIT) return null;
+        at.applyMatrix4(camera.projectionMatrix);
+        const x = (at.x * 0.5 + 0.5) * width;
+        const y = (0.5 - at.y * 0.5) * height - (found ? PIN.height : 0);
+        // Not cut off at the sides, except what was found
+        const cut = found ? -w / 2 : w / 2;
+        if (x < cut || x > width - cut || y < h || y > height + h) return null;
+        const area = { distance, left: x - w / 2, right: x + w / 2, top: y - h, bottom: y };
+        if (found || !sight) return area;
+        return (cart && overlaps(area, cart)) || !sight.sees(camera.position, place, name.id) ? null : area;
+      };
+      let area = null;
+      if (found) area = areaAt(this.places[n]);
+      else {
+        // Where it is now, if it can stay there. To another place it goes only when it has faded out
+        const now = this.spot[n];
+        const spot = (sight ? [now, ...name.spots.keys()] : [0]).find((i) => { area = areaAt(name.spots[i]); return area; });
+        if (area && spot !== now) {
+          if (this.alpha.getX(this.firstName + n) > 0) return;
+          this.spot[n] = spot;
+          const { x, y, z } = this.places[n] = name.spots[spot];
+          this.place.setXYZ(this.firstName + n, x, y, z);
+          this.place.needsUpdate = true;
+        }
+      }
+      if (area) candidates.push({ id: name.id, found, was: this.shown.has(name.id), ...area });
     });
     // What was found, then those that already show (so names don't jump), then the nearest
     candidates.sort((a, b) => b.found - a.found || b.was - a.was || a.distance - b.distance);
-    const overlaps = (a, b) => a.left < b.right + GAP && a.right > b.left - GAP && a.top < b.bottom + GAP && a.bottom > b.top - GAP;
     const pinned = this.pins.map((pin) => this.areaOf(pin, camera, width, height)); // no other names over what was found
     const taken = [];
     this.shown = new Set();

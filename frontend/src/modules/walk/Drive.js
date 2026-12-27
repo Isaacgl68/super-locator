@@ -10,8 +10,8 @@ const TURN_UP = 9;
 const LEAST_TURN = 0.26; // of a short press: about 15°
 const OVERTURN = (TURN * TURN) / TURN_UP / 2; // until a turn has stopped
 const MOVED = 0.5; // `onMove` is called this often
-// The cart's front, before the walker. It ends at 3.2, but may touch a shelf: else it is hard to turn in a narrow aisle
-const NOSE = [1.9, 2.6];
+// The cart's front, before the walker. It ends at 2.74, but may touch a shelf: else it is hard to turn in a narrow aisle
+const NOSE = [1.7, 2.25];
 const ROOM = 0.35; // free floor around it
 const AROUND = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]; // how far it turns by itself to get past something
 // Into an aisle that the user has turned to, but not exactly: turned further or back (angle, to the same side) and pushed sideways, the least first
