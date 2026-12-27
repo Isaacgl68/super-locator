@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { FIGURE_HEIGHT, SMALLEST_PX } from '../../walk/look.js';
 
 // Where the camera stands: { x, z, distance, polar, azimuth } = the point on the floor it looks at, how far it is from it, the
 // angle from straight above, and the turn around the store (0 = from the front, the bottom of the plan).
@@ -121,17 +122,34 @@ export function applyView(camera, target, { x, z, distance, polar, azimuth }) {
  * Lets the camera see just from the store's nearest to its farthest point. With a much wider range the graphics card can't
  * tell surfaces close to each other apart, and they flicker.
  * @param {{ width: number, height: number }} floor
+ * @param {number} nearest what is nearer than this isn't seen
  */
-export function fitDepth(camera, floor) {
+export function fitDepth(camera, floor, nearest = 1) {
   const { x, y, z } = camera.position;
   const outside = (v, max) => Math.max(-v, 0, v - max);
-  const near = Math.max(1, Math.hypot(outside(x, floor.width), outside(y, STORE_TOP), outside(z, floor.height)) * 0.9 - 1);
+  const near = Math.max(nearest, Math.hypot(outside(x, floor.width), outside(y, STORE_TOP), outside(z, floor.height)) * 0.9 - 1);
   const far = Math.hypot(Math.max(x, floor.width - x), y, Math.max(z, floor.height - z)) + 10;
   if (near === camera.near && far === camera.far) return;
   camera.near = near;
   camera.far = far;
   camera.updateProjectionMatrix();
 }
+
+const point = new Vector3();
+
+/** Screen px per grid unit at a point of the floor. */
+export function pxPerUnit(camera, size, x, z) {
+  const depth = Math.max(1, -point.set(x, 0, z).applyMatrix4(camera.matrixWorldInverse).z);
+  return size.height / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * depth);
+}
+
+/** How much larger than it is the user's figure is drawn at a point of the floor, to be at least `px` high. */
+export const figureScale = (camera, size, x, z, px = SMALLEST_PX) => Math.max(1, px / (FIGURE_HEIGHT * pxPerUnit(camera, size, x, z)));
+
+export const EYES = 3.2; // of the walker: 1.6 m high
+
+/** The camera is where the eyes of the walker are (or nearly): then the figure isn't drawn, but the hands are. */
+export const isInHead = (camera, { x, y }) => Math.hypot(camera.position.x - x, camera.position.y - EYES, camera.position.z - y) < 2.6;
 
 /** The view the camera has now. */
 export function currentView(camera, target) {

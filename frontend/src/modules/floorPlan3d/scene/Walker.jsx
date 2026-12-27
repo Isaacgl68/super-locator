@@ -3,10 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { observer } from 'mobx-react';
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import FigureMoves from './figureMoves.js';
-import { calm } from './view.js';
-import { FIGURE_HEIGHT, makeFigure, makeWay } from './walkShapes.js';
+import { FIGURE_HEIGHT, HELD_PX, SMALLEST_PX } from '../../walk/look.js';
+import { calm, figureScale, isInHead, pxPerUnit } from './view.js';
+import { makeFigure, makeWay } from './walkShapes.js';
 
-const MIN_PX = 46; // the figure isn't drawn smaller than this, so it can be seen and grabbed in a big store
 const MIN_DOT_PX = 9; // from dot to dot
 const LIFT = 0.35; // of its height, while it is held
 const WAVE_AGAIN_MS = 9000; // until the user has moved it once
@@ -16,12 +16,6 @@ const ground = new Plane(new Vector3(0, 1, 0), 0);
 const v = new Vector3();
 const point = new Vector2();
 const raycaster = new Raycaster();
-
-/** Screen px per grid unit at a point of the floor. */
-function pxPerUnit(camera, size, x, z) {
-  const depth = Math.max(1, -v.set(x, 0, z).applyMatrix4(camera.matrixWorldInverse).z);
-  return size.height / (2 * Math.tan((camera.fov * Math.PI) / 360) * depth);
-}
 
 /**
  * Drags the figure over the floor. Listens on the canvas's parent, to get a press on the figure before the map controls and
@@ -47,7 +41,7 @@ function useDrag(walk, heightOf, onHover, onPoint) {
     };
     const feet = () => toScreen(walk.position.x, 0, walk.position.y);
     const isOn = (e) => {
-      if (!walk.position || e.target !== el) return false;
+      if (!walk.position || walk.trip || e.target !== el) return false;
       const p = pointerAt(e);
       const a = feet();
       const b = toScreen(walk.position.x, heightOf(), walk.position.y);
@@ -105,8 +99,8 @@ function useDrag(walk, heightOf, onHover, onPoint) {
   }, [camera, gl, walk, heightOf, onHover, onPoint]);
 }
 
-/** The dots of the way; larger and farther apart when seen from far. */
-function Way({ points }) {
+/** The dots of the way; larger and farther apart when seen from far. `through` = also faintly through the furniture. */
+function Way({ points, through }) {
   const { camera, size, invalidate } = useThree();
   const way = useMemo(() => makeWay(points), [points]);
   const filled = useRef({}).current;
@@ -122,18 +116,18 @@ function Way({ points }) {
     Object.assign(filled, { way, k });
     way.fill(k);
   }, -1);
-  return way.meshes.map((mesh, i) => <primitive key={i} object={mesh} />);
+  return way.meshes.slice(0, through ? 2 : 1).map((mesh, i) => <primitive key={i} object={mesh} />);
 }
 
 /** The user's yellow figure, to drag to where they are, and the dotted way to what was found. `walk` = rootStore.walk. */
 const Walker = observer(function Walker({ walk, onHover }) {
   const { camera, size, invalidate } = useThree();
-  const { position, way, distances, lifted, moved } = walk;
+  const { position, way, distances, lifted, moved, trip } = walk;
   const figure = useMemo(() => makeFigure(), []);
   useEffect(() => () => figure.dispose(), [figure]);
   const heightOf = useMemo(() => () => FIGURE_HEIGHT * figure.root.scale.y, [figure]);
   const moves = useMemo(() => new FigureMoves(figure), [figure]);
-  const last = useRef({ x: 0, z: 0 }).current; // where it was at the last frame
+  const last = useRef({ x: 0, z: 0, px: 0 }).current; // where it was at the last frame, and its smallest height
   const start = useCallback((move) => {
     if (calm()) return;
     moves.start(move);
@@ -157,6 +151,15 @@ const Walker = observer(function Walker({ walk, onHover }) {
     start('hang');
     return () => start('wave'); // put down
   }, [lifted, start]);
+  // Hands to the cart
+  useEffect(() => {
+    if (!trip) return undefined;
+    moves.start('push');
+    return () => {
+      moves.stop('push');
+      invalidate();
+    };
+  }, [trip, moves, invalidate]);
 
   useLayoutEffect(() => {
     if (position) figure.root.position.set(position.x, 0, position.y);
@@ -166,8 +169,14 @@ const Walker = observer(function Walker({ walk, onHover }) {
   useFrame((_, seconds) => {
     if (!position) return;
     const { root, body } = figure;
-    root.scale.setScalar(Math.max(1, MIN_PX / (FIGURE_HEIGHT * pxPerUnit(camera, size, position.x, position.y))));
-    root.rotation.y = Math.atan2(camera.position.x - position.x, camera.position.z - position.y); // looks at the user
+    // Larger while it is held, not to be hidden under a finger
+    const px = lifted ? HELD_PX : SMALLEST_PX;
+    last.px = !last.px || Math.abs(px - last.px) < 0.5 ? px : last.px + (px - last.px) * 0.3;
+    if (last.px !== px) invalidate();
+    root.scale.setScalar(figureScale(camera, size, position.x, position.y, last.px));
+    root.visible = !isInHead(camera, trip?.at(trip.walked) ?? position);
+    if (trip) root.rotation.y = trip.headingAt(0);
+    else root.rotation.y = Math.atan2(camera.position.x - position.x, camera.position.z - position.y); // looks at the user
     const goal = lifted ? LIFT * FIGURE_HEIGHT : 0;
     const left = goal - body.position.y;
     body.position.y = Math.abs(left) < 0.02 ? goal : body.position.y + left * 0.3;
@@ -175,14 +184,14 @@ const Walker = observer(function Walker({ walk, onHover }) {
     const side = (position.x - last.x) * Math.cos(root.rotation.y) - (position.y - last.z) * Math.sin(root.rotation.y);
     Object.assign(last, { x: position.x, z: position.y });
     const isMoving = moves.update(seconds, lifted && !calm() ? side / Math.max(seconds, 0.008) : 0);
-    if (isMoving || body.position.y !== goal) invalidate();
+    if ((isMoving && !trip) || body.position.y !== goal) invalidate();
   }, -1); // after the camera has moved
 
   if (!position) return null;
   return (
     <>
       <primitive object={figure.root} />
-      {way && <Way points={way} />}
+      {way && <Way points={way} through={!trip} />}
     </>
   );
 });

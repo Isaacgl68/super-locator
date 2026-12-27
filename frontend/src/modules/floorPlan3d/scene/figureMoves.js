@@ -1,20 +1,21 @@
 // How the user's figure moves its arms and legs. Pure math: angles in radians, time in seconds.
 
-const REST = { armL: 0.14, armR: 0.14, legL: 0, legR: 0, stepL: 0, stepR: 0, bob: 0 };
+const REST = { armL: 0.14, armR: 0.14, legL: 0, legR: 0, stepL: 0, stepR: 0, reach: 0, bob: 0 };
 const EASE = 11; // how quickly the limbs follow
 const MAX_TILT = 0.55;
 
 /** How long each move takes (s); hanging goes on while the figure is held. */
-export const MOVES = { wave: 2.2, steps: 2.4, hang: Infinity };
+export const MOVES = { wave: 2.2, steps: 2.4, hang: Infinity, push: Infinity };
 
 /**
  * The pose at a time of a move: arm and leg angles to the side (0 = down, more = outward and up), steps forward and back
- * (arms swing against the legs), and how much the body goes up. `hand` = the arm that waves.
+ * (arms swing against the legs), `reach` = both arms to the front (negative), and how much the body goes up. `hand` = the arm that waves.
  */
 function poseOf(move, t, hand) {
   const sin = (speed, shift = 0) => Math.sin(t * speed + shift);
   if (move === 'wave') return { ...REST, armL: 0.24, armR: 0.24, [hand]: 2.55 + 0.38 * sin(11) };
   if (move === 'steps') return { ...REST, stepL: 0.75 * sin(9), stepR: -0.75 * sin(9), bob: 0.09 * Math.abs(sin(9)) };
+  if (move === 'push') return { ...REST, armL: 0, armR: 0, reach: -1.05 };
   if (move === 'hang') {
     return { ...REST, armL: 1.15 + 0.4 * sin(8), armR: 1.15 + 0.4 * sin(8, 1.9), legL: 0.2 + 0.16 * sin(7), legR: 0.2 + 0.16 * sin(7, 2.4), stepL: 0.45 * sin(7), stepR: -0.45 * sin(7) };
   }
@@ -62,9 +63,9 @@ export default class FigureMoves {
         settled = false;
       }
     }
-    const { armL, armR, legL, legR, stepL, stepR, bob, tilt } = this.now;
-    this.limbs.armL.rotation.set(stepR, 0, -armL);
-    this.limbs.armR.rotation.set(stepL, 0, armR);
+    const { armL, armR, legL, legR, stepL, stepR, reach, bob, tilt } = this.now;
+    this.limbs.armL.rotation.set(stepR + reach, 0, -armL);
+    this.limbs.armR.rotation.set(stepL + reach, 0, armR);
     this.limbs.legL.rotation.set(-stepL, 0, -legL);
     this.limbs.legR.rotation.set(-stepR, 0, legR);
     this.hung.rotation.z = tilt;

@@ -1,5 +1,6 @@
-import { makeAutoObservable, observable } from 'mobx';
+import { comparer, makeAutoObservable, observable, reaction } from 'mobx';
 import { blocksOf, goalsOf, startOf } from './places.js';
+import Trip from './Trip.js';
 import WalkMap from './walkMap.js';
 
 const SHOWN_KEY = 'super.showFigure';
@@ -24,14 +25,18 @@ export default class WalkStore {
   shown = readShown();
   /** The figure is held now. */
   lifted = false;
+  /** The walk along the dots that is shown now, through the walker's eyes (floorPlan3d/scene/FirstPerson.jsx); null = the map. */
+  trip = null;
   /** The user has moved it once: no need to say that it can be moved. */
   moved = false;
 
   constructor(root) {
     this.root = root;
-    makeAutoObservable(this, { root: false, placed: false }, { autoBind: true });
+    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref }, { autoBind: true });
     // Something found is shown together with the way to it
     root.floorEditor.alsoInView = () => this.way ?? [];
+    // Something else is looked for, or another floor shown: back to the map
+    reaction(() => [root.floorEditor.finding, root.floorEditor.floorData?.id], this.leave, { equals: comparer.shallow });
   }
 
   get map() {
@@ -54,11 +59,41 @@ export default class WalkStore {
   }
 
   /** The way to the nearest place of what was found, as points from the figure on; null = nothing found on this floor. */
-  get way() { return this.distances && this.position ? this.map.wayFrom(this.position, this.distances) : null; }
+  get way() {
+    if (this.trip) return this.trip.way;
+    return this.distances && this.position ? this.map.wayFrom(this.position, this.distances) : null;
+  }
+
+  /** The walk along the way as it is now. */
+  get nextTrip() {
+    return this.way && !this.trip && !this.lifted ? new Trip(this.map, this.way, this.root.floorEditor.floorData.id) : null;
+  }
+
+  /** There is some way to go. */
+  get canPlay() { return (this.nextTrip?.length ?? 0) > 1; }
+
+  /** Walk along the dots with a cart. Only the 3D map can show it. */
+  play() {
+    if (!this.canPlay) return;
+    this.trip = this.nextTrip;
+    this.moved = true;
+    this.root.floorEditor.setHover(null);
+    this.root.floorPlan.openIn3d();
+  }
+
+  /** Back to the map, at the shelf or on the way: the figure stands where one has come to. */
+  leave() {
+    const { trip } = this;
+    if (!trip) return;
+    const { x, y } = trip.at(trip.walked);
+    this.placed.set(trip.floorId, { x, y });
+    this.trip = null;
+  }
 
   /** Hide or show the figure and the way; remembered for the next visit. Hidden, the figure keeps its place. */
   toggle() {
     this.drop();
+    this.leave();
     this.shown = !this.shown;
     try {
       window.localStorage.setItem(SHOWN_KEY, String(this.shown));
@@ -89,6 +124,7 @@ export default class WalkStore {
 
   /** Another store: at its entrance again. */
   reset() {
+    this.trip = null;
     this.placed.clear();
     this.lifted = false;
   }

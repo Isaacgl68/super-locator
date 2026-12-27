@@ -216,11 +216,12 @@ export default class Labels {
   }
 
   /** Picks the names that have room, for where the camera is now. Returns true while some still fade in or out. */
-  update(camera, { width, height }) {
+  update(camera, { width, height }, onlyFound = false) {
     this.material.uniforms.screen.value.set(width, height);
     const pxPerUnit = height / (2 * Math.tan((camera.fov * Math.PI) / 360)); // at distance 1
     const candidates = [];
     this.names.forEach((name, n) => {
+      if (onlyFound && !this.found.has(name.id)) return;
       const { x: px, y: py, z: pz } = this.places[n];
       at.set(px, py, pz).applyMatrix4(camera.matrixWorldInverse);
       const distance = -at.z;

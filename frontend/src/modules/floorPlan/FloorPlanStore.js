@@ -52,8 +52,15 @@ export default class FloorPlanStore {
   /** Its name for the header; null until loaded. */
   get storeName() { return this.ready ? this.root.floorEditor.storeInfo.name : null; }
 
+  /** The 3D map, for now: not remembered as the user's choice. */
+  openIn3d() {
+    this.view = '3d';
+    this.failed3d = false;
+  }
+
   /** Flip between the 2D and the 3D map; remembered for the next visit. */
   flipView() {
+    this.root.walk.leave();
     this.view = this.view === '3d' ? '2d' : '3d';
     this.failed3d = false;
     this.root.floorEditor.setHover(null);
@@ -66,6 +73,7 @@ export default class FloorPlanStore {
 
   /** The 3D map doesn't work here: back to 2D (the user's choice stays, it may work next time). */
   fail3d() {
+    this.root.walk.leave();
     this.view = '2d';
     this.failed3d = true;
   }

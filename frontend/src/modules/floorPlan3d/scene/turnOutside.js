@@ -25,14 +25,15 @@ export default function turnOutside(controls, camera, el, floor) {
   };
 
   const onDown = (e) => {
-    if (!e.isPrimary) return; // a second finger: zoom and turn, as always
+    if (!e.isPrimary || !controls.enabled) return; // a second finger: zoom and turn, as always
     const outside = isOutside(e);
     controls.mouseButtons.LEFT = outside ? MOUSE.ROTATE : MOUSE.PAN;
     controls.touches.ONE = outside ? TOUCH.ROTATE : TOUCH.PAN;
     if (!outside) el.style.cursor = 'grabbing';
   };
   const onMove = (e) => {
-    if (e.pointerType === 'mouse' && !e.buttons) el.style.cursor = isOutside(e) ? TURN_CURSOR : 'grab';
+    if (!controls.enabled) el.style.cursor = '';
+    else if (e.pointerType === 'mouse' && !e.buttons) el.style.cursor = isOutside(e) ? TURN_CURSOR : 'grab';
   };
   const listeners = { pointerdown: onDown, pointermove: onMove, pointerup: (e) => onMove(e) };
   Object.entries(listeners).forEach(([type, fn]) => el.addEventListener(type, fn, { capture: true }));

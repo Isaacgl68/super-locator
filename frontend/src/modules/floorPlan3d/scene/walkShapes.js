@@ -5,7 +5,6 @@ import {
 import { WAY_COLOR } from '../../walk/look.js';
 import { alongWay } from '../../walk/walkMap.js';
 
-export const FIGURE_HEIGHT = 3.4; // 1.7 m
 const HEAD = 2.96; // its middle
 const YELLOW = '#ffc61a';
 const INK = '#16291c';
