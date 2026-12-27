@@ -1,9 +1,12 @@
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
-import { FOV } from './view.js';
+import { HANDLE } from './cartShapes.js';
+import { EYES, FOV } from './view.js';
 
 // The way of the camera between the map and the eyes of the walker, as poses { position, quaternion, fov }.
 
 const NARROW = MathUtils.degToRad(54); // at least this much is seen from left to right, so both hands show on a phone too
+
+export const PITCH = -0.27; // the walker looks a little down: the way, the cart and the hands
 
 const euler = new Euler();
 
@@ -39,14 +42,23 @@ export function eyesFov({ width, height }) {
   return MathUtils.clamp(MathUtils.radToDeg(tall), 60, 84);
 }
 
+/** Where the walker sees the cart's handle: { y, perUnit } = px from the top, and px of one unit along it; its middle is in the middle. */
+export function handleOnScreen(size) {
+  const [up, away] = [HANDLE.y - EYES, HANDLE.z];
+  const depth = away * Math.cos(PITCH) + up * Math.sin(PITCH);
+  const perUnit = size.height / 2 / Math.tan(MathUtils.degToRad(eyesFov(size) / 2)) / depth;
+  return { y: size.height / 2 - (up * Math.cos(PITCH) - away * Math.sin(PITCH)) * perUnit, perUnit };
+}
+
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
-/** Between two poses, t = 0 to 1; softly from standstill to standstill. */
-export function between(from, to, t) {
+/** Between two poses, t = 0 to 1; softly from standstill to standstill. `high` = both are down in the store: over the furniture between them. */
+export function between(from, to, t, high = false) {
   const k = smooth(MathUtils.clamp(t, 0, 1));
   const position = new Vector3().lerpVectors(from.position, to.position, k);
   // Not straight: from the lower end it first goes up (or comes down last), over the furniture
-  const arch = Math.sin(Math.PI * k) * Math.min(6, from.position.distanceTo(to.position) * 0.06);
+  const far = from.position.distanceTo(to.position);
+  const arch = Math.sin(Math.PI * k) * (high ? Math.max(9, far * 0.4) : Math.min(6, far * 0.06));
   position.y += arch;
   return { position, quaternion: new Quaternion().slerpQuaternions(from.quaternion, to.quaternion, k), fov: from.fov + (to.fov - from.fov) * k };
 }

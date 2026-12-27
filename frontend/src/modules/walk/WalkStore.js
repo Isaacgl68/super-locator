@@ -1,9 +1,11 @@
 import { comparer, makeAutoObservable, observable, reaction } from 'mobx';
+import Drive, { openHeading } from './Drive.js';
 import { blocksOf, goalsOf, startOf } from './places.js';
 import Trip from './Trip.js';
-import WalkMap from './walkMap.js';
+import WalkMap, { alongWay } from './walkMap.js';
 
 const SHOWN_KEY = 'super.showFigure';
+const LOOK_AT = 3; // so far along the way is where the driver is turned to
 
 /** The user's last choice; shown when they never chose. */
 function readShown() {
@@ -27,16 +29,21 @@ export default class WalkStore {
   lifted = false;
   /** The walk along the dots that is shown now, through the walker's eyes (floorPlan3d/scene/FirstPerson.jsx); null = the map. */
   trip = null;
+  /** The user drives the cart (Drive.js), seen in the same way, and the figure goes with it; null = the map, or the walk by itself. */
+  drive = null;
+  /** The cart still rolls; then it turns to the way. */
+  turnsToWay = false;
   /** The user has moved it once: no need to say that it can be moved. */
   moved = false;
 
   constructor(root) {
     this.root = root;
-    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref }, { autoBind: true });
+    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref, drive: observable.ref, turnsToWay: false }, { autoBind: true });
     // Something found is shown together with the way to it
     root.floorEditor.alsoInView = () => this.way ?? [];
-    // Something else is looked for, or another floor shown: back to the map
-    reaction(() => [root.floorEditor.finding, root.floorEditor.floorData?.id], this.leave, { equals: comparer.shallow });
+    // Another floor: back to the map. Something else is looked for: through the walker's eyes one stays there, and sees the way from there
+    reaction(() => [root.floorEditor.floorData?.id, root.floorEditor.finding], ([floor], [before]) => (floor === before ? this.showWayFromHere() : this.leave()),
+      { equals: comparer.shallow });
   }
 
   get map() {
@@ -52,6 +59,9 @@ export default class WalkStore {
     return this.placed.get(this.root.floorEditor.floorData?.id) ?? this.start;
   }
 
+  /** What is seen through the walker's eyes: `trip` or `drive`; null = the map. */
+  get ride() { return this.trip ?? this.drive; }
+
   get distances() {
     const { found, planItems } = this.root.floorEditor;
     const goals = this.map && found ? goalsOf(this.map, planItems, found.spots) : [];
@@ -66,34 +76,88 @@ export default class WalkStore {
 
   /** The walk along the way as it is now. */
   get nextTrip() {
-    return this.way && !this.trip && !this.lifted ? new Trip(this.map, this.way, this.root.floorEditor.floorData.id) : null;
+    return this.way && !this.trip && !this.lifted ? new Trip(this.map, this.way) : null;
   }
 
   /** There is some way to go. */
   get canPlay() { return (this.nextTrip?.length ?? 0) > 1; }
 
-  /** Walk along the dots with a cart. Only the 3D map can show it. */
+  /** Walk along the dots with a cart, from the figure or from where the user has driven to. Only the 3D map can show it. */
   play() {
+    this.placeAtCart();
     if (!this.canPlay) return;
     this.trip = this.nextTrip;
+    this.drive = null;
+    this.openRide();
+  }
+
+  /** The same walk once more, from its start. */
+  replay() { if (this.trip) this.trip = new Trip(this.map, this.trip.way); }
+
+  get canDrive() { return Boolean(this.start) && !this.drive && !this.lifted; }
+
+  /** Drive the cart oneself: from where the figure is, or from where the walk along the dots has come to. */
+  startDrive() {
+    if (!this.canDrive) return;
+    const { map, trip, way } = this;
+    const { floorData } = this.root.floorEditor;
+    const at = trip?.here ?? this.placed.get(floorData.id) ?? this.start;
+    const toward = way?.[1] ?? { x: floorData.width / 2, y: floorData.height / 2 };
+    const heading = trip ? trip.headingAt(trip.walked) : openHeading(map, at, Math.atan2(toward.x - at.x, toward.y - at.y));
+    this.drive = new Drive(map, { x: at.x, y: at.y, heading }, this.onDriven);
+    this.trip = null;
+    this.placeAtCart();
+    this.turnsToWay = false;
+    this.openRide();
+  }
+
+  /** The figure goes with the cart that the user drives, and so does the start of the way. */
+  placeAtCart() {
+    const { floorData } = this.root.floorEditor;
+    if (this.drive && this.drive.map.floor === floorData) this.moveTo(this.drive.here.x, this.drive.here.y); // else another floor is shown by now
+  }
+
+  onDriven(stands) {
+    this.placeAtCart();
+    if (stands && this.turnsToWay) this.turnToWay();
+  }
+
+  /** Something was looked for while one sees the store through the walker's eyes: stay there, turned to the way. */
+  showWayFromHere() {
+    if (this.trip) this.startDrive();
+    const { drive } = this;
+    if (!drive) return;
+    drive.stop();
+    this.placeAtCart();
+    if (drive.speed) this.turnsToWay = true; // when it stands: the way may be another one from there
+    else this.turnToWay();
+  }
+
+  turnToWay() {
+    this.turnsToWay = false;
+    if (!this.way) return;
+    const { here } = this.drive;
+    const to = alongWay(this.way, LOOK_AT)[0] ?? this.way.at(-1);
+    this.drive.face(Math.atan2(to.x - here.x, to.y - here.y));
+  }
+
+  openRide() {
     this.moved = true;
     this.root.floorEditor.setHover(null);
     this.root.floorPlan.openIn3d();
   }
 
-  /** Back to the map, at the shelf or on the way: the figure stands where one has come to. */
+  /** Back to the map. After driving the figure stands where the cart has come to; after the walk along the dots where that has started, as it only shows the way: the user is still there. */
   leave() {
-    const { trip } = this;
-    if (!trip) return;
-    const { x, y } = trip.at(trip.walked);
-    this.placed.set(trip.floorId, { x, y });
+    this.placeAtCart();
     this.trip = null;
+    this.drive = null;
   }
 
   /** Hide or show the figure and the way; remembered for the next visit. Hidden, the figure keeps its place. */
   toggle() {
     this.drop();
-    this.leave();
+    if (this.trip) this.leave();
     this.shown = !this.shown;
     try {
       window.localStorage.setItem(SHOWN_KEY, String(this.shown));
@@ -124,7 +188,7 @@ export default class WalkStore {
 
   /** Another store: at its entrance again. */
   reset() {
-    this.trip = null;
+    this.leave();
     this.placed.clear();
     this.lifted = false;
   }

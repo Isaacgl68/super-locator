@@ -4,6 +4,7 @@ import { Button, Text, makeStyles, mergeClasses } from '@fluentui/react-componen
 import { useTranslation } from 'react-i18next';
 import Gabriel from '../../shared/characters/Gabriel.jsx';
 import Shimi from '../../shared/characters/Shimi.jsx';
+import { useShineStyles } from '../../shared/shineStyles.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import CatalogDropdown from './CatalogDropdown.jsx';
 
@@ -28,12 +29,13 @@ const useStyles = makeStyles({
 /** The helpers of the floor plan page, in the header: ask Shimi (the AI chat), or search with Grandpa Gabriel (the drop-down). */
 const HelperShelf = observer(function HelperShelf() {
   const styles = useStyles();
+  const { shine } = useShineStyles();
   const { t } = useTranslation();
   const { floorPlan: { tree }, itemChat } = useRootStore();
   return (
     <section className={styles.root} aria-label={t('floorPlan.helpers')}>
       <Shimi className={styles.character} />
-      <Button className={styles.ask} appearance="primary" size="large" aria-expanded={itemChat.isOpen}
+      <Button className={mergeClasses(!itemChat.isOpen && shine, styles.ask)} appearance="primary" size="large" aria-expanded={itemChat.isOpen}
         onClick={itemChat.isOpen ? itemChat.close : itemChat.open}>
         {t('floorPlan.askShimi')}
       </Button>

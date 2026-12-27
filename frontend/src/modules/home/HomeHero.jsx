@@ -5,6 +5,7 @@ import BarCode from '../../shared/characters/BarCode.jsx';
 import Shimi from '../../shared/characters/Shimi.jsx';
 import { Can, Cereal, Milk, PickleJar } from '../../shared/characters/Groceries.jsx';
 import { C } from '../../shared/characters/palette.js';
+import { useShineStyles } from '../../shared/shineStyles.js';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
 
 const NARROW = '@media (max-width: 640px)';
@@ -40,7 +41,7 @@ const useStyles = makeStyles({
   optionName: { fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '30px', lineHeight: '32px' },
   // Large and dark enough to stand out on the yellow; its line is taller, so it doesn't cover the next one
   emoji: { fontSize: '36px', lineHeight: '40px', verticalAlign: 'middle' },
-  optionText: { margin: 0, fontSize: '18px', lineHeight: '25px' },
+  optionText: { margin: 0, fontSize: '21px', lineHeight: '28px' },
   helpers: {
     marginBlock: '20px 0',
     maxWidth: '26em',
@@ -50,6 +51,7 @@ const useStyles = makeStyles({
     lineHeight: 1,
     textWrap: 'balance',
   },
+  helpersText: { margin: '8px 0 0', fontWeight: 700, fontSize: '21px', lineHeight: '28px' },
   half: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: '32px', [NARROW]: { columnGap: '12px' } },
   // What stands on the shelf is cut by its board
   goods: {
@@ -92,16 +94,18 @@ const useStyles = makeStyles({
     [NARROW]: { flexDirection: 'column', alignItems: 'stretch', padding: '12px' },
   },
   name: { margin: 0, fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '34px', lineHeight: '34px' },
+  role: { fontSize: '17px', lineHeight: '23px' },
   action: { flexShrink: 0 },
 });
 
 /**
  * Top of the home page: the big question, the two bad options, and the helpers on a shelf; under each, a shelf label with what they do.
  * @param {() => void} onAskBar opens the store chat
- * @param {() => void} onPickStore goes to the store search (Shimi answers inside a store)
+ * @param {boolean} calling a shine passes over its button from time to time (not while the chat is open)
  */
-export default function HomeHero({ onAskBar, onPickStore }) {
+export default function HomeHero({ onAskBar, calling }) {
   const styles = useStyles();
+  const { shine } = useShineStyles();
   const { t } = useTranslation();
   return (
     <section className={styles.root}>
@@ -118,6 +122,7 @@ export default function HomeHero({ onAskBar, onPickStore }) {
           </div>
         </dl>
         <p className={styles.helpers}>{t('home.helpers')}</p>
+        <p className={styles.helpersText}>{t('home.helpersText')}</p>
         <div className={styles.half} aria-hidden="true">
           <div className={styles.goods}>
             <Milk className={mergeClasses(styles.item, styles.milk)} />
@@ -136,16 +141,15 @@ export default function HomeHero({ onAskBar, onPickStore }) {
           <div className={styles.label}>
             <div>
               <h2 className={styles.name}>{t('chat.bar')}</h2>
-              <Text>{t('home.barRole')}</Text>
+              <Text className={styles.role}>{t('home.barRole')}</Text>
             </div>
-            <Button className={styles.action} appearance="primary" size="large" onClick={onAskBar}>{t('chat.askBar')}</Button>
+            <Button className={mergeClasses(calling && shine, styles.action)} appearance="primary" size="large" onClick={onAskBar}>{t('chat.askBar')}</Button>
           </div>
           <div className={styles.label}>
             <div>
               <h2 className={styles.name}>{t('chat.shimi')}</h2>
-              <Text>{t('home.shimiRole')}</Text>
+              <Text className={styles.role}>{t('home.shimiRole')}</Text>
             </div>
-            <Button className={styles.action} size="large" onClick={onPickStore}>{t('home.pickStore')}</Button>
           </div>
         </div>
       </div>

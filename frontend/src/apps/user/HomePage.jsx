@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { observer } from 'mobx-react'
 import { useTranslation } from 'react-i18next'
 import { Link, makeStyles, tokens } from '@fluentui/react-components'
 import { StoreChat } from '../../modules/chat'
@@ -33,12 +34,11 @@ const useStyles = makeStyles({
 })
 
 /** Home page: the top bar, the hero with the helpers, then the store search. */
-export default function HomePage() {
+const HomePage = observer(function HomePage() {
   const styles = useStyles()
   const { t } = useTranslation()
   const { chat } = useRootStore()
   const hero = useRef(null)
-  const finder = useRef(null)
   const [heroShown, setHeroShown] = useState(true)
 
   // The hero has its own button for the chat: the floating one comes when the hero is scrolled away.
@@ -48,20 +48,17 @@ export default function HomePage() {
     return () => observer.disconnect()
   }, [])
 
-  const goToFinder = () => {
-    finder.current.scrollIntoView({ block: 'start' })
-    finder.current.querySelector('input')?.focus({ preventScroll: true })
-  }
-
   return (
     <div className={styles.content}>
       <main className={styles.body}>
         <div className={styles.header}><UserHeader /></div>
-        <div ref={hero} className={styles.hero}><HomeHero onAskBar={chat.open} onPickStore={goToFinder} /></div>
-        <div ref={finder} className={styles.finder}><StoreFinder /></div>
+        <div ref={hero} className={styles.hero}><HomeHero onAskBar={chat.open} calling={!chat.isOpen} /></div>
+        <div className={styles.finder}><StoreFinder /></div>
         <div className={styles.admin}><Link href="/admin/">{t('app.goToAdmin')}</Link></div>
       </main>
       <StoreChat hideButton={heroShown} />
     </div>
   )
-}
+})
+
+export default HomePage

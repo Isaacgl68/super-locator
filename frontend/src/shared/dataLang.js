@@ -9,7 +9,27 @@ export const DATA_LANGS = ['en', 'he'];
 /** Until the user picks one with the flags: Hebrew in the user app, English in the admin app (/admin). */
 const initialLang = () => (/^\/admin(\/|$)/.test(window.location.pathname) ? 'en' : 'he');
 
+/**
+ * The language a link asks for: `/?lang=en`. Remembered like a click on its flag, then taken out of the address, so the flags
+ * still work after it. Null = none, or not a language we have.
+ */
+function readFromUrl() {
+  const url = new URL(window.location.href);
+  const lang = url.searchParams.get('lang');
+  if (!DATA_LANGS.includes(lang)) return null;
+  try {
+    window.localStorage.setItem(KEY, lang);
+    url.searchParams.delete('lang');
+    window.history.replaceState(window.history.state, '', url);
+  } catch {
+    // storage is blocked: the address keeps the language for the next reload
+  }
+  return lang;
+}
+
 function read() {
+  const fromUrl = readFromUrl();
+  if (fromUrl) return fromUrl;
   try {
     const lang = window.localStorage.getItem(KEY);
     return DATA_LANGS.includes(lang) ? lang : initialLang();

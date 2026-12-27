@@ -3,7 +3,7 @@ import {
   MeshLambertMaterial, SphereGeometry,
 } from 'three';
 import { WAY_COLOR } from '../../walk/look.js';
-import { alongWay } from '../../walk/walkMap.js';
+import { dotsAlong } from '../../walk/walkMap.js';
 
 const HEAD = 2.96; // its middle
 const YELLOW = '#ffc61a';
@@ -12,6 +12,7 @@ const EDGE = 0.07; // dark outline of the figure
 const DOT = 0.2; // radius
 const DOT_GAP = 1;
 const FEET = 0.9; // free of dots
+const MOST_DOTS = 1000;
 const ORDER = 30; // over the names
 
 /**
@@ -69,23 +70,22 @@ export function makeFigure() {
   return { root, body, hung, limbs, dispose: () => disposables.forEach((x) => x.dispose()) };
 }
 
-/** The dotted way on the floor, faint where furniture hides it. `fill(k)` puts the dots, k times as large and as far apart. */
-export function makeWay(points) {
+/** The dotted way on the floor, faint where furniture hides it. `fill(points, k)` puts the dots, k times as large and as far apart. */
+export function makeWay() {
   const geometry = new SphereGeometry(DOT, 12, 8);
   const materials = [
     new MeshBasicMaterial({ color: WAY_COLOR, toneMapped: false }),
     new MeshBasicMaterial({ color: WAY_COLOR, toneMapped: false, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false }),
   ];
-  const most = Math.max(1, alongWay(points, DOT_GAP, FEET).length);
   const meshes = materials.map((material, i) => {
-    const mesh = new InstancedMesh(geometry, material, most);
+    const mesh = new InstancedMesh(geometry, material, MOST_DOTS);
     mesh.frustumCulled = false;
     mesh.renderOrder = i * 9; // under the found frames and the names
     return mesh;
   });
   const m = new Matrix4();
-  const fill = (k) => {
-    const dots = alongWay(points, DOT_GAP * k, FEET * k);
+  const fill = (points, k) => {
+    const dots = dotsAlong(points, DOT_GAP * k, FEET * k).slice(0, MOST_DOTS);
     for (const mesh of meshes) {
       dots.forEach(({ x, y }, i) => mesh.setMatrixAt(i, m.makeScale(k, k * 0.6, k).setPosition(x, 0.12 * k, y)));
       mesh.count = dots.length;

@@ -144,6 +144,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
   const { t } = useTranslation();
   const { speech } = useRootStore();
   const { messages, sending, error } = store;
+  const lastReply = messages.findLast((m) => m.role === 'assistant');
   const list = useRef(null);
 
   useEffect(() => {
@@ -172,18 +173,18 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
         return (
           <Fragment key={m.id}>
             <Text dir="auto" className={mergeClasses(styles.message, styles[m.role])}>{m.content}</Text>
-            {m.role === 'assistant' && speech.canPlay && <ListenButton message={m} character={store.character} />}
             {actions.length > 0 && (
               <div className={styles.actions}>
+                {/* The last reply's stand out, those of earlier ones step back. The panel closes, as it covers part of the page. */}
                 {actions.map(({ key, label, icon, note, onClick }) => (
                   <div key={key} className={styles.action}>
-                    {/* The panel closes, as it covers part of the page. */}
-                    <Button size="small" icon={icon} onClick={() => { onClick(); store.close(); }}>{label}</Button>
+                    <Button appearance={m === lastReply ? 'primary' : 'secondary'} icon={icon} onClick={() => { onClick(); store.close(); }}>{label}</Button>
                     {note && <Text size={200} className={styles.note}>{note}</Text>}
                   </div>
                 ))}
               </div>
             )}
+            {m.role === 'assistant' && speech.canPlay && <ListenButton message={m} character={store.character} />}
           </Fragment>
         );
       })}
