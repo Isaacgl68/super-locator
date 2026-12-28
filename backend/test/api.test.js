@@ -567,11 +567,6 @@ test('chains: 25 seeded chains with UUID ids and a sector; the demo store is ind
     id: '1000', name: 'Sonya Superstore', chainId: null, sectorId: 'supermarket', effectiveSectorId: 'supermarket',
     address1: 'Ahuza St 116', address2: null, city: "Ra'anana", provisionStatus: 'published',
   })
-  // all have a demo floor plan and are published, except three without one: two not ready, one not published
-  const idsWith = (status) => storeList.filter((s) => s.provisionStatus === status).map((s) => s.id)
-  assert.deepEqual(idsWith('not-ready'), ['1007', '1029'])
-  assert.deepEqual(idsWith('not-published'), ['1070'])
-  assert.equal(idsWith('published').length, 68)
   const pharm = chains.find((c) => c.name === 'Super-Pharm')
   assert.equal(pharm.storeCount, 25)
   assert.equal(chains.find((c) => c.name === 'Victory').storeCount, 20)
@@ -579,10 +574,14 @@ test('chains: 25 seeded chains with UUID ids and a sector; the demo store is ind
     id: '1006', name: 'Super-Pharm Dizengoff Center', chainId: pharm.id, sectorId: null, effectiveSectorId: 'pharmacy',
     address1: 'Dizengoff St 50', address2: 'Dizengoff Center, Gate 3', city: 'Tel Aviv-Yafo', provisionStatus: 'published',
   })
-  // a store without a floor plan has one empty floor, so the floor editor can open it
-  const seeded = (await get('/super-api/stores/1007')).json()
-  assert.equal(seeded.floors.length, 1)
-  assert.deepEqual(seeded.planItems, [])
+  // all are published and have a demo floor plan, in both languages
+  for (const base of ['/super-api', '/super-api/he']) {
+    for (const { id, provisionStatus } of (await get(`${base}/stores`)).json()) {
+      assert.equal(provisionStatus, 'published', `${base} ${id}`)
+      const { planItems } = (await get(`${base}/stores/${id}`)).json()
+      assert.ok(planItems.length > 0, `${base} ${id}`)
+    }
+  }
 
   const sectors = (await get('/super-api/metadata/retailSectors')).json()
   const sectorIds = new Set(sectors.map((t) => t.id))

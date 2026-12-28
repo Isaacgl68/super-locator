@@ -71,6 +71,6 @@
     { "id": 1067, "name": "ויקטורי באר שבע", "chain": "ויקטורי", "address1": "דרך אילת 48", "address2": null, "city": "באר שבע" },
     { "id": 1068, "name": "ויקטורי קריית גת", "chain": "ויקטורי", "address1": "שדרות לכיש 26", "address2": null, "city": "קריית גת" },
     { "id": 1069, "name": "ויקטורי חדרה", "chain": "ויקטורי", "address1": "רוטשילד 37", "address2": null, "city": "חדרה" },
-    { "id": 1070, "name": "ויקטורי יבנה", "chain": "ויקטורי", "address1": "דואני 5", "address2": null, "city": "יבנה", "provisionStatus": "not-published" }
+    { "id": 1070, "name": "ויקטורי יבנה", "chain": "ויקטורי", "address1": "דואני 5", "address2": null, "city": "יבנה" }
   ]
 }

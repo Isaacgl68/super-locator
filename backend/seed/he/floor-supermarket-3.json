@@ -1,6 +1,6 @@
 {
   "comment": "Hebrew version of en/floor-supermarket-3.json: same layout, keys and links. A made-up store plan.",
-  "storeIds": [1002,1012,1019,1020,1022,1063,1066,1068],
+  "storeIds": [1002,1012,1019,1020,1022,1063,1066,1068,1070],
   "floor": {"name":"קומת קרקע","width":50,"height":34},
   "planItems": [
     {"key":"butcher","type":"2008","name":"קצבייה","x":2,"y":0,"width":12,"height":2,"rotation":0,"partitions":[{"name":"עוף","width":2,"categoryIds":[141,10147],"productIds":[113,114,115,116]},{"name":"בקר וטלה","width":2,"categoryIds":[10027,10028,10029,10148],"productIds":[117,118,119,120]},{"name":"דגים","categoryIds":[142,10030],"productIds":[121,122,123,124]}]},

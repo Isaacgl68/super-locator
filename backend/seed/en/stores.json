@@ -1,5 +1,5 @@
 {
-  "comment": "Demo stores. Chains by name (from chains.json); sectorId null = inherit the chain's; provisionStatus left out = not-ready. Addresses are made up. Each store gets one empty floor; the floor plans (store-*.json, floor-*.json) then fill and publish all but 1007, 1029 (not ready) and 1070 (not published).",
+  "comment": "Demo stores. Chains by name (from chains.json); sectorId null = inherit the chain's; provisionStatus left out = not-ready. Addresses are made up. Each store gets one empty floor; the floor plans (store-*.json, floor-*.json) then fill and publish them all.",
   "floor": { "name": "Floor 1", "width": 45, "height": 30 },
   "stores": [
     { "id": 1001, "name": "Shufersal Deal Tel Aviv Yigal Alon", "chain": "Shufersal", "address1": "Yigal Alon St 120", "address2": null, "city": "Tel Aviv-Yafo" },
@@ -71,6 +71,6 @@
     { "id": 1067, "name": "Victory Be'er Sheva", "chain": "Victory", "address1": "Derekh Eilat 48", "address2": null, "city": "Be'er Sheva" },
     { "id": 1068, "name": "Victory Kiryat Gat", "chain": "Victory", "address1": "Lachish Blvd 26", "address2": null, "city": "Kiryat Gat" },
     { "id": 1069, "name": "Victory Hadera", "chain": "Victory", "address1": "Rothschild St 37", "address2": null, "city": "Hadera" },
-    { "id": 1070, "name": "Victory Yavne", "chain": "Victory", "address1": "Duani St 5", "address2": null, "city": "Yavne", "provisionStatus": "not-published" }
+    { "id": 1070, "name": "Victory Yavne", "chain": "Victory", "address1": "Duani St 5", "address2": null, "city": "Yavne" }
   ]
 }
