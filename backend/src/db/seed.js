@@ -5,7 +5,7 @@
 // products.json = brand products (Nutella, Bamba...) in the sub-categories;
 // chains.json = retail sectors + real Israeli chains (fixed UUIDs);
 // stores.json = demo Shufersal, Super-Pharm + Victory stores (made-up addresses);
-// FLOOR_PLANS = demo floor plans (with catalog items) for nearly all of those stores; several stores can share one.
+// FLOOR_PLANS = demo floor plans (with catalog items) for all of those stores; several stores can share one.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

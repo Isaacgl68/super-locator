@@ -69,8 +69,8 @@ One SQLite file per data language (`super.sqlite` = English, `super.he.sqlite` =
   (`store-1000.json` has only the store and its floor's fixed id 10000).
 - `stores.json`: 25 Shufersal + 25 Super-Pharm + 20 Victory stores (ids 1001–1070, chain by name, made-up addresses);
   `seedStores(db)` adds them with `INSERT OR IGNORE` + one empty floor each (needs the chains first); they start
-  `not-ready` unless they have a `provisionStatus`, and `seedFloorPlans` publishes the ones it gives a floor plan: all but
-  1007, 1029 (`not-ready`) and 1070 (`not-published`), which keep an empty floor.
+  `not-ready` unless they have a `provisionStatus`, and `seedFloorPlans` publishes the ones it gives a floor plan: all of them.
+  A new store in `stores.json` needs a floor plan too: add its id to the `storeIds` of one, in both languages (a test checks it).
 - `floorItemTypes.json` (copied from the old frontend mocks).
 - `categories.json`: the item categories, per retail sector: 20–25 top-level categories, each with its sub-categories
   (two levels; 500 sub-categories for supermarket and for pharmacy, 150–200 for the other sectors; ~2,450 in all, made up). Ids 100–349 are the first demo set, used

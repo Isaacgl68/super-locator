@@ -274,7 +274,10 @@ test('item chat: the Hebrew API reads the Hebrew store; plain text is accepted',
 })
 
 test('item chat: only for published stores, and the same checks of the conversation', async () => {
-  assert.equal((await itemChat(hello, 1007)).status, 404) // not-ready
+  const draft = await (await fetch(`${base}/super-api/admin/stores`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Not ready yet' }) })).json()
+  assert.equal(draft.provisionStatus, 'not-ready')
+  assert.equal((await itemChat(hello, draft.id)).status, 404)
   assert.equal((await itemChat(hello, 999999)).status, 404)
   assert.equal((await itemChat([{ role: 'user', content: 'x'.repeat(301) }])).status, 400)
   assert.equal(requests.length, 0)

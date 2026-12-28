@@ -1,6 +1,6 @@
 {
   "comment": "Hebrew version of en/floor-supermarket-6.json: same layout, keys and links. A made-up store plan.",
-  "storeIds": [1001,1003,1023,1057,1058],
+  "storeIds": [1001,1003,1023,1029,1057,1058],
   "floor": {"name":"קומת קרקע","width":120,"height":70},
   "planItems": [
     {"key":"c10125_0","type":"2001","name":"אוכל מוכן","x":3,"y":0,"width":14,"height":3,"rotation":0,"partitions":[{"name":"כריכים","categoryIds":[10126]},{"name":"סושי","categoryIds":[10127]},{"name":"מנות חמות","categoryIds":[10128]},{"name":"פיצה וקיש","categoryIds":[10129]}]},

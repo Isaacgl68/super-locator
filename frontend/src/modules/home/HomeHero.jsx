@@ -2,13 +2,14 @@ import React from 'react';
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { Trans, useTranslation } from 'react-i18next';
 import BarCode from '../../shared/characters/BarCode.jsx';
-import Shimi from '../../shared/characters/Shimi.jsx';
+import Gabriel from '../../shared/characters/Gabriel.jsx';
 import { Can, Cereal, Milk, PickleJar } from '../../shared/characters/Groceries.jsx';
 import { C } from '../../shared/characters/palette.js';
 import { useShineStyles } from '../../shared/shineStyles.js';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
 
 const NARROW = '@media (max-width: 640px)';
+const STACKED = '@media (max-width: 960px)'; // a shelf label has its button below the text
 
 const useStyles = makeStyles({
   root: { flexShrink: 0, width: '100%', backgroundColor: C.yellow, color: C.ink },
@@ -20,14 +21,13 @@ const useStyles = makeStyles({
     paddingInline: '24px',
     [NARROW]: { paddingInline: '16px' },
   },
+  intro: { margin: 0, paddingTop: '12px', fontWeight: 700, fontSize: 'clamp(21px, 2.2vw, 28px)', lineHeight: 1.3, textWrap: 'balance' },
   title: {
-    margin: 0,
-    paddingTop: '8px',
-    maxWidth: '9em',
+    margin: '8px 0 0',
     fontFamily: DISPLAY_FONT,
     fontWeight: 700,
-    fontSize: 'clamp(64px, min(11.5vw, 14vh), 136px)',
-    lineHeight: 0.84,
+    fontSize: 'clamp(46px, 6vw, 76px)', // one line on a computer
+    lineHeight: 0.9,
     textWrap: 'balance',
   },
   options: {
@@ -61,6 +61,9 @@ const useStyles = makeStyles({
     columnGap: '10px',
     height: '204px',
     overflow: 'hidden',
+    // What stands there can be clicked, not the space around it
+    pointerEvents: 'none',
+    '> *': { pointerEvents: 'auto', cursor: 'pointer' },
     [NARROW]: { height: '170px' },
   },
   helper: {
@@ -72,7 +75,11 @@ const useStyles = makeStyles({
     animationTimingFunction: 'cubic-bezier(0.2, 1.3, 0.4, 1)',
     animationFillMode: 'backwards',
     animationDelay: '150ms',
-    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+    transformOrigin: 'bottom',
+    transitionProperty: 'transform',
+    transitionDuration: tokens.durationFast,
+    ':hover': { transform: 'scale(1.04)' },
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none', transitionProperty: 'none', ':hover': { transform: 'none' } },
     [NARROW]: { height: '158px', width: '144px' },
   },
   second: { animationDelay: '350ms' },
@@ -91,7 +98,10 @@ const useStyles = makeStyles({
     padding: '12px 16px',
     backgroundColor: C.white,
     borderRadius: '4px',
-    [NARROW]: { flexDirection: 'column', alignItems: 'stretch', padding: '12px' },
+    cursor: 'pointer',
+    ':hover': { boxShadow: `0 0 0 3px ${C.yellow}` },
+    [STACKED]: { flexDirection: 'column', alignItems: 'stretch' },
+    [NARROW]: { padding: '12px' },
   },
   name: { margin: 0, fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '34px', lineHeight: '34px' },
   role: { fontSize: '17px', lineHeight: '23px' },
@@ -99,17 +109,21 @@ const useStyles = makeStyles({
 });
 
 /**
- * Top of the home page: the big question, the two bad options, and the helpers on a shelf; under each, a shelf label with what they do.
+ * Top of the home page: the question everyone asks in the supermarket, the two bad options, and on a shelf the two helpers who find a store;
+ * under each, a shelf label with the button that starts it. A click on the figure or anywhere on the label does the same
+ * (the button's own click arrives there too); the button is for the keyboard and screen readers.
  * @param {() => void} onAskBar opens the store chat
- * @param {boolean} calling a shine passes over its button from time to time (not while the chat is open)
+ * @param {() => void} onSearch opens the store search
+ * @param {boolean} calling a shine passes over the chat's button from time to time (not while a popup is open)
  */
-export default function HomeHero({ onAskBar, calling }) {
+export default function HomeHero({ onAskBar, onSearch, calling }) {
   const styles = useStyles();
   const { shine } = useShineStyles();
   const { t } = useTranslation();
   return (
     <section className={styles.root}>
       <div className={styles.inner}>
+        <p className={styles.intro}>{t('home.intro')}</p>
         <h1 className={styles.title}>{t('home.title')}</h1>
         <dl className={styles.options}>
           <div>
@@ -124,32 +138,33 @@ export default function HomeHero({ onAskBar, calling }) {
         <p className={styles.helpers}>{t('home.helpers')}</p>
         <p className={styles.helpersText}>{t('home.helpersText')}</p>
         <div className={styles.half} aria-hidden="true">
-          <div className={styles.goods}>
+          <div className={styles.goods} onClick={onAskBar}>
             <Milk className={mergeClasses(styles.item, styles.milk)} />
             <BarCode className={styles.helper} />
             <Can className={mergeClasses(styles.item, styles.can)} />
           </div>
-          <div className={styles.goods}>
+          <div className={styles.goods} onClick={onSearch}>
             <Cereal className={mergeClasses(styles.item, styles.cereal)} />
-            <Shimi className={mergeClasses(styles.helper, styles.second)} />
+            <Gabriel className={mergeClasses(styles.helper, styles.second)} />
             <PickleJar className={mergeClasses(styles.item, styles.jar)} />
           </div>
         </div>
       </div>
       <div className={styles.board}>
         <div className={mergeClasses(styles.inner, styles.half)}>
-          <div className={styles.label}>
+          <div className={styles.label} onClick={onAskBar}>
             <div>
               <h2 className={styles.name}>{t('chat.bar')}</h2>
               <Text className={styles.role}>{t('home.barRole')}</Text>
             </div>
-            <Button className={mergeClasses(calling && shine, styles.action)} appearance="primary" size="large" onClick={onAskBar}>{t('chat.askBar')}</Button>
+            <Button className={mergeClasses(calling && shine, styles.action)} appearance="primary" size="large">{t('chat.askBar')}</Button>
           </div>
-          <div className={styles.label}>
+          <div className={styles.label} onClick={onSearch}>
             <div>
-              <h2 className={styles.name}>{t('chat.shimi')}</h2>
-              <Text className={styles.role}>{t('home.shimiRole')}</Text>
+              <h2 className={styles.name}>{t('storeFinder.gabriel')}</h2>
+              <Text className={styles.role}>{t('home.gabrielRole')}</Text>
             </div>
+            <Button className={styles.action} size="large">{t('home.regularSearch')}</Button>
           </div>
         </div>
       </div>

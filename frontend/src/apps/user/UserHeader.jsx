@@ -33,7 +33,7 @@ const useStyles = makeStyles({
   tools: {
     display: 'flex',
     [WIDE]: { flex: '0 1 600px', minWidth: 0, height: '56px' },
-    [NARROW]: { order: 1, flexBasis: '100%', height: '46px' },
+    [NARROW]: { order: 1, flexBasis: '100%', minWidth: 0, height: '46px' },
   },
   // The app's name on a price label
   logo: {

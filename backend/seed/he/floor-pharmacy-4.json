@@ -1,6 +1,6 @@
 {
   "comment": "Hebrew version of en/floor-pharmacy-4.json: same layout, keys and links. A made-up store plan.",
-  "storeIds": [1008,1009,1010,1033,1042],
+  "storeIds": [1007,1008,1009,1010,1033,1042],
   "floor": {"name":"קומת קרקע","width":64,"height":44},
   "planItems": [
     {"key":"c20049_0","type":"2017","name":"מכשור רפואי","x":3,"y":0,"width":12,"height":2,"rotation":0,"partitions":[{"name":"מדי לחץ דם","categoryIds":[20050]},{"name":"מדי חום","categoryIds":[20051]},{"name":"מדי סוכר","categoryIds":[20052],"productIds":[454,455]},{"name":"משאפים ואינהלציה","categoryIds":[20053]}]},

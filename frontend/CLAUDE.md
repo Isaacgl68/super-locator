@@ -25,9 +25,9 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   `/admin/?storeId=1000` = that store's floor editor (under Stores). Leaving the floor editor with
   unsaved changes asks first (`rootStore.floorEditor.isDirty`).
 - `NavRail.jsx`: the dark sidebar of the list pages, full height: `Wordmark.jsx`, the sections (Stores, Chains, Categories; the selected
-  one's icon is filled) and the data language; up to 1100px wide only a rail with the labels under the icons. There is no top bar there.
+  one's icon is filled), a link to the user app (`/`, new tab) and the data language; up to 1100px wide only a rail with the labels under the icons. There is no top bar there.
 - `EditorHeader.jsx`: the dark top bar of the floor editor, which has its own left toolbar instead of the sidebar (one left bar per
-  screen): back to Stores, the store's name and number, `FloorSelect`, the data language.
+  screen): back to Stores, the store's name and number, `FloorSelect`, the link to the user app (new tab, so unsaved changes stay; not on a phone), the data language.
 - The dark parts are in a nested `FluentProvider` with `adminFrameTheme`, so any Fluent control in them has the right colors.
 
 ## Code layout
@@ -37,7 +37,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `chains`: see `src/modules/chains/CLAUDE.md`.
   - `categories`: see `src/modules/categories/CLAUDE.md`.
   - `floorEditor`: see `src/modules/floorEditor/CLAUDE.md`.
-  - `home` (user app): `HomeHero.jsx`, the big question and the helpers on a shelf. A shine passes over Bar Code's button on load and every 8 seconds (`calling`), not while her chat is open, on hover / focus, or with reduced motion.
+  - `home` (user app): `HomeHero.jsx`, the question everyone asks in the supermarket (a sentence that leads to it, then the headline) and on a shelf the two who find a store, each with a button: Bar Code (opens the AI chat) and Grandpa Gabriel (opens the popup with the store search); the figures and the whole labels are clickable too. `HomePage.jsx` keeps one of the two popups open at a time. Shimi, who works inside a store, stands under the hero, over the stores found. A shine passes over Bar Code's button on load and every 8 seconds (`calling`), not while a popup is open, on hover / focus, or with reduced motion.
   - `storeFinder` (user app): see `src/modules/storeFinder/CLAUDE.md`.
   - `floorPlan` (user app): see `src/modules/floorPlan/CLAUDE.md`.
   - `floorPlan3d` (user app): see `src/modules/floorPlan3d/CLAUDE.md`.
@@ -55,7 +55,8 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `tableStyles.js`: `useTableStyles` (makeStyles) for the admin list tables: from edge to edge, sticky header (`head`),
     `headSplit`, shaded `group` rows, `name`/`toggle`/`spacer` (chevron cell), `text` (one line, ellipsis),
     `muted`, `empty`, `actions` (gray until pointed at). Merge with the table's own column widths.
-  - `shineStyles.js`: `useShineStyles().shine`, a shine that passes over a button from time to time to draw attention (Ask Bar Code, Ask Shimi, the play button on the map).
+  - `HelperPanel.jsx`: frame of the user app's floating popups (AI chats, store search): bottom corner, header with the character, `actions`, close button; fills the part above an on-screen keyboard.
+  - `shineStyles.js`: `useShineStyles().shine`, a shine that passes over a button from time to time to draw attention (Bar Code's on the home page, Shimi's in a store, the play button on the map).
   - `adminTheme.js`: the admin app's Fluent themes: `adminTheme` and `adminFrameTheme` (see Styling).
   - `userTheme.js`: the user app's Fluent theme and `DISPLAY_FONT`; `characters/`: its drawings (see Styling).
   - `DataLangSwitch.jsx` (`UserHeader.jsx`, the admin sidebar and `EditorHeader.jsx`): US / Israeli flags (SVG; Windows has no flag emojis), or EN / HE with
@@ -98,7 +99,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
 The user app has its own look, a supermarket shelf: price-tag yellow header and hero, pickle green shelf edges and buttons, white shelf labels.
 `shared/userTheme.js` = Fluent theme (green brand, Assistant font) and `DISPLAY_FONT` (Karantina: headlines, names, labels); both fonts are npm
 packages (`@fontsource`), no request to Google. Drawing colours: `C` in `shared/characters/palette.js`. The characters are SVG components, one role each:
-`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search without AI (store search form, floor plan drop-down).
+`BarCode` = the chat that finds a store, `Shimi` = the chat in a store, `Gabriel` = the search without AI (his button on the home page, floor plan drop-down).
 
 The admin app is a sober back office, on purpose not like the user app: no characters, flags or display font. White sheets on cool grays, a
 dark slate frame, one drafting blue for actions and selection (`shared/adminTheme.js`; the status colors are separate), IBM Plex Sans (Latin; its

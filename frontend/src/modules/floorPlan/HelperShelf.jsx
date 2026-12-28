@@ -22,7 +22,15 @@ const useStyles = makeStyles({
     [NARROW]: { width: '38px', height: '42px' },
   },
   second: { marginInlineStart: '18px', [NARROW]: { marginInlineStart: '4px' } },
-  ask: { flexShrink: 0, height: '40px', whiteSpace: 'nowrap', [NARROW]: { minWidth: 0, paddingInline: '12px', fontSize: '16px' } },
+  ask: {
+    flexShrink: 0,
+    height: '40px',
+    '@media (min-width: 641px)': { whiteSpace: 'nowrap' },
+    '@media (min-width: 641px) and (max-width: 960px)': { minWidth: 0, paddingInline: '12px', fontSize: '16px' },
+    // Two lines, to leave room for the search
+    '@media (max-width: 640px)': { minWidth: 0, width: 'min-content', paddingInline: '10px', paddingBlock: 0, fontSize: '14px', lineHeight: '17px' },
+  },
+  askText: { '@media (max-width: 640px)': { display: 'block', width: 'max-content', maxWidth: '6.6em', textWrap: 'balance' } },
   search: { flex: 1, minWidth: 0 },
 });
 
@@ -37,7 +45,7 @@ const HelperShelf = observer(function HelperShelf() {
       <Shimi className={styles.character} />
       <Button className={mergeClasses(!itemChat.isOpen && shine, styles.ask)} appearance="primary" size="large" aria-expanded={itemChat.isOpen}
         onClick={itemChat.isOpen ? itemChat.close : itemChat.open}>
-        {t('floorPlan.askShimi')}
+        <span className={styles.askText}>{t('floorPlan.askShimi')}</span>
       </Button>
       <Gabriel className={mergeClasses(styles.character, styles.second)} />
       <div className={styles.search}>

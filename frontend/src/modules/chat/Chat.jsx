@@ -4,25 +4,19 @@ import {
   Button, Link, MessageBar, MessageBarBody, Spinner, Text, Textarea, Tooltip, makeStyles, mergeClasses, tokens,
 } from '@fluentui/react-components';
 import { useTranslation } from 'react-i18next';
-import { DeleteRegular, DismissRegular, SendRegular, Speaker2Regular, SpeakerMuteRegular, StopRegular } from '@fluentui/react-icons';
-import { C } from '../../shared/characters/palette.js';
+import { DeleteRegular, SendRegular, Speaker2Regular, SpeakerMuteRegular, StopRegular } from '@fluentui/react-icons';
+import HelperPanel from '../../shared/HelperPanel.jsx';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
 import { useRootStore } from '../../state/RootStoreContext.js';
 import { MAX_MESSAGE_LENGTH } from './ChatStore.js';
 
-// While the on-screen keyboard is open (shared/visibleArea.js) little height is left: more of it for the messages.
-const KEYBOARD = ':global(html[data-keyboard])';
-const KEYBOARD_HEIGHT = 'min(540px, var(--visible-height) - 16px)'; // of the panel
-
 const useStyles = makeStyles({
-  // Bottom right corner (right to left: bottom left) of the nearest positioned parent
-  corner: {
+  // In the corner where the panel opens (HelperPanel.jsx)
+  openButton: {
     position: 'absolute',
     right: tokens.spacingHorizontalL,
     bottom: tokens.spacingVerticalL,
     zIndex: 10,
-  },
-  openButton: {
     height: '56px',
     paddingInlineStart: tokens.spacingHorizontalS,
     boxShadow: tokens.shadow16,
@@ -30,44 +24,7 @@ const useStyles = makeStyles({
     fontSize: '26px',
   },
   buttonAvatar: { width: '44px', height: '44px' },
-  panel: {
-    display: 'flex',
-    flexDirection: 'column',
-    boxSizing: 'border-box',
-    width: '360px',
-    maxWidth: `calc(100% - 2 * ${tokens.spacingHorizontalL})`,
-    height: '540px',
-    maxHeight: `calc(100% - 2 * ${tokens.spacingVerticalL})`,
-    overflow: 'hidden',
-    backgroundColor: tokens.colorNeutralBackground1,
-    borderRadius: tokens.borderRadiusXLarge,
-    boxShadow: tokens.shadow28,
-    // At the bottom of the visible part, over the page's header and strips too
-    [KEYBOARD]: {
-      position: 'fixed',
-      bottom: 'auto',
-      height: KEYBOARD_HEIGHT,
-      maxHeight: 'none',
-      top: `calc(var(--visible-top) + var(--visible-height) - 8px - ${KEYBOARD_HEIGHT})`,
-    },
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    columnGap: tokens.spacingHorizontalXS,
-    height: '72px',
-    flexShrink: 0,
-    paddingInline: tokens.spacingHorizontalM,
-    color: C.ink,
-    borderBottomWidth: '4px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: C.ink,
-    [KEYBOARD]: { height: '52px' },
-  },
-  // Stands on the header's edge, like on a shelf
-  avatar: { alignSelf: 'flex-end', width: '60px', height: '66px', flexShrink: 0, [KEYBOARD]: { width: '42px', height: '46px' } },
-  titles: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' },
-  title: { margin: 0, fontFamily: DISPLAY_FONT, fontSize: '30px', lineHeight: '30px', fontWeight: 700 },
+  panel: { height: '540px' },
   headerButton: { color: 'inherit' },
   messages: {
     flex: 1,
@@ -217,7 +174,7 @@ const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton
     if (hideButton) return null;
     return (
       <Button
-        className={mergeClasses(styles.corner, styles.openButton)}
+        className={styles.openButton}
         appearance="primary" shape="circular" size="large" icon={{ className: styles.buttonAvatar, children: helper.avatar(styles.buttonAvatar) }} onClick={store.open}
       >
         {helper.ask}
@@ -233,13 +190,8 @@ const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton
   };
 
   return (
-    <section className={mergeClasses(styles.corner, styles.panel)} aria-label={t('chat.panel')}>
-      <header className={styles.header} style={{ backgroundColor: helper.color }}>
-        {helper.avatar(styles.avatar)}
-        <div className={styles.titles}>
-          <h2 className={styles.title}>{helper.name}</h2>
-          <Text size={200}>{t('chat.panel')}</Text>
-        </div>
+    <HelperPanel className={styles.panel} helper={helper} subtitle={t('chat.panel')} onClose={store.close} actions={(
+      <>
         {speech.mode !== 'off' && (
           <Tooltip content={t(speech.muted ? 'chat.speech.unmute' : 'chat.speech.mute')} relationship="label">
             <Button className={styles.headerButton} appearance="transparent"
@@ -249,10 +201,8 @@ const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton
         <Tooltip content={t('chat.clear')} relationship="label">
           <Button className={styles.headerButton} appearance="transparent" icon={<DeleteRegular />} disabled={!store.messages.length} onClick={store.clear} />
         </Tooltip>
-        <Tooltip content={t('common.close')} relationship="label">
-          <Button className={styles.headerButton} appearance="transparent" icon={<DismissRegular />} onClick={store.close} />
-        </Tooltip>
-      </header>
+      </>
+    )}>
       <Messages store={store} hint={hint} actionsOf={actionsOf} />
       <div className={styles.form}>
         <Textarea
@@ -277,7 +227,7 @@ const Chat = observer(function Chat({ store, helper, hint, actionsOf, hideButton
         )}
       </div>
       <Text size={100} className={styles.counter}><bdi dir="ltr">{store.draft.length} / {MAX_MESSAGE_LENGTH}</bdi></Text>
-    </section>
+    </HelperPanel>
   );
 });
 
