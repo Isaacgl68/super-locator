@@ -3,7 +3,11 @@ import { observer } from 'mobx-react';
 import { Combobox, Field, Option, makeStyles } from '@fluentui/react-components';
 
 // Fluent's own min width is 250px: let the form's grid decide
-const useStyles = makeStyles({ fill: { minWidth: 0, width: '100%' } });
+const useStyles = makeStyles({
+  fill: { minWidth: 0, width: '100%' },
+  // Else a long one covers the whole popup. Fluent sets a max height inline, by the room there is.
+  list: { maxHeight: 'min(264px, 0.4 * var(--visible-height, 100vh)) !important' },
+});
 
 /**
  * One select of the store finder; typing in it filters the options by name on the server.
@@ -21,6 +25,7 @@ const FilterCombobox = observer(function FilterCombobox({ label, placeholder, fi
       <Combobox
         className={styles.fill}
         input={{ className: styles.fill }}
+        listbox={{ className: styles.list }}
         size="large"
         freeform
         clearable

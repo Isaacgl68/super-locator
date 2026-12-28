@@ -11,6 +11,7 @@ const LARGE_LIST = 25; // more stores than this: suggest to narrow the search (a
  * All filtering is done by the server.
  */
 export default class StoreFinderStore {
+  isOpen = false; // the popup with the search fields (StoreSearchPanel.jsx)
   text = ''; // words of the store's name or address
 
   // Filter changes that need the server run one after the other; `find` waits for them.
@@ -64,6 +65,10 @@ export default class StoreFinderStore {
     return empty.length ? i18n.t('storeFinder.narrowSelect', { filters: empty }) : i18n.t('storeFinder.narrowText');
   }
 
+  open() { this.isOpen = true; }
+
+  close() { this.isOpen = false; }
+
   setText(text) { this.text = text; }
 
   /** The user picked an option (null = cleared the filter). */
@@ -104,8 +109,16 @@ export default class StoreFinderStore {
     this.queue = this.queue.then(task);
   }
 
+  /** Returns whether it found stores. */
   async find() {
     await this.queue;
-    if (this.text.trim() || this.filters.some((f) => f.selected)) await this.loader.load();
+    if (!this.text.trim() && !this.filters.some((f) => f.selected)) return false;
+    await this.loader.load();
+    return !this.loader.error && this.loader.data?.length > 0;
+  }
+
+  /** Find, from the popup: it closes when there are stores to show, else it says so and stays. */
+  async search() {
+    if (await this.find()) this.close();
   }
 }
