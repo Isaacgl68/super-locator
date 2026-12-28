@@ -5,6 +5,7 @@ import {
   BuildingMultipleRegular,
   BuildingShopFilled,
   BuildingShopRegular,
+  OpenRegular,
   TagMultipleFilled,
   TagMultipleRegular,
   bundleIcon,
@@ -64,6 +65,7 @@ const useStyles = makeStyles({
     backgroundColor: 'transparent',
     color: tokens.colorNeutralForeground2,
     cursor: 'pointer',
+    textDecorationLine: 'none',
     fontFamily: tokens.fontFamilyBase,
     fontSize: tokens.fontSizeBase300,
     ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover, color: tokens.colorNeutralForeground1 },
@@ -85,6 +87,13 @@ const useStyles = makeStyles({
     ':hover': { backgroundColor: tokens.colorSubtleBackgroundSelected },
   },
   icon: { fontSize: '20px', flexShrink: 0 },
+  links: {
+    display: 'flex',
+    flexDirection: 'column',
+    paddingBlock: tokens.spacingVerticalS,
+    paddingInline: tokens.spacingHorizontalS,
+    [NARROW]: { paddingInline: tokens.spacingHorizontalXS },
+  },
   foot: {
     display: 'flex',
     alignItems: 'center',
@@ -100,7 +109,7 @@ const useStyles = makeStyles({
 });
 
 /**
- * Admin sidebar of the list pages: the app's name, the sections and the data language.
+ * Admin sidebar of the list pages: the app's name, the sections, a link to the user app and the data language.
  * @param {string} selected id of the current section (NAV_ITEMS)
  * @param {(id: string) => void} onSelect
  */
@@ -127,6 +136,19 @@ const NavRail = ({ selected, onSelect }) => {
           );
         })}
       </nav>
+      <div className={styles.links}>
+        <a
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className={styles.item}
+          aria-label="User app (opens in a new tab)"
+          title="Open the user app in a new tab"
+        >
+          <OpenRegular className={styles.icon} />
+          <span>User app</span>
+        </a>
+      </div>
       <div className={styles.foot}>
         <Text size={200} className={styles.footLabel}>Data language</Text>
         <DataLangSwitch asText />

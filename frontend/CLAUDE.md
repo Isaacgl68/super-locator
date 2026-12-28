@@ -25,9 +25,9 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   `/admin/?storeId=1000` = that store's floor editor (under Stores). Leaving the floor editor with
   unsaved changes asks first (`rootStore.floorEditor.isDirty`).
 - `NavRail.jsx`: the dark sidebar of the list pages, full height: `Wordmark.jsx`, the sections (Stores, Chains, Categories; the selected
-  one's icon is filled) and the data language; up to 1100px wide only a rail with the labels under the icons. There is no top bar there.
+  one's icon is filled), a link to the user app (`/`, new tab) and the data language; up to 1100px wide only a rail with the labels under the icons. There is no top bar there.
 - `EditorHeader.jsx`: the dark top bar of the floor editor, which has its own left toolbar instead of the sidebar (one left bar per
-  screen): back to Stores, the store's name and number, `FloorSelect`, the data language.
+  screen): back to Stores, the store's name and number, `FloorSelect`, the link to the user app (new tab, so unsaved changes stay; not on a phone), the data language.
 - The dark parts are in a nested `FluentProvider` with `adminFrameTheme`, so any Fluent control in them has the right colors.
 
 ## Code layout
