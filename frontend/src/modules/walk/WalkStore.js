@@ -35,6 +35,8 @@ export default class WalkStore {
   turnsToWay = false;
   /** The user has moved it once: no need to say that it can be moved. */
   moved = false;
+  /** The figure is shown, at the entrance, and can't be moved or hidden: the mini game (modules/game). */
+  fixed = false;
 
   constructor(root) {
     this.root = root;
@@ -55,7 +57,7 @@ export default class WalkStore {
 
   /** Where the figure is: { x, y } in grid units; null = hidden, no floor, or no free place on it. Without it there is no `way` either. */
   get position() {
-    if (!this.shown) return null;
+    if (!this.shown && !this.fixed) return null;
     return this.placed.get(this.root.floorEditor.floorData?.id) ?? this.start;
   }
 
@@ -185,6 +187,8 @@ export default class WalkStore {
     const { x, y } = this.map.nearest(this.position.x, this.position.y);
     this.moveTo(x, y);
   }
+
+  setFixed(fixed) { this.fixed = fixed; }
 
   /** Another store: at its entrance again. */
   reset() {

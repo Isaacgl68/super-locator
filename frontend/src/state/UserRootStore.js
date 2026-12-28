@@ -3,6 +3,7 @@ import UserNavigationStore from './UserNavigationStore.js';
 import { ChatStore, SpeechStore } from '../modules/chat';
 import { FloorEditorStore } from '../modules/floorEditor/viewer.js';
 import { FloorPlanStore } from '../modules/floorPlan';
+import { GameStore } from '../modules/game';
 import { StoreFinderStore } from '../modules/storeFinder';
 import { WalkStore } from '../modules/walk';
 import { askChat, askItemChat } from '../shared/api.js';
@@ -20,5 +21,6 @@ export default class UserRootStore {
     this.floorEditor = new FloorEditorStore(this, { readOnly: true });
     this.walk = new WalkStore(this);
     this.floorPlan = new FloorPlanStore(this);
+    this.game = new GameStore(this);
   }
 }

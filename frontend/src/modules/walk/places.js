@@ -46,18 +46,20 @@ function foundRuns(item, ids) {
 /**
  * Where one can go for what was found: the middle of each found part, at its front (a shelf with an aisle on both sides: at both).
  * @param {Map<string, Set<string>>} spots plan item id → partition ids
- * @returns {{ x: number, y: number, cell: number }[]} see WalkMap.distancesTo
+ * @returns {{ x: number, y: number, facing: number, cell: number, distance: number }[]} see WalkMap.distancesTo; facing = the direction away from the shelf
+ *   (radians, 0 = to the bottom of the plan); distance = from right before the shelf to the nearest place where one can stand
  */
 export function goalsOf(map, items, spots) {
   const facing = facingOf(items, map.floor);
   return items.filter((item) => spots.has(item.id)).flatMap((item) => {
     const { front, open } = facing.get(item.id);
+    const angle = (item.rotation * Math.PI) / 180;
     return foundRuns(item, spots.get(item.id)).flatMap(([from, to]) => {
       const along = (from + to) / 2 - item.width / 2;
       const sides = [front, -front].map((side) => {
         const stand = pointOf(item, along, side * (item.height / 2 + FRONT));
         const at = map.nearest(stand.x, stand.y);
-        return at && { ...pointOf(item, along, (side * item.height) / 2), cell: at.cell, distance: at.distance };
+        return at && { ...pointOf(item, along, (side * item.height) / 2), facing: Math.atan2(-Math.sin(angle) * side, Math.cos(angle) * side), cell: at.cell, distance: at.distance };
       }).filter(Boolean);
       if (!sides.length) return [];
       if (open) return sides.filter((s) => s.distance < NEAR);

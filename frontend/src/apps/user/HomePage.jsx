@@ -3,6 +3,7 @@ import { observer } from 'mobx-react'
 import { useTranslation } from 'react-i18next'
 import { Link, makeStyles, tokens } from '@fluentui/react-components'
 import { StoreChat } from '../../modules/chat'
+import { GameTeaser } from '../../modules/game'
 import { HomeHero } from '../../modules/home'
 import { StoreFinder, StoreSearchPanel } from '../../modules/storeFinder'
 import { useRootStore } from '../../state/RootStoreContext.js'
@@ -29,15 +30,16 @@ const useStyles = makeStyles({
   },
   hero: { width: '100%', flexShrink: 0 },
   finder: { width: '100%', display: 'flex', justifyContent: 'center', paddingBlock: '48px 32px' },
+  game: { width: '100%', flexShrink: 0, display: 'flex', justifyContent: 'center', paddingBlock: '16px 32px' },
   // Room to scroll the end of the page above the chat button. A wrapper: Fluent's Link inherits `overflow`, so directly in `body` it gets a scroll bar.
   admin: { flexShrink: 0, paddingBottom: '88px' },
 })
 
-/** Home page: the top bar, the hero with the helpers, then the stores found; over them the popup of the AI chat or of the search. */
+/** Home page: the top bar, the hero with the helpers, then the stores found and the mini game; over them the popup of the AI chat or of the search. */
 const HomePage = observer(function HomePage() {
   const styles = useStyles()
   const { t } = useTranslation()
-  const { chat, storeFinder } = useRootStore()
+  const { chat, storeFinder, navigation } = useRootStore()
   const hero = useRef(null)
   const [heroShown, setHeroShown] = useState(true)
 
@@ -58,6 +60,7 @@ const HomePage = observer(function HomePage() {
         <div className={styles.header}><UserHeader /></div>
         <div ref={hero} className={styles.hero}><HomeHero onAskBar={openChat} onSearch={openSearch} calling={!chat.isOpen && !storeFinder.isOpen} /></div>
         <div className={styles.finder}><StoreFinder onSearch={openSearch} /></div>
+        <div className={styles.game}><GameTeaser onPlay={navigation.openGame} /></div>
         <div className={styles.admin}><Link href="/admin/">{t('app.goToAdmin')}</Link></div>
       </main>
       <StoreSearchPanel />

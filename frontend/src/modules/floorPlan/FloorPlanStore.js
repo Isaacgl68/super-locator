@@ -58,6 +58,9 @@ export default class FloorPlanStore {
     this.failed3d = false;
   }
 
+  /** For now, not remembered as the user's choice. */
+  setView(view) { this.view = view; }
+
   /** Flip between the 2D and the 3D map; remembered for the next visit. */
   flipView() {
     this.root.walk.leave();

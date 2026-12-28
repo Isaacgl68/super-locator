@@ -1,15 +1,18 @@
 import { makeAutoObservable } from 'mobx';
 
-const readStoreId = () => new URLSearchParams(window.location.search).get('storeId') || null;
+const readParam = (name) => new URLSearchParams(window.location.search).get(name) || null;
 
 /**
  * End user app navigation, from the URL so reload and back/forward work (no router library):
  *   /                 store finder
  *   /?storeId=1000    that store's floor plan
+ *   /?view=game       the mini game
  */
 export default class UserNavigationStore {
   /** The store whose floor plan is shown; null = the store finder. */
-  storeId = readStoreId();
+  storeId = readParam('storeId');
+  /** 'game' = the mini game (when there is no `storeId`). */
+  view = readParam('view');
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -22,7 +25,8 @@ export default class UserNavigationStore {
   }
 
   sync() {
-    this.storeId = readStoreId();
+    this.storeId = readParam('storeId');
+    this.view = readParam('view');
   }
 
   go(params) {
@@ -33,4 +37,5 @@ export default class UserNavigationStore {
 
   openFloorPlan(storeId) { this.go({ storeId }); }
   openStoreFinder() { this.go({}); }
+  openGame() { this.go({ view: 'game' }); }
 }

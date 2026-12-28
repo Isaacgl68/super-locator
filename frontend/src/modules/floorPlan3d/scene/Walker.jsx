@@ -41,7 +41,7 @@ function useDrag(walk, heightOf, onHover, onPoint) {
     };
     const feet = () => toScreen(walk.position.x, 0, walk.position.y);
     const isOn = (e) => {
-      if (!walk.position || walk.ride || e.target !== el) return false;
+      if (!walk.position || walk.ride || walk.fixed || e.target !== el) return false;
       const p = pointerAt(e);
       const a = feet();
       const b = toScreen(walk.position.x, heightOf(), walk.position.y);
