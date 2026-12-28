@@ -10,7 +10,7 @@ export const HANDLE = { y: 2.3, z: 1.38, half: 0.55, r: 0.055 };
 const WIDE = 0.88;
 const LONG = 0.72;
 const REAR = 1.55; // of the basket
-const HAND_X = 0.32;
+export const HAND_X = 0.32;
 const WIRE = 0.016;
 const TUBE = 0.035;
 const EDGE = 0.012; // dark outline of the hands, as of the figure
@@ -97,7 +97,60 @@ function merged(parts) {
   return geometry;
 }
 
-/** The shopping cart and the hands that push it: { root, hands, dispose }. */
+/** A part of a hand or an arm, with its dark outline. `keep` collects what is to be disposed. */
+function skinned(parts, keep) {
+  const skin = merged(parts);
+  const outline = skin.clone();
+  const { position, normal } = outline.attributes;
+  for (let i = 0; i < position.array.length; i++) position.array[i] += normal.array[i] * EDGE;
+  const materials = [
+    new MeshBasicMaterial({ color: COLORS.ink, side: BackSide }),
+    new MeshLambertMaterial({ color: COLORS.skin, emissive: COLORS.skin, emissiveIntensity: 0.25 }),
+  ];
+  keep.push(skin, outline, ...materials);
+  const group = new Group();
+  group.add(new Mesh(outline, materials[0]), new Mesh(skin, materials[1]));
+  return group;
+}
+
+/**
+ * A hand that grabs something before it, with its arm (the mini game). `place(hand, shoulder, { side, yaw, open, size })`: hand and shoulder = Vector3;
+ * side = 1 left, -1 right; yaw = where the hand points to (0 = +z); open = 0 (closed) to 1.
+ */
+export function makeGrabbingHand() {
+  const disposables = [];
+  const round = { round: true };
+  const palm = skinned([new SphereGeometry(1, 16, 12).scale(0.23, 0.21, 0.1)], disposables);
+  // Around the package: the fingers on its outer side, the thumb on the other
+  const fingers = skinned([0, 1, 2, 3].flatMap((i) => {
+    const y = (i - 1.5) * 0.115;
+    const reach = [0.9, 1, 0.98, 0.84][i];
+    return [bar([0, y, 0], [0.24, y * 1.1, 0.12], 0.055, round), bar([0.24, y * 1.1, 0.12], [0.22, y * 1.1, 0.5 * reach], 0.052, round)];
+  }), disposables);
+  fingers.position.x = 0.15;
+  const thumb = skinned([bar([0, 0, 0], [-0.24, 0.06, 0.12], 0.066, round), bar([-0.24, 0.06, 0.12], [-0.22, 0.08, 0.38], 0.06, round)], disposables);
+  thumb.position.x = -0.15;
+  const hand = new Group();
+  hand.add(palm, fingers, thumb);
+  const arm = skinned([new CylinderGeometry(0.09, 0.17, 1, 16).translate(0, 0.5, 0)], disposables); // from the shoulder up
+  const root = new Group();
+  root.add(hand, arm);
+  const along = new Vector3();
+  const place = (at, shoulder, { side, yaw, open, size }) => {
+    hand.position.copy(at);
+    hand.rotation.y = yaw;
+    hand.scale.set(side * size, size, size);
+    fingers.rotation.y = open * 0.75;
+    thumb.rotation.y = -open * 0.75;
+    along.subVectors(at, shoulder);
+    arm.position.copy(shoulder);
+    arm.scale.set(1, along.length(), 1);
+    arm.quaternion.setFromUnitVectors(up, along.normalize());
+  };
+  return { root, place, dispose: () => disposables.forEach((x) => x.dispose()) };
+}
+
+/** The shopping cart and the hands that push it: { root, hands, sides: [{ side (1 = left, -1 = right), group }], dispose }. */
 export function makeCart(quality) {
   const solid = (color, look) => (quality.standard ? new MeshStandardMaterial({ color, ...look }) : new MeshLambertMaterial({ color }));
   const disposables = [];
@@ -119,15 +172,9 @@ export function makeCart(quality) {
   shade.position.set(0, 0.05, 2.1);
   root.add(shade);
 
-  const skin = merged([...hand(-1), ...hand(1)]);
-  const outline = skin.clone();
-  const { position, normal } = outline.attributes;
-  for (let i = 0; i < position.array.length; i++) position.array[i] += normal.array[i] * EDGE;
+  const sides = [-1, 1].map((side) => ({ side, group: skinned(hand(side), disposables) }));
   const hands = new Group();
-  hands.add(
-    mesh(outline, new MeshBasicMaterial({ color: COLORS.ink, side: BackSide })),
-    mesh(skin, new MeshLambertMaterial({ color: COLORS.skin, emissive: COLORS.skin, emissiveIntensity: 0.25 })),
-  );
+  hands.add(...sides.map(({ group }) => group));
   root.add(hands);
-  return { root, hands, dispose: () => disposables.forEach((x) => x.dispose()) };
+  return { root, hands, sides, dispose: () => disposables.forEach((x) => x.dispose()) };
 }

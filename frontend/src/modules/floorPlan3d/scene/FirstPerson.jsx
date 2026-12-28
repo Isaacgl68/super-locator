@@ -21,6 +21,7 @@ const shortWay = (angle) => MathUtils.euclideanModulo(angle + Math.PI, 2 * Math.
 
 /**
  * The walk along the dots as the walker sees it, with a cart: from the map down to the eyes, along the way, a look at the shelf.
+ * With reduced motion only the flight down and the bobbing are left out: the walk itself is what the user has asked for.
  * Or the user drives the cart (`drive`, walk/Drive.js). The camera is CameraRig's again when both are null; the cart then goes away.
  */
 export default function FirstPerson({ trip, drive, quality }) {
@@ -30,11 +31,11 @@ export default function FirstPerson({ trip, drive, quality }) {
   const state = useRef({ ride: null, grown: 0, body: { x: 0, y: 0, heading: 0 } }).current;
   useEffect(() => invalidate(), [trip, drive, size, cart, invalidate]);
   // The map draws no frames by itself: the first one after a button or key
-  useEffect(() => (drive ? reaction(() => [drive.going, drive.turning, drive.rest], () => invalidate()) : undefined), [drive, invalidate]);
+  useEffect(() => (drive ? reaction(() => [drive.going, drive.backing, drive.turning, drive.rest], () => invalidate()) : undefined), [drive, invalidate]);
 
   useFrame((_, seconds) => {
     const dt = Math.min(seconds, 0.1); // the first frame after a still map, or a hidden page, comes late
-    const { root, hands } = cart;
+    const { root, hands, sides } = cart;
     const { body } = state;
     const ride = trip ?? drive;
     if (ride && state.ride !== ride) {
@@ -42,12 +43,13 @@ export default function FirstPerson({ trip, drive, quality }) {
       const inHead = isInHead(camera, ride.here); // already: from the dots to driving, or back
       const downS = inHead ? TAKE_OVER_S : DOWN_S;
       const high = !inHead && camera.position.y < IN_STORE; // the walk again: from the shelf back to its start
-      Object.assign(state, { from: poseOf(camera), high, downS, down: isStart && !calm() ? 0 : downS, time: 0, look: 0 });
-      if (calm() || !isStart) Object.assign(state, { time: Infinity, look: LOOK_S });
+      Object.assign(state, { from: poseOf(camera), high, downS, down: isStart && !calm() ? 0 : downS });
+      // From where it is: a broken canvas is replaced also in the middle of a walk
+      if (trip) Object.assign(state, { time: trip.timeAt(trip.walked), look: trip.isDone ? LOOK_S : 0 });
       // From driving to the dots: the camera and the cart turn together, then they set off
       state.isTurning = Boolean(trip) && inHead && !calm();
       if (state.isTurning) state.down = downS;
-      else body.heading = ride.startHeading;
+      else body.heading = trip ? trip.headingAt(trip.walked) : drive.startHeading;
     }
     state.ride = ride;
     state.grown = MathUtils.clamp(state.grown + (ride ? dt / 0.6 : -dt / 0.3), 0, 1);
@@ -64,7 +66,7 @@ export default function FirstPerson({ trip, drive, quality }) {
       if (state.isTurning) {
         body.heading += MathUtils.clamp(eased, -TURN_AROUND * dt, TURN_AROUND * dt);
         state.isTurning = Math.abs(turn) > 0.3;
-      } else body.heading += state.time === Infinity ? turn : eased;
+      } else body.heading += eased;
       const isThere = walked >= trip.length;
       if (isThere && state.look < LOOK_S && state.down >= state.downS) state.look += dt;
       if (isThere && state.look >= LOOK_S && !trip.isDone) trip.finish();
@@ -84,7 +86,7 @@ export default function FirstPerson({ trip, drive, quality }) {
       if (!isDown) state.down += dt;
       else if (drive.isMoving) drive.step(dt);
       Object.assign(body, drive.here);
-      const bob = calm() ? 0 : BOB * Math.min(1, drive.speed / 4) * Math.sin((drive.walked / STRIDE) * 2 * Math.PI);
+      const bob = calm() ? 0 : BOB * Math.min(1, Math.abs(drive.speed) / 4) * Math.sin((drive.walked / STRIDE) * 2 * Math.PI);
       const eyes = eyesAt(body.x, EYES + bob, body.y, body.heading, PITCH, eyesFov(size));
       setPose(camera, between(state.from, eyes, state.down / state.downS, state.high));
       if (!isDown || drive.isMoving) invalidate();
@@ -96,6 +98,7 @@ export default function FirstPerson({ trip, drive, quality }) {
     // As large as the figure behind it, which is drawn larger when seen from far
     root.scale.setScalar(Math.max(0.001, MathUtils.smoothstep(state.grown, 0, 1) * figureScale(camera, size, body.x, body.y)));
     hands.visible = isInHead(camera, body);
+    sides.forEach(({ side, group }) => { group.visible = drive?.busyHand !== side; });
     if (state.grown > 0 && state.grown < 1) invalidate();
   }, -3); // before CameraRig
 

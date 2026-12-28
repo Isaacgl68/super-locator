@@ -9,8 +9,8 @@ React 18 + Vite 7, Fluent UI v9 (`@fluentui/react-components`, `@fluentui/react-
 
 ## Entry points (two apps)
 Vite multi-page (`build.rollupOptions.input` in `vite.config.js`):
-- `index.html` → `src/apps/user/` = end user app, the default: `/` = home page (`HomePage.jsx`): the hero (`modules/home`), the store finder (`modules/storeFinder`) and an AI chat (`modules/chat`),
-  `/?storeId=1000` = that store's read-only floor plan with a category / product search (`modules/floorPlan`) and its own AI chat.
+- `index.html` → `src/apps/user/` = end user app, the default: `/` = home page (`HomePage.jsx`): the hero (`modules/home`), the store finder (`modules/storeFinder`), an AI chat (`modules/chat`) and the button of the mini game,
+  `/?storeId=1000` = that store's read-only floor plan with a category / product search (`modules/floorPlan`) and its own AI chat, `/?view=game` = the mini game (`modules/game`).
   `main.jsx` provides a `UserRootStore` (`src/state/`), without the admin modules, and loads the fonts and theme. `UserHeader.jsx` = its top bar, on the store page one low bar with the page's `tools` in it, to leave the height to the map (on the home page inside the scrolled part: on a phone it scrolls away, else it is sticky).
 - `admin/index.html` → `src/apps/admin/` = admin app at `/admin/`.
 
@@ -42,6 +42,7 @@ Any `/admin...` path without a file extension gets the admin page: in dev the `a
   - `floorPlan` (user app): see `src/modules/floorPlan/CLAUDE.md`.
   - `floorPlan3d` (user app): see `src/modules/floorPlan3d/CLAUDE.md`.
   - `walk` (user app): see `src/modules/walk/CLAUDE.md`.
+  - `game` (user app): see `src/modules/game/CLAUDE.md`.
   - `chat` (user app): see `src/modules/chat/CLAUDE.md`.
 - `src/shared/`: used by both apps.
   - `api.js`: all backend calls (see below).

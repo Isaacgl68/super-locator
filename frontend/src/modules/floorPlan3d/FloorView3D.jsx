@@ -33,8 +33,9 @@ const useStyles = makeStyles({
 /**
  * The floor in 3D, instead of the 2D canvas: the same plan, finding and tooltip (`rootStore.floorEditor`), its own camera.
  * `onReady(handle)` gives what the buttons call; `onFail` = this device can't show it.
+ * `children({ places, quality })` = more to draw in the scene (the mini game's products); places = where the furniture stands (buildFurniture).
  */
-const FloorView3D = observer(function FloorView3D({ onReady, onFail }) {
+const FloorView3D = observer(function FloorView3D({ onReady, onFail, children }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { floorEditor: store, walk } = useRootStore();
@@ -97,7 +98,7 @@ const FloorView3D = observer(function FloorView3D({ onReady, onFail }) {
         <div className={styles.canvas} dir="ltr">
           <Canvas3D key={canvasKey} size={size} quality={quality} label={t('floorView.map3d')} onFail={onFail}>
             <Scene floor={floor} items={items} types={types} spots={found?.spots ?? null} walk={walk} trip={walk.trip} drive={walk.drive} quality={quality}
-              onReady={onReady} onMove={onMove} onHover={onHover} onSlow={onSlow} onBroken={onBroken} />
+              onReady={onReady} onMove={onMove} onHover={onHover} onSlow={onSlow} onBroken={onBroken} extras={children} />
           </Canvas3D>
         </div>
       )}
@@ -119,7 +120,7 @@ function useFurniture(items, floor, types, quality) {
   return built;
 }
 
-function Scene({ floor, items, types, spots, walk, trip, drive, quality, onReady, onMove, onHover, onSlow, onBroken }) {
+function Scene({ floor, items, types, spots, walk, trip, drive, quality, onReady, onMove, onHover, onSlow, onBroken, extras }) {
   const { gl } = useThree();
   const isRide = Boolean(trip ?? drive);
   const { batch, meshes, places } = useFurniture(items, floor, types, quality);
@@ -142,6 +143,7 @@ function Scene({ floor, items, types, spots, walk, trip, drive, quality, onReady
       <CameraRig floor={floor} foundBox={foundBox} taken={isRide} onReady={onReady} onMove={onMove} />
       <Walker walk={walk} onHover={onHover} />
       <Picker places={places} onHover={onHover} />
+      {extras?.({ places, quality })}
     </>
   );
 }

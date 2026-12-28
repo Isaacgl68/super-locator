@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { ArrowTurnUpLeftFilled, ArrowUpFilled, IconDirectionContextProvider, PauseFilled } from '@fluentui/react-icons';
+import { ArrowDownFilled, ArrowTurnUpLeftFilled, ArrowUpFilled, IconDirectionContextProvider, PauseFilled } from '@fluentui/react-icons';
 import { reaction } from 'mobx';
 import { observer } from 'mobx-react';
 import { useTranslation } from 'react-i18next';
@@ -11,11 +11,13 @@ import { handleOnScreen } from './scene/flight.js';
 const SIZE = 60; // px, of a button
 const SIDE = 0.54; // units from the middle of the handle: on its ends
 const BOTTOM = 8; // px left free below them
+const GAP = 8; // px between go and back
 const LEFT = 1;
 const RIGHT = -1;
 const LTR = { textDirection: 'ltr' };
 // By place on the keyboard, so they work with a Hebrew one too
 const TURN_KEYS = { KeyA: LEFT, ArrowLeft: LEFT, KeyD: RIGHT, ArrowRight: RIGHT };
+const BACK_KEYS = ['KeyS', 'ArrowDown'];
 const TYPING = 'input, textarea, select, [contenteditable], [role="combobox"], [role="tree"], [role="listbox"], [role="radio"]';
 
 const useStyles = makeStyles({
@@ -57,24 +59,33 @@ const useStyles = makeStyles({
   key: { fontSize: '13px', fontWeight: tokens.fontWeightBold, '@media (hover: none)': { display: 'none' } },
 });
 
-/** W (or up) = go / stop, S (or down) = stop, A / D (or left / right) = turn while pressed. */
+/** W (or up) = go / stop, S (or down) = back while pressed, A / D (or left / right) = turn while pressed. */
 function useKeys(drive) {
   useEffect(() => {
     let pressed = null;
+    let pressedBack = null;
     const onDown = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.(TYPING)) return;
       const side = TURN_KEYS[e.code];
-      const move = { KeyW: drive.toggle, ArrowUp: drive.toggle, KeyS: drive.stop, ArrowDown: drive.stop }[e.code];
-      if (!side && !move) return;
+      const isGo = e.code === 'KeyW' || e.code === 'ArrowUp';
+      const isBack = BACK_KEYS.includes(e.code);
+      if (!side && !isGo && !isBack) return;
       e.preventDefault();
       if (e.repeat) return;
-      if (move) move();
-      else {
+      if (isGo) drive.toggle();
+      else if (isBack) {
+        pressedBack = e.code;
+        drive.back();
+      } else {
         pressed = e.code;
         drive.press(side);
       }
     };
     const onUp = (e) => {
+      if (e.code === pressedBack) {
+        pressedBack = null;
+        drive.releaseBack();
+      }
       if (e.code !== pressed) return;
       pressed = null;
       drive.release();
@@ -82,6 +93,7 @@ function useKeys(drive) {
     // Another window: its keys aren't heard any more
     const onBlur = () => {
       pressed = null;
+      pressedBack = null;
       drive.release();
       drive.stop();
     };
@@ -97,7 +109,7 @@ function useKeys(drive) {
 }
 
 /**
- * The buttons on the handle of the cart that the user drives, shown when the camera is there (`drive.isReady`): the middle = go / stop, the sides = turn while pressed.
+ * The buttons on the handle of the cart that the user drives, shown when the camera is there (`drive.isReady`): the middle = go / stop, the sides = turn while pressed, below the middle = back while pressed.
  * @param {import('../walk/Drive.js').default} drive
  * @param {{ width: number, height: number }} size of the canvas in px
  */
@@ -109,30 +121,39 @@ const DriveControls = observer(function DriveControls({ drive, size }) {
   // Found: the keys are for the cart again, not for the search field
   useEffect(() => reaction(() => floorEditor.finding, () => setTimeout(() => document.activeElement?.blur())), [floorEditor]);
   const handle = handleOnScreen(size);
-  const top = Math.min(handle.y, size.height - BOTTOM - SIZE / 2);
+  const top = Math.min(handle.y, size.height - BOTTOM - SIZE * 1.5 - GAP);
   const middle = size.width / 2;
   const aside = Math.min(Math.max(SIDE * handle.perUnit, SIZE * 1.3), middle - SIZE / 2 - 6);
 
-  const turnButton = (side, label, key) => (
-    <button type="button" aria-label={label} style={{ top, left: middle - side * aside }}
-      className={mergeClasses(styles.button, drive.turning === side && styles.on)}
+  /** A button that works while it is pressed. */
+  const holdButton = ({ label, key, icon, style, isOn, onPress, onRelease }) => (
+    <button type="button" aria-label={label} style={style} className={mergeClasses(styles.button, isOn && styles.on)}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drive.press(side);
+        onPress();
       }}
-      onLostPointerCapture={drive.release}
+      onLostPointerCapture={onRelease}
       onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => {
         if (e.detail) return; // done by the pointer
-        drive.press(side); // Enter, Space or a screen reader: a short turn
-        drive.release();
+        onPress(); // Enter, Space or a screen reader: a short press
+        onRelease();
       }}
     >
-      <ArrowTurnUpLeftFilled className={side === RIGHT ? styles.mirrored : undefined} />
+      {icon}
       <span className={styles.key} aria-hidden="true">{key}</span>
     </button>
   );
+  const turnButton = (side, label, key) => holdButton({
+    label,
+    key,
+    icon: <ArrowTurnUpLeftFilled className={side === RIGHT ? styles.mirrored : undefined} />,
+    style: { top, left: middle - side * aside },
+    isOn: drive.turning === side,
+    onPress: () => drive.press(side),
+    onRelease: drive.release,
+  });
 
   return (
     <IconDirectionContextProvider value={LTR}>
@@ -145,6 +166,9 @@ const DriveControls = observer(function DriveControls({ drive, size }) {
           <span className={styles.key} aria-hidden="true">W</span>
         </button>
         {turnButton(RIGHT, t('floorPlan.driveRight'), 'D')}
+        {holdButton({
+          label: t('floorPlan.driveBack'), key: 'S', icon: <ArrowDownFilled />, style: { top: top + SIZE + GAP, left: middle }, isOn: drive.backing, onPress: drive.back, onRelease: drive.releaseBack,
+        })}
       </div>
     </IconDirectionContextProvider>
   );

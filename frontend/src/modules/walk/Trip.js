@@ -97,4 +97,14 @@ export default class Trip {
     if (seconds < time - RAMP) return speed * (seconds - RAMP / 2);
     return length - (speed * (time - seconds) ** 2) / (2 * RAMP);
   }
+
+  /** The other way round: after how many seconds one is so far. */
+  timeAt(walked) {
+    const { length, speed, time } = this;
+    const ramp = (speed * RAMP) / 2; // how far one comes in it
+    if (walked >= length) return time;
+    if (walked < ramp) return Math.sqrt((2 * RAMP * walked) / speed);
+    if (walked < length - ramp) return walked / speed + RAMP / 2;
+    return time - Math.sqrt((2 * RAMP * (length - walked)) / speed);
+  }
 }

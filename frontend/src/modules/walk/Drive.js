@@ -2,8 +2,12 @@ import { action, makeObservable, observable } from 'mobx';
 
 // Lengths in grid units (half a meter), times in seconds, angles in radians
 const SPEED = 4.5;
+const SLOWLY = 1.7; // see `setSlow`
 const SPEED_UP = 6; // per second
 const BRAKE = 14;
+const REVERSE = 2.8;
+const LEAST_BACK = 1; // of a short press
+const SLIDE = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5]; // the walker goes along what they touch, not only straight
 const BACK_OFF = 3; // how quickly the cart is pulled back when it is turned into something
 const TURN = 1.6;
 const TURN_UP = 9;
@@ -18,6 +22,9 @@ const AROUND = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]; // how far it turns by itself 
 const INTO_AISLE = [0, 0.2, 0.4, 0.6, 0.8, 1, -0.2, -0.4]
   .flatMap((angle) => Array.from({ length: 25 }, (_, i) => ({ angle, aside: (i - 12) / 4 })))
   .sort((a, b) => Math.abs(a.angle) * 2 + Math.abs(a.aside) - Math.abs(b.angle) * 2 - Math.abs(b.aside));
+const OUT = Array.from({ length: 32 }, (_, i) => (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 1) * (Math.PI / 16)); // turns to try from a standstill, the least first
+const BACK_OUT = [0, 0.5, 1, 1.5, 2, 2.5]; // and how far to go back before that
+const OUT_TRIES = 3;
 const PUSH = 2.4; // how quickly
 const JUST = 5; // so far after a turn
 const AHEAD = [0.4, 1, 1.6]; // how far it looks for that
@@ -43,18 +50,26 @@ export function openHeading(map, at, wanted) {
 }
 
 /**
- * The user drives the cart: `toggle` = go / stop, `press(side)` ... `release` = turn, also on the spot. It stays on the free
- * floor: turns along what is in the way, gets into an aisle that the user has turned to only roughly, stops before what is right ahead, and is pulled back when turned into something, so
- * there is no need to go backwards. Drawn by floorPlan3d/scene/FirstPerson.jsx, which calls `step` on every frame.
+ * The user drives the cart: `toggle` = go / stop, `press(side)` ... `release` = turn, also on the spot, `back` ... `releaseBack` = backwards. It stays on the free
+ * floor: turns along what is in the way, gets into an aisle that the user has turned to only roughly, stops before what is right ahead, and is pulled back when turned into something. Drawn by floorPlan3d/scene/FirstPerson.jsx, which calls `step` on every frame.
  */
 export default class Drive {
   /** The camera has come down to the walker's eyes: now one can drive. */
   isReady = false;
   going = false;
+  /** Backwards is pressed. */
+  backing = false;
   /** 1 = left, -1 = right (as angles on the plan), 0 = straight on. */
   turning = 0;
   // Written on every frame, so not observable
-  speed = 0;
+  speed = 0; // backwards: below 0
+  backLeft = 0; // of a short press backwards, or `findOut`: how far it still goes
+  /** It gets out of a corner by itself: see `findOut`. */
+  isGettingOut = false;
+  outTries = 0;
+  isSlow = false;
+  /** The hand that isn't on the cart's handle now: 1 = left, -1 = right, 0 = none. Set by who draws it (the mini game). */
+  busyHand = 0;
   turnSpeed = 0;
   /** Of a short press, or `face`: how far it still turns, and where to. */
   rest = { angle: 0, side: 0 };
@@ -76,15 +91,57 @@ export default class Drive {
     this.told = { x, y }; // where `onMove` was called last
     this.startHeading = heading;
     makeObservable(this, {
-      isReady: observable, arrive: action.bound, going: observable, turning: observable, rest: observable.ref, toggle: action.bound, stop: action.bound, press: action.bound, release: action.bound, step: action,
+      isReady: observable, arrive: action.bound, going: observable, backing: observable, back: action.bound, releaseBack: action.bound, turning: observable, rest: observable.ref, toggle: action.bound, stop: action.bound, press: action.bound, release: action.bound, step: action,
     });
   }
 
   arrive() { this.isReady = true; }
 
-  toggle() { this.going = !this.going; }
+  toggle() {
+    const { going } = this;
+    this.stop();
+    this.going = !going;
+    this.isGettingOut = false;
+    this.outTries = OUT_TRIES;
+    if (this.going && !this.speed && !this.turning) this.findOut();
+  }
 
-  stop() { this.going = false; }
+  /**
+   * Before something, or in a corner, "go" would do nothing: then it first turns by itself, as little as needed, to where there is a way;
+   * where it can't, it goes back a little before that.
+   */
+  findOut() {
+    const { here, map } = this;
+    if (this.isWay(here, here.heading) || this.sideAround()) return;
+    for (const back of BACK_OUT) {
+      const at = ahead(here, here.heading, -back);
+      if (!map.canStand(at)) return;
+      const turn = OUT.find((angle) => this.isWay(at, here.heading + angle));
+      if (turn === undefined) continue;
+      this.isGettingOut = true;
+      if (back) this.backLeft = back;
+      else this.face(here.heading + turn);
+      return;
+    }
+  }
+
+  /** Near something that the user wants to stop at (the mini game's products). */
+  setSlow(isSlow) { this.isSlow = isSlow; }
+
+  stop() {
+    this.going = false;
+    this.backing = false;
+    this.backLeft = 0;
+  }
+
+  /** While it goes, a short press only stops it. */
+  back() {
+    this.backLeft = this.going ? 0 : LEAST_BACK;
+    this.going = false;
+    this.backing = true;
+  }
+
+  releaseBack() { this.backing = false; }
 
   press(side) {
     this.turning = side;
@@ -99,7 +156,7 @@ export default class Drive {
     this.rest = { angle: Math.max(0, Math.abs(turn) - OVERTURN), side: Math.sign(turn) };
   }
 
-  get isMoving() { return this.going || this.turning !== 0 || this.rest.angle > 0 || this.speed > 0 || this.turnSpeed !== 0; }
+  get isMoving() { return this.going || this.backing || this.backLeft > 0 || this.turning !== 0 || this.rest.angle > 0 || this.speed !== 0 || this.turnSpeed !== 0; }
 
   fits(at, heading) {
     return this.map.canStand(at) && NOSE.every((d) => {
@@ -111,7 +168,7 @@ export default class Drive {
   step(dt) {
     const { here, told, speed } = this;
     this.move(dt);
-    const stands = speed > 0 && !this.speed;
+    const stands = speed !== 0 && !this.speed;
     if (!stands && Math.hypot(here.x - told.x, here.y - told.y) < MOVED) return;
     this.told = { x: here.x, y: here.y };
     this.onMove(stands);
@@ -119,6 +176,11 @@ export default class Drive {
 
   move(dt) {
     const { here, rest } = this;
+    if (this.turning || !this.going) this.isGettingOut = false;
+    if (this.isGettingOut && !this.backLeft && !rest.angle && !this.turnSpeed) {
+      this.isGettingOut = false;
+      if (--this.outTries > 0) this.findOut(); // turned, or gone back: what next?
+    }
     const side = this.turning || (rest.angle > 0 ? rest.side : 0);
     this.into = side ? null : this.intoAisle();
     if (this.into?.aside) {
@@ -130,16 +192,25 @@ export default class Drive {
     here.heading += this.turnSpeed * dt;
     rest.angle = Math.max(0, rest.angle - Math.abs(this.turnSpeed) * dt);
     if (side) this.lastTurn = { side, at: this.walked };
-    const goal = this.going ? SPEED : 0;
-    this.speed = near(this.speed, goal, (this.speed < goal ? SPEED_UP : BRAKE) * dt);
+    const forward = this.isSlow ? SLOWLY : SPEED;
+    const goal = this.backing || this.backLeft > 0 ? -REVERSE : this.going && !this.isGettingOut ? forward : 0;
+    const isSoft = this.speed * goal > 0 || !this.speed; // else it stops, or changes its direction
+    this.speed = near(this.speed, goal, (isSoft ? SPEED_UP : BRAKE) * dt);
 
-    if (!this.fits(here, here.heading)) {
+    // The front may brush the tip of a corner when there is room right after it: else it would stand there for ever
+    const isClear = this.speed > 0 && this.isWay(here, here.heading);
+    if (!isClear && !this.fits(here, here.heading)) {
       const back = ahead(here, here.heading, -BACK_OFF * dt);
       if (this.map.canStand(back)) Object.assign(here, back);
     }
     if (!this.speed) return;
-    const next = ahead(here, here.heading, this.speed * dt);
-    if (this.fits(next, here.heading)) {
+    if (this.speed < 0) {
+      this.moveBack(-this.speed * dt);
+      return;
+    }
+    const straight = ahead(here, here.heading, this.speed * dt);
+    const next = this.fits(straight, here.heading) ? straight : isClear && this.slide(here.heading, this.speed * dt);
+    if (next) {
       Object.assign(here, next);
       this.walked += this.speed * dt;
     } else if (side || this.sideAround() || this.into) this.speed = Math.min(this.speed, SLOW); // until there is room
@@ -147,6 +218,20 @@ export default class Drive {
       this.going = false;
       this.speed = 0;
     }
+  }
+
+  /** Where a step in a direction leads, or one as near to it as possible; undefined = nowhere. */
+  slide(direction, d) { return SLIDE.map((aside) => ahead(this.here, direction + aside, d)).find((p) => this.map.canStand(p)); }
+
+  /** The cart comes after the walker, where it has just been: only the walker needs room. */
+  moveBack(d) {
+    const { here } = this;
+    const next = this.slide(here.heading + Math.PI, d);
+    this.backLeft = next ? Math.max(0, this.backLeft - d) : 0;
+    if (next) {
+      Object.assign(here, next);
+      this.walked += d;
+    } else this.speed = 0;
   }
 
   /** Is there a way from a place, for a little? */
