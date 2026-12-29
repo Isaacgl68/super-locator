@@ -11,7 +11,8 @@ import { createSpeech } from './ai/speech/index.js'
 import chatRoutes from './routes/public/chat.js'
 import speechRoutes from './routes/public/speech.js'
 import adminRoutes from './routes/admin/index.js'
-import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveClientIpHeader, resolveDbFiles, resolveSpeech, resolveSpeechLimits, resolveStaticDir } from './config.js'
+import { createVectorSearch } from './vectorSearch/index.js'
+import { DEFAULT_LANG, resolveAi, resolveChatLimits, resolveClientIpHeader, resolveDbFiles, resolveSpeech, resolveSpeechLimits, resolveStaticDir, resolveVectorSearch } from './config.js'
 
 const API_PREFIX = '/super-api'
 
@@ -22,7 +23,7 @@ export async function buildApp({
   dbFiles = resolveDbFiles(), staticDir = resolveStaticDir(), seedIfEmpty = true, logger = true,
   ai = resolveAi(), limits = resolveChatLimits(),
   speech = resolveSpeech(), speechLimits = resolveSpeechLimits(),
-  clientIpHeader = resolveClientIpHeader(),
+  clientIpHeader = resolveClientIpHeader(), vectorSearch = resolveVectorSearch(),
 } = {}) {
   const app = Fastify({ logger })
 
@@ -40,6 +41,10 @@ export async function buildApp({
   })
 
   if (ai.tracing && !ai.tracingApiKey) app.log.warn('OPENAI_TRACING is on but OPENAI_API_KEY is not set: the AI chat is not traced')
+
+  if (vectorSearch.enabled && !vectorSearch.embeddings.apiKey) app.log.warn('USE_VECTOR_DB is on but OPENROUTER_API_KEY is not set: no vector search')
+  // null = off: whoever searches with it has to work without it too
+  app.decorate('vectorSearch', vectorSearch.enabled && vectorSearch.embeddings.apiKey ? createVectorSearch(vectorSearch) : null)
 
   const appSpeech = createSpeech(speech, app.log)
 

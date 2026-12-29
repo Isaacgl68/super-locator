@@ -8,16 +8,17 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
 - `npm start`
 - `npm test`: `node:test` files in `test/`, each runs the whole app against an in-memory DB:
   `api.test.js` (API contract), `migrations.test.js` (each migration on old-shaped data), `static.test.js`
-  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI), `speech.test.js` (text to speech against a fake Gemini and OpenRouter). Tests in a file share one app and run in order.
+  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI), `speech.test.js` (text to speech against a fake Gemini and OpenRouter), `vectorSearch.test.js` (search by meaning against a fake OpenRouter). Tests in a file share one app and run in order.
 - `npm run seed`: load demo data into an empty DB; `-- --reset` wipes all rows first (loses edits);
   `-- --chains` adds only retail sectors + chains from `seed/<lang>/chains.json` (existing ids skipped, other data kept);
   `-- --stores` does that and also adds the demo stores from `seed/<lang>/stores.json`; `-- --categories` adds sectors + chains,
   then the item categories from `seed/<lang>/categories.json` and their products from `seed/<lang>/products.json` (existing ids skipped); `-- --products` adds only those products and puts
   them in the demo floor plans' partitions that hold none.
   All of these work on the English database; add `--lang=he` for the Hebrew one (`npm run seed -- --reset --lang=he`).
+- `npm run embeddings`: make the missing vectors of the seed data, in `seed/<lang>/embeddings.json` (needs `OPENROUTER_API_KEY`); `-- --reset` makes them all again.
 - Env: `PORT` (default 3001), `HOST` (default 0.0.0.0), `DB_FILE` (English data, default `backend/data/super.sqlite`),
   `DB_FILE_HE` (Hebrew data, default `backend/data/super.he.sqlite`),
-  `STATIC_DIR` (default `frontend/dist`, served if it exists), AI chat: `AI_PROVIDER` (`openrouter`, the default, needs
+  `USE_VECTOR_DB` (default false; `true` = search by meaning, needs `OPENROUTER_API_KEY`), `STATIC_DIR` (default `frontend/dist`, served if it exists), AI chat: `AI_PROVIDER` (`openrouter`, the default, needs
   `OPENROUTER_API_KEY` + `SELECTED_MODEL`; `openai` needs `OPENAI_API_KEY` + `OPENAI_MODEL`),
   `OPENAI_TRACING` (default false; `true` = trace the chat to OpenAI, with either provider, needs `OPENAI_API_KEY`),
   `CHAT_RATE_PER_MINUTE` (10), `CHAT_RATE_PER_DAY` (100), `CHAT_TOTAL_PER_DAY` (1000), `CLIENT_IP_HEADER` (none; for the limits per visitor behind a proxy),
@@ -39,6 +40,19 @@ SQLite constraint errors (incl. trigger `RAISE(ABORT)`) into HTTP 409.
   shown to the model; `storeAgent/filter.js` = the filter's schema and check. A limit that one tool uses is in that tool's file.
   The store agent's tools are made for a database (`(db) => tool(...)`); the item agent's read the run's context.
 - `speech/`: `index.js` = `createSpeech` (which model speaks, resting, on / off), `heygen.js` and `gemini.js` = a service each, `errors.js`.
+
+## Vector search (`src/vectorSearch/`)
+Search by meaning ("something for a headache"). `fastify.vectorSearch` = `{ searchPartitions, searchStores }`, or null when `USE_VECTOR_DB` isn't true or there is
+no key: code that uses it must work without it. No route or agent uses it yet.
+- No vector database (Chroma was tried: 200 MB, 20 seconds to make, no build for Alpine): the vectors are in `seed/<lang>/embeddings.json` (1.9 MB each), read by the
+  first search, and compared in JS. `searchPartitions` reads one store's partitions (about 115) from SQLite, so it can't find those of another store.
+- `documents.js` = the texts (a partition's floor, unit, categories, products and the items on the unit; a store's name, type, chain, address), always from the current
+  data. `embeddings.js` = the service and the file: vectors by a hash of the text, one byte per number. A partition's text doesn't name the store, so stores with
+  the same floor plan share the vectors (622 different texts for 8,094 partitions).
+- Each search sends the query to OpenRouter, and beside it the texts that have no vector (admin edits; then kept in memory). `input_type` tells the model which is which.
+- After changing the seed data, the texts in `documents.js` or the model (`resolveVectorSearch()`): `npm run embeddings` and commit the files (a test checks them).
+- Model: `cohere/embed-5-pro`, for its Hebrew. Of 40 made-up shopper searches a right shelf came first in 35 in Hebrew and 36 in English (December 2026);
+  with `openai/text-embedding-3-small` in 11 and 36, `google/gemini-embedding-001` 36 and 38 but twice as slow.
 
 ## Routes
 Request validation is JSON schema on each route (`additionalProperties: false`, but Fastify's Ajv strips unknown

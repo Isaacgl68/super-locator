@@ -48,6 +48,21 @@ export const resolveAi = () => {
   }
 }
 
+/**
+ * Search by meaning (vectorSearch/): USE_VECTOR_DB env = true to use it, default false. The query is embedded through OpenRouter, whatever
+ * the AI_PROVIDER. After changing the model or its dimensions run `npm run embeddings`.
+ */
+export const resolveVectorSearch = () => ({
+  enabled: process.env.USE_VECTOR_DB?.trim().toLowerCase() === 'true',
+  embeddings: {
+    apiKey: process.env.OPENROUTER_API_KEY?.trim(),
+    baseURL: AI_PROVIDERS.openrouter.baseURL,
+    // Good in Hebrew too, unlike OpenAI's (see "Vector search" in backend/CLAUDE.md)
+    model: 'cohere/embed-5-pro',
+    dimensions: 2048,
+  },
+})
+
 // Fastest first
 const SPEECH_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts']
 const SOUND_MODES = { '': 'off', off: 'off', false: 'off', on: 'on', true: 'on', full: 'full' }

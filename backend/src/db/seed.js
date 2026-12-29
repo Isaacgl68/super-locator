@@ -13,7 +13,7 @@ import { DEFAULT_LANG } from '../config.js'
 import { tx } from './connection.js'
 import { setPartitions } from './stores.js'
 
-const SEED_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../seed')
+export const SEED_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../seed')
 const readSeed = (lang, name) => JSON.parse(readFileSync(resolve(SEED_DIR, lang, name), 'utf-8'))
 
 // the demo store: independent (no chain), so it has its own type; its floor plan is one of FLOOR_PLANS, which publishes it

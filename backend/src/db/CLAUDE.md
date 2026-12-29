@@ -97,6 +97,8 @@ One SQLite file per data language (`super.sqlite` = English, `super.he.sqlite` =
   `storeIds` (a list) instead of `storeId`: 5–9 stores share each (1000 is in `floor-supermarket-4`). A floor belongs to one store in the DB, so every store gets its
   own copy (editing one doesn't change the others). Every plan item names its partitions in both languages. So the same catalog item is in many
   stores: tests that search items scope them with `storeId`.
+- `embeddings.json`: not loaded into SQLite; the vectors of the seed data for the search by meaning (see "Vector search" in `backend/CLAUDE.md`).
+  After changing seed data run `npm run embeddings` and commit it (a test checks that it is complete).
 - `seed(db)` loads everything into an empty DB; `seedChains(db)` adds sectors + chains with `INSERT OR IGNORE`
   (used by `seed` and `npm run seed -- --chains`); `seed` then calls `seedStores` and `seedFloorPlans`; `clear(db)`
   deletes all rows, children first; `isEmpty(db)` = no stores.
