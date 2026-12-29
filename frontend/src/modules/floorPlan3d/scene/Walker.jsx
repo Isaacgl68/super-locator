@@ -8,6 +8,7 @@ import { calm, figureScale, isInHead, pxPerUnit } from './view.js';
 import { makeFigure, makeWay } from './walkShapes.js';
 
 const MIN_DOT_PX = 9; // from dot to dot
+const GUIDE_DOT = 1.5; // times as large: the mini game's hint is seen only for a while
 const LIFT = 0.35; // of its height, while it is held
 const WAVE_AGAIN_MS = 9000; // until the user has moved it once
 const GRAB_PX = { mouse: 14, touch: 24 }; // around its middle line
@@ -99,8 +100,8 @@ function useDrag(walk, heightOf, onHover, onPoint) {
   }, [camera, gl, walk, heightOf, onHover, onPoint]);
 }
 
-/** The dots of the way; larger and farther apart when seen from far. `isRide` = seen by the walker, who may be on the move: not also through the furniture. */
-function Way({ points, isRide }) {
+/** The dots of the way; larger and farther apart when seen from far. `isRide` = seen by the walker, who may be on the move: not also through the furniture, but for a hint (`isGuide`). */
+function Way({ points, isRide, isGuide }) {
   const { camera, size, invalidate } = useThree();
   const way = useMemo(() => makeWay(), []);
   const filled = useRef({}).current;
@@ -111,17 +112,18 @@ function Way({ points, isRide }) {
     const wanted = MIN_DOT_PX / pxPerUnit(camera, size, middle.x, middle.y);
     let k = Math.max(1, Math.ceil(wanted * 2) / 2); // in steps, so the dots stay in place while the map moves
     if (isRide && filled.k) k = Math.min(k, filled.k); // nor do they grow again when another way is longer
+    if (isGuide) k = GUIDE_DOT;
     if (filled.points === points && filled.k === k) return;
     Object.assign(filled, { points, k });
     way.fill(points, k);
   }, -1);
-  return way.meshes.slice(0, isRide ? 1 : 2).map((mesh, i) => <primitive key={i} object={mesh} />);
+  return way.meshes.slice(0, isRide && !isGuide ? 1 : 2).map((mesh, i) => <primitive key={i} object={mesh} />);
 }
 
 /** The user's yellow figure, to drag to where they are, and the dotted way to what was found. `walk` = rootStore.walk. */
 const Walker = observer(function Walker({ walk, onHover }) {
   const { camera, size, invalidate } = useThree();
-  const { position, way, distances, lifted, moved, ride } = walk;
+  const { position, way, guide, distances, lifted, moved, ride } = walk;
   const figure = useMemo(() => makeFigure(), []);
   useEffect(() => () => figure.dispose(), [figure]);
   const heightOf = useMemo(() => () => FIGURE_HEIGHT * figure.root.scale.y, [figure]);
@@ -190,7 +192,7 @@ const Walker = observer(function Walker({ walk, onHover }) {
   return (
     <>
       <primitive object={figure.root} />
-      {way && <Way points={way} isRide={Boolean(ride)} />}
+      {way && <Way points={way} isRide={Boolean(ride)} isGuide={Boolean(guide)} />}
     </>
   );
 });

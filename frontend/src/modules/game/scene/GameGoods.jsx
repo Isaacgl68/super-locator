@@ -5,7 +5,7 @@ import { MathUtils, Raycaster, Vector2, Vector3 } from 'three';
 import { HANDLE, HAND_X, makeGrabbingHand } from '../../floorPlan3d/scene/cartShapes.js';
 import { calm } from '../../floorPlan3d/scene/view.js';
 import { GRAB_S } from '../shopping.js';
-import { makeArrow, makeProduct } from './goodsShapes.js';
+import { makeArrow, makeProduct, makeStar } from './goodsShapes.js';
 
 const LOW = 2.6; // furniture lower than this has the product on top of it, else it is before a shelf
 const SHELF_Y = 1.75;
@@ -26,6 +26,10 @@ const NEAREST = 1.2; // larger when it can be grabbed
 const TAP = 0.8; // around its middle
 const MIDDLE = 0.45;
 const BEHIND = 0.36; // the glow, as seen from the camera: not over the package
+const STAR_Y = 2; // a star's middle
+const STAR_SWING = 0.6; // to each side; a full turn would show it from its edge
+const STAR_TAKEN_S = 0.5; // it gets small and falls into the cart
+const IN_BASKET = { x: 0, y: 1.2, z: 2 }; // seen from the walker
 
 const raycaster = new Raycaster();
 const point = new Vector2();
@@ -126,6 +130,32 @@ function Product({ good, stands, drive, hand, isNearest }) {
   return product.copies.map(({ root }, i) => <primitive key={i} object={root} />);
 }
 
+/** A bonus star: swings over the floor, its front to the user, until the cart comes to it. */
+function Star({ star: { x, y, isTaken }, drive }) {
+  const { camera, invalidate } = useThree();
+  const star = useMemo(() => makeStar(), []);
+  useEffect(() => () => star.dispose(), [star]);
+  const state = useRef({ time: 0, taken: 0 }).current;
+  useEffect(() => invalidate(), [isTaken, invalidate]);
+  useFrame((_, seconds) => {
+    const dt = Math.min(seconds, 0.1);
+    const still = calm();
+    if (!still) state.time += dt;
+    if (isTaken) state.taken = still ? 1 : Math.min(1, state.taken + dt / STAR_TAKEN_S);
+    const { root, pack, glow } = star;
+    const { time, taken } = state;
+    root.visible = taken < 1;
+    if (!root.visible) return;
+    root.position.set(x, STAR_Y + Math.sin(time * 2.4 + x) * 0.1, y);
+    if (taken) root.position.lerp(inStore(target, drive.here, IN_BASKET), taken);
+    root.scale.setScalar(1 - 0.8 * taken);
+    pack.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - y) + Math.sin(time * 2) * STAR_SWING;
+    glow.position.subVectors(root.position, camera.position).setLength(BEHIND);
+    if (!still) invalidate();
+  }, -1);
+  return <primitive object={star.root} />;
+}
+
 /** Arrows over the checkouts, when there is nothing left to find. */
 function Arrows({ checkouts, heights }) {
   const { invalidate } = useThree();
@@ -182,7 +212,7 @@ function useTaps(targets, onTap) {
 }
 
 const Goods = observer(function Goods({ game, drive, places }) {
-  const { goods, inReach, hasAll, checkouts } = game;
+  const { goods, inReach, hasAll, checkouts, stars } = game;
   const heights = useMemo(() => new Map(places.map(({ item, height }) => [item.id, height])), [places]);
   const stands = useMemo(() => goods.map((good) => good.places.map((place) => standAt(place, heights))), [goods, heights]);
   const targets = useMemo(() => goods.flatMap((good, i) => (good.slot === null ? stands[i].map((stand) => ({ id: good.id, stand })) : [])), [goods, stands]);
@@ -197,12 +227,13 @@ const Goods = observer(function Goods({ game, drive, places }) {
     <>
       {goods.map((good, i) => <Product key={good.id} good={good} stands={stands[i]} drive={drive} hand={hand} isNearest={inReach[0]?.good.id === good.id} />)}
       <primitive object={hand.root} />
+      {stars.map((star) => <Star key={star.id} star={star} drive={drive} />)}
       {hasAll && <Arrows checkouts={checkouts} heights={heights} />}
     </>
   );
 });
 
-/** What the game adds to the 3D store, only while the user drives in it: from above one doesn't see where the products are. */
+/** What the game adds to the 3D store, only while the user drives in it: from above one doesn't see where the products and the stars are. */
 const GameGoods = observer(function GameGoods({ game, walk, places }) {
   return game.isShopping ? <Goods game={game} drive={walk.drive} places={places} /> : null;
 });

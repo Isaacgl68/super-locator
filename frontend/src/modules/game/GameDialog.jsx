@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Dialog, DialogSurface, DialogTitle, Spinner, makeStyles, tokens } from '@fluentui/react-components';
-import { CartFilled, EyeFilled, PlayFilled, ReceiptFilled, ReplayFilled } from '@fluentui/react-icons';
+import { CartFilled, EyeFilled, LightbulbFilled, PlayFilled, ReceiptFilled, ReplayFilled, StarFilled, TimerFilled } from '@fluentui/react-icons';
 import { observer } from 'mobx-react';
 import { Trans, useTranslation } from 'react-i18next';
 import Name from '../../i18n/Name.jsx';
@@ -45,6 +45,12 @@ const useStyles = makeStyles({
   text: { margin: 0 },
   small: { margin: 0, fontSize: tokens.fontSizeBase200, lineHeight: tokens.lineHeightBase200, color: tokens.colorNeutralForeground3 },
   time: { margin: 0, textAlign: 'center', fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '96px', lineHeight: '88px' },
+  // How the total comes about
+  sums: { display: 'flex', flexDirection: 'column', rowGap: '8px', margin: 0 },
+  sum: { display: 'flex', alignItems: 'center', columnGap: '10px', fontSize: tokens.fontSizeBase400, lineHeight: tokens.lineHeightBase400 },
+  sumIcon: { display: 'flex', fontSize: '22px', color: C.green },
+  sumTime: { margin: 0, marginInlineStart: 'auto', fontWeight: tokens.fontWeightSemibold, fontVariantNumeric: 'tabular-nums' },
+  total: { margin: 0, paddingTop: '14px', textAlign: 'center', fontWeight: tokens.fontWeightSemibold, borderTopWidth: '2px', borderTopStyle: 'solid', borderTopColor: C.ink },
   actions: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: tokens.spacingHorizontalS },
 });
 
@@ -69,11 +75,13 @@ const Intro = observer(function Intro() {
   const styles = useStyles();
   const { t } = useTranslation();
   const { game, navigation } = useRootStore();
-  const { itemCount, lookSeconds } = game.options;
+  const { itemCount, lookSeconds, starCount, starBonus, hintCount, hintSeconds, hintPenalty } = game.options;
   const steps = [
     [<EyeFilled />, t('game.step1', { count: itemCount, seconds: lookSeconds })],
     [<CartFilled />, t('game.step2')],
     [<ReceiptFilled />, t('game.step3')],
+    [<StarFilled />, t('game.stepStars', { stars: starCount, seconds: starBonus })],
+    [<LightbulbFilled />, t('game.stepHints', { hints: hintCount, shown: hintSeconds, seconds: hintPenalty })],
   ];
   return (
     <Content
@@ -98,11 +106,17 @@ const Intro = observer(function Intro() {
   );
 });
 
-/** After it: the time. */
+/** After it: the time, what the stars and the hints did to it, and the total. */
 const Done = observer(function Done() {
   const styles = useStyles();
   const { t } = useTranslation();
   const { game, navigation } = useRootStore();
+  const { seconds, stars, starsTaken, bonus, hintsUsed, penalty, options, total } = game;
+  const sums = [
+    [<TimerFilled />, t('game.clock'), formatTime(seconds)],
+    [<StarFilled />, t('game.stars', { taken: starsTaken, all: stars.length }), `${bonus ? '−' : ''}${formatTime(bonus)}`],
+    [<LightbulbFilled />, t('game.hintsUsed', { used: hintsUsed, all: options.hintCount }), `${penalty ? '+' : ''}${formatTime(penalty)}`],
+  ];
   return (
     <Content
       title={t('game.doneTitle')}
@@ -114,7 +128,19 @@ const Done = observer(function Done() {
       )}
     >
       <p className={styles.text}><Trans i18nKey="game.done" components={{ name: <Name text={game.storeName} /> }} /></p>
-      <p className={styles.time} dir="ltr">{formatTime(game.seconds)}</p>
+      <dl className={styles.sums}>
+        {sums.map(([icon, text, time], i) => (
+          <div key={i} className={styles.sum}>
+            <span className={styles.sumIcon} aria-hidden="true">{icon}</span>
+            <dt>{text}</dt>
+            <dd className={styles.sumTime} dir="ltr">{time}</dd>
+          </div>
+        ))}
+      </dl>
+      <div>
+        <p className={styles.total}>{t('game.total')}</p>
+        <p className={styles.time} dir="ltr">{formatTime(total)}</p>
+      </div>
     </Content>
   );
 });

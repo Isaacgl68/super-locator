@@ -1,5 +1,5 @@
 import {
-  BackSide, BoxGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, Sprite, SpriteMaterial,
+  BackSide, BoxGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, Shape, Sprite, SpriteMaterial,
 } from 'three';
 import { C } from '../../../shared/characters/palette.js';
 import { hash } from '../../floorPlan3d/furniture/kit.js';
@@ -135,6 +135,35 @@ export function makeProduct({ id, name }, count) {
     return { root, pack, glow };
   });
   return { copies, dispose: () => disposables.forEach((x) => x.dispose()) };
+}
+
+/** A star with five points around 0, 0, 0, that stands in the x, y plane. */
+function starBody(outer, inner, depth) {
+  const shape = new Shape();
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? inner : outer;
+    shape[i ? 'lineTo' : 'moveTo'](Math.cos(angle) * r, Math.sin(angle) * r);
+  }
+  return new ExtrudeGeometry(shape, { depth, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2 }).translate(0, 0, -depth / 2);
+}
+
+/** A bonus star with a dark edge, in a glow. Its middle is at 0, 0, 0; pack = what turns. */
+export function makeStar() {
+  const geometries = [starBody(0.62, 0.3, 0.14), starBody(0.74, 0.36, 0.2)];
+  const map = makeGlow();
+  const materials = [
+    new MeshLambertMaterial({ color: C.yellow, emissive: C.yellow, emissiveIntensity: 0.45 }),
+    new MeshBasicMaterial({ color: C.ink, side: BackSide }),
+    new SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }),
+  ];
+  const pack = new Group();
+  pack.add(...geometries.map((geometry, i) => new Mesh(geometry, materials[i])));
+  const glow = new Sprite(materials[2]);
+  glow.scale.setScalar(GLOW * 1.3);
+  const root = new Group();
+  root.add(glow, pack);
+  return { root, pack, glow, dispose: () => [...geometries, map, ...materials].forEach((x) => x.dispose()) };
 }
 
 /** An arrow that points down at a checkout, seen through everything: its point is at 0, 0, 0. */

@@ -37,10 +37,12 @@ export default class WalkStore {
   moved = false;
   /** The figure is shown, at the entrance, and can't be moved or hidden: the mini game (modules/game). */
   fixed = false;
+  /** Goals (see WalkMap.distancesTo) that the way goes to instead of what was found: the mini game's hint. */
+  guide = null;
 
   constructor(root) {
     this.root = root;
-    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref, drive: observable.ref, turnsToWay: false }, { autoBind: true });
+    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref, drive: observable.ref, guide: observable.ref, turnsToWay: false }, { autoBind: true });
     // Something found is shown together with the way to it
     root.floorEditor.alsoInView = () => this.way ?? [];
     // Another floor: back to the map. Something else is looked for: through the walker's eyes one stays there, and sees the way from there
@@ -66,8 +68,8 @@ export default class WalkStore {
 
   get distances() {
     const { found, planItems } = this.root.floorEditor;
-    const goals = this.map && found ? goalsOf(this.map, planItems, found.spots) : [];
-    return goals.length ? this.map.distancesTo(goals) : null;
+    const goals = this.guide ?? (this.map && found ? goalsOf(this.map, planItems, found.spots) : []);
+    return this.map && goals.length ? this.map.distancesTo(goals) : null;
   }
 
   /** The way to the nearest place of what was found, as points from the figure on; null = nothing found on this floor. */
@@ -190,10 +192,17 @@ export default class WalkStore {
 
   setFixed(fixed) { this.fixed = fixed; }
 
+  /** Show the way to some goals, and turn the driver to it; null = not any more. */
+  setGuide(goals) {
+    this.guide = goals;
+    if (goals) this.showWayFromHere();
+  }
+
   /** Another store: at its entrance again. */
   reset() {
     this.leave();
     this.placed.clear();
     this.lifted = false;
+    this.guide = null;
   }
 }
