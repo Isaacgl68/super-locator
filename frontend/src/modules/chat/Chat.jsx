@@ -123,7 +123,7 @@ const Messages = observer(function Messages({ store, hint, actionsOf }) {
   return (
     <div ref={list} className={styles.messages} role="log" aria-label={t('chat.conversation')} aria-busy={sending} tabIndex={0}>
       {messages.length === 0 && (
-        <Text className={styles.muted}>{hint}</Text>
+        <Text className={styles.muted} weight="bold">{hint}</Text>
       )}
       {messages.map((m) => {
         const actions = m.role === 'assistant' ? actionsOf(m) : [];

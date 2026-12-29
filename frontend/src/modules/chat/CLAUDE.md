@@ -6,7 +6,7 @@ browser. There are two chats, each with its own agent on the backend and its own
   its "Show N stores" button applies it to `rootStore.storeFinder`.
 - Floor plan page, "Shimi on the Shelf": `ItemChat.jsx`, `rootStore.itemChat`, `POST /super-api/stores/:id/chat`: finds categories, products and items in that store. A reply has
   `findings` (0–5); each has a "Show X" button that highlights it (`rootStore.floorPlan.show`), with its exact
-  places from the data below it. The conversation is cleared on leaving the page. Its hint's examples are by the store's type (`chat.itemHint_<sectorId>`: supermarket, pharmacy; plain `itemHint` = other types, without examples).
+  places from the data below it. The chat is open when a store is entered, with the focus in the input. The conversation is cleared on leaving the page. Its hint's examples are by the store's type (`chat.itemHint_<sectorId>`: supermarket, pharmacy; plain `itemHint` = other types, without examples).
 
 What a reply gives to show is already checked by the backend.
 

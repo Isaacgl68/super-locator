@@ -6,7 +6,7 @@ When something is found, a dotted line shows the way from it, around the furnitu
 - `WalkStore.js` (`rootStore.walk`, user app only): `position` (per floor, kept until the store page is left), `lift` / `moveTo` / `drop` (dropped on
   furniture it goes to the nearest free floor), `way` (points in grid units; follows the figure while it is dragged). Nothing is sent to the server.
 - `WalkButton.jsx`: hides / shows the figure and the way (`walk.shown`, localStorage `super.showFigure`), under the view buttons of both maps. Hidden, `position` and `way` are null.
-- `fixed` (set by the mini game, `modules/game`): the figure is always shown and can't be dragged.
+- `fixed` (set by the mini game, `modules/game`): the figure is always shown and can't be dragged. `setGuide(goals)` (its hints): the way goes to these goals, though nothing was found; the cart stops and turns to it, and its dots are larger and also seen through the cart and the furniture.
 - `walkMap.js` (pure math): the floor as squares of half a unit; `distancesTo(goals)` = how far every square is, once per search, so `wayFrom(point)` is
   quick. Steps near furniture and walls cost more: the way keeps to the middle of an aisle. A gap of less than about 75 cm (1.5 units, `BODY`) isn't a way. Floor that is cut off (behind a counter) is closed, so there is always a way.
 - `places.js`: the start (inside the entrance gate, type 2029; without one the middle of the front), what one can walk through (gates, floor signs, banners;

@@ -2,20 +2,21 @@ import { makeAutoObservable, observable, reaction, runInAction } from 'mobx';
 import i18n from '../../i18n';
 import { findStores } from '../../shared/api.js';
 import Loader from '../../state/Loader.js';
-import { GRAB_S, SLOW_FROM, checkoutsOf, chooseGoods, isAtCheckout, reachOf, shuffled } from './shopping.js';
+import { GRAB_S, SLOW_FROM, checkoutsOf, chooseGoods, chooseStars, isAtCheckout, isAtStar, nearestGood, reachOf, shuffled } from './shopping.js';
 
 const TICK_MS = 200;
-const HINT_MS = 1800;
+const MESSAGE_MS = 1800;
 const TRIES = 5; // stores, until one fits the game
 
 /**
  * The mini game of the end user app (`rootStore.game`): a random store, a short shopping list, a look at the store from above, then the
  * user drives a cart through it (`rootStore.walk.drive`), grabs the products and goes to a checkout; the clock runs.
+ * Bonus stars on the floor take time off the total, hints (the way to a product, for a while) add to it.
  * The store's plan is in `rootStore.floorEditor`, as on the floor plan page.
  */
 export default class GameStore {
-  /** May get fields in the first popup later. */
-  options = { itemCount: 3, lookSeconds: 20 };
+  /** May get fields in the first popup later. `starBonus` and `hintPenalty` = seconds of the total; `hintSeconds` = how long a hint is shown. */
+  options = { itemCount: 3, lookSeconds: 20, starCount: 3, starBonus: 10, hintCount: 2, hintSeconds: 10, hintPenalty: 10 };
   /** The game's page is open. */
   isOpen = false;
   /** 'intro' = the popup that explains it, 'look' = from above, 'shop' = in the store, 'done' = the popup with the time. */
@@ -23,6 +24,11 @@ export default class GameStore {
   /** The shopping list: see chooseGoods, and `slot` = its place in the cart (null = not taken yet), `from` = the place it was taken from. */
   goods = [];
   checkouts = [];
+  /** The bonus stars: { id, x, y, isTaken } */
+  stars = [];
+  hintsUsed = 0;
+  /** The hint that is shown now: { id: the product's, name, until: ms on the clock }. */
+  hint = null;
   isListOpen = false;
   /** The clock (ms): when it was started, and now. */
   since = 0;
@@ -31,9 +37,9 @@ export default class GameStore {
   /** The buttons of the open 3D map (see FloorPlanStore.scene); null = not open yet. */
   scene = null;
   no3d = false;
-  /** The user has tapped a product that is too far away. */
-  isTooFar = false;
-  hintTimer = null;
+  /** Said for a moment: 'tooFar' = the user has tapped a product that is too far away, 'star' = got a star. */
+  message = null;
+  messageTimer = null;
   /** The id of the product that the hand puts in the cart now; null = the hand is free. */
   grabbing = null;
   grabTimer = null;
@@ -44,11 +50,12 @@ export default class GameStore {
     this.root = root;
     this.loader = new Loader((signal) => this.prepare(signal));
     makeAutoObservable(this, {
-      root: false, loader: false, goods: observable.shallow, checkouts: observable.ref, scene: observable.ref, timer: false, hintTimer: false, grabTimer: false, lastStoreId: false, viewBefore: false,
+      root: false, loader: false, goods: observable.shallow, checkouts: observable.ref, stars: observable.ref, hint: observable.ref, scene: observable.ref, timer: false, messageTimer: false, grabTimer: false, lastStoreId: false, viewBefore: false,
     }, { autoBind: true });
     // The clock starts when the camera has come down into the store
     reaction(() => this.isShopping, (isShopping) => { if (isShopping) this.startClock(); });
     reaction(() => this.isNearProduct || this.grabbing !== null, (isSlow) => root.walk.drive?.setSlow(isSlow));
+    reaction(() => this.starHere, (star) => { if (star) this.takeStar(star); });
     reaction(() => this.hasArrived, (hasArrived) => { if (hasArrived) this.finish(); });
   }
 
@@ -67,6 +74,7 @@ export default class GameStore {
         this.lastStoreId = id;
         this.goods = goods.map((good) => ({ ...good, slot: null, from: null }));
         this.checkouts = checkouts;
+        this.stars = chooseStars(map, walk.start, this.options.starCount).map((star) => ({ ...star, isTaken: false }));
       });
       return true;
     }
@@ -99,11 +107,11 @@ export default class GameStore {
 
   reset() {
     this.stopClock();
-    clearTimeout(this.hintTimer);
+    clearTimeout(this.messageTimer);
     clearTimeout(this.grabTimer);
     this.loader.reset();
     this.root.walk.reset();
-    Object.assign(this, { phase: 'intro', goods: [], checkouts: [], isListOpen: false, since: 0, now: 0, isTooFar: false, grabbing: null, no3d: false });
+    Object.assign(this, { phase: 'intro', goods: [], checkouts: [], stars: [], hintsUsed: 0, hint: null, isListOpen: false, since: 0, now: 0, message: null, grabbing: null, no3d: false });
   }
 
   /** The page is left. */
@@ -135,12 +143,23 @@ export default class GameStore {
   tick() {
     this.now = performance.now();
     if (this.phase === 'look' && this.secondsLeft <= 0) this.enterStore();
+    if (this.hint && this.now >= this.hint.until) this.endHint();
   }
 
   /** Since the clock was started. */
   get seconds() { return Math.floor((this.now - this.since) / 1000); }
 
   get secondsLeft() { return Math.max(0, this.options.lookSeconds - this.seconds); }
+
+  get starsTaken() { return this.stars.filter((s) => s.isTaken).length; }
+
+  /** Seconds that the stars take off the total, and that the hints add to it. */
+  get bonus() { return this.starsTaken * this.options.starBonus; }
+
+  get penalty() { return this.hintsUsed * this.options.hintPenalty; }
+
+  /** The result: the clock with the stars and the hints. */
+  get total() { return Math.max(0, this.seconds - this.bonus + this.penalty); }
 
   /** The user has read what to do: show the list and the store from above. */
   start() {
@@ -187,14 +206,52 @@ export default class GameStore {
     return this.goods.some((g) => g.slot === null && g.places.some((place) => reachOf(map, place, position, SLOW_FROM) !== null));
   }
 
+  /** The star that the cart has come to. */
+  get starHere() {
+    if (!this.isShopping) return undefined;
+    const { map, position } = this.root.walk;
+    return this.stars.find((s) => !s.isTaken && isAtStar(map, s, position));
+  }
+
+  takeStar({ id }) {
+    this.stars = this.stars.map((s) => (s.id === id ? { ...s, isTaken: true } : s));
+    this.say('star');
+  }
+
+  get hintsLeft() { return this.options.hintCount - this.hintsUsed; }
+
+  get canHint() { return this.isShopping && !this.hint && this.hintsLeft > 0 && !this.hasAll; }
+
+  /** Of the hint that is shown. */
+  get hintSecondsLeft() { return this.hint ? Math.max(0, Math.ceil((this.hint.until - this.now) / 1000)) : 0; }
+
+  /** Shows the way to the nearest product that is still to find, for a while; costs time in the total. */
+  showHint() {
+    if (!this.canHint) return;
+    const { walk } = this.root;
+    const good = nearestGood(walk.map, this.goods.filter((g) => g.slot === null), walk.position);
+    if (!good) return;
+    this.tick();
+    this.hintsUsed++;
+    this.hint = { id: good.id, name: good.name, until: this.now + this.options.hintSeconds * 1000 };
+    walk.setGuide(good.places);
+  }
+
+  endHint() {
+    this.hint = null;
+    this.root.walk.setGuide(null);
+  }
+
   /** Into the cart; without an id: the nearest one. Too far away, it says so. */
   grab(id) {
     if (!this.isShopping || this.grabbing !== null) return;
     const hit = this.inReach.find(({ good }) => id === undefined || good.id === id);
-    clearTimeout(this.hintTimer);
-    this.isTooFar = !hit && id !== undefined;
-    if (this.isTooFar) this.hintTimer = setTimeout(this.hideHint, HINT_MS);
-    if (!hit) return;
+    if (!hit) {
+      if (id !== undefined) this.say('tooFar');
+      return;
+    }
+    if (this.message === 'tooFar') this.say(null);
+    if (this.hint?.id === hit.good.id) this.endHint();
     const slot = this.takenCount;
     this.goods = this.goods.map((g) => (g.id === hit.good.id ? { ...g, slot, from: hit.place } : g));
     this.grabbing = hit.good.id;
@@ -203,13 +260,19 @@ export default class GameStore {
 
   freeHand() { this.grabbing = null; }
 
-  hideHint() { this.isTooFar = false; }
+  /** For a moment; null = nothing any more. */
+  say(message) {
+    clearTimeout(this.messageTimer);
+    this.message = message;
+    if (message) this.messageTimer = setTimeout(this.say, MESSAGE_MS, null);
+  }
 
   /** At the checkout with everything: the camera goes back up, and the popup says the time. */
   finish() {
     this.tick();
     this.stopClock();
     this.phase = 'done';
+    this.endHint();
     this.root.walk.leave();
   }
 }

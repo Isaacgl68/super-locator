@@ -62,4 +62,7 @@ visitor's address (`cf-connecting-ip` on Render), or all visitors count as one.
 To debug the chat, set `OPENAI_TRACING=true` and `OPENAI_API_KEY`: its runs, including the conversations, are then sent to
 [OpenAI's traces page](https://platform.openai.com/traces). Off by default.
 
+Search by meaning is off unless `USE_VECTOR_DB=true` (needs `OPENROUTER_API_KEY`); the AI chat doesn't use it yet. Its vectors are in git:
+after changing the seed data run `npm run embeddings` and commit `backend/seed/<lang>/embeddings.json`.
+
 Other backend commands (in `backend/`): `npm test`, `npm run seed`, `npm run seed -- --reset`.

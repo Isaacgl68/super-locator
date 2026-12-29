@@ -155,7 +155,7 @@ export default function HomeHero({ onAskBar, onSearch, calling }) {
           <div className={styles.label} onClick={onAskBar}>
             <div>
               <h2 className={styles.name}>{t('chat.bar')}</h2>
-              <Text className={styles.role}>{t('home.barRole')}</Text>
+              <Text className={styles.role} weight="bold">{t('home.barRole')}</Text>
             </div>
             <Button className={mergeClasses(calling && shine, styles.action)} appearance="primary" size="large">{t('chat.askBar')}</Button>
           </div>
