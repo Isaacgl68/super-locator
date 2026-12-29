@@ -86,6 +86,7 @@ export default class FloorPlanStore {
   open(storeId) {
     this.close();
     this.storeId = storeId;
+    this.root.itemChat.open();
     this.loader.load();
   }
 
