@@ -32,10 +32,10 @@ const MainPanel = ({ children }) => {
   const { autoFit } = store;
   useEffect(() => {
     if (!floorW || !viewW) return;
-    if (autoFit || fittedFloorId.current !== floorId) {
-      fittedFloorId.current = floorId;
-      store.fitView();
-    }
+    const isNew = fittedFloorId.current !== floorId && !store.keepsView;
+    fittedFloorId.current = floorId;
+    store.keepsView = false;
+    if (autoFit || isNew) store.fitView();
   }, [store, floorId, floorW, floorH, viewW, viewH, autoFit]);
 
   return (

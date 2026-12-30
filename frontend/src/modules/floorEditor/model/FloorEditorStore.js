@@ -91,6 +91,8 @@ export default class FloorEditorStore {
   autoFit = true;
   // What autoFit fits: what was found (when it is on the floor) instead of the whole floor.
   fitsFound = false;
+  // The 2D canvas, when it is opened next, keeps the user's zoom and position (back from a walk in 3D). Not observable.
+  keepsView = false;
   showMiniMap = true;
   // Item under the mouse or tapped, for the tooltip: { id, x, y, now } (x/y = px inside the canvas; now = without delay).
   hover = null;
