@@ -22,9 +22,9 @@ const margins = ({ width }) => (width < 500 ? { x: 14, top: 64, bottom: 28 } : {
  */
 export default function CameraRig({ floor, foundBox, taken, onReady, onMove }) {
   const { camera, gl, size, invalidate } = useThree();
-  // before = the view of the map when the camera was taken; flight = on its way back from there
+  // before = the view of the map when the camera was taken, byHand = the user had chosen it, box = foundBox then; flight = on its way back from there
   // auto = the camera shows what it chose itself; azimuth = the side it then shows the whole floor from
-  const state = useRef({ move: null, auto: true, started: false, azimuth: 0, before: null, flight: null }).current;
+  const state = useRef({ move: null, auto: true, started: false, azimuth: 0, before: null, byHand: false, box: null, flight: null }).current;
   const controls = useMemo(() => new MapControls(camera), [camera]);
 
   const whole = useCallback((azimuth) => viewOf(
@@ -95,15 +95,21 @@ export default function CameraRig({ floor, foundBox, taken, onReady, onMove }) {
   useLayoutEffect(() => {
     if (taken) {
       if (!state.started) applyView(camera, controls.target, automatic()); // the map just opened for the walk
-      state.before ??= state.move?.to ?? currentView(camera, controls.target);
+      if (!state.before) {
+        state.before = state.flight?.view ?? state.move?.to ?? currentView(camera, controls.target);
+        state.byHand = !state.auto;
+        state.box = foundBox;
+      }
       Object.assign(state, { move: null, flight: null, started: true });
       controls.enabled = false;
       return;
     }
     if (state.before) {
-      const view = automatic();
+      // The user's own view again, if what was found and the way to it are the same (not after driving elsewhere)
+      const isSame = state.byHand && foundBox && JSON.stringify(foundBox) === JSON.stringify(state.box);
+      const view = isSame ? state.before : automatic();
       state.before = null;
-      state.auto = true;
+      state.auto = !isSame;
       if (calm()) land(view);
       else state.flight = { from: poseOf(camera), to: poseOfView(camera, view, applyView), view, time: 0 };
       invalidate();

@@ -50,7 +50,7 @@ const useStyles = makeStyles({
 
 /**
  * The round buttons on the map: walk along the dots with a cart (when there is a way), or drive the cart oneself; both always in 3D.
- * On the way: back to the map, and from the dots to drive oneself or the other way round. At the shelf: the same walk again.
+ * On the way: back to the map, and from the dots to drive oneself or the other way round. At the shelf: the same walk again, until it goes back by itself.
  */
 const RideButtons = observer(function RideButtons() {
   const styles = useStyles();
@@ -65,7 +65,7 @@ const RideButtons = observer(function RideButtons() {
   );
   return (
     <div className={mergeClasses(styles.root, walk.drive && styles.aside)}>
-      {walk.ride && button(t('floorPlan.backToMap'), <MapFilled />, walk.leave)}
+      {walk.ride && button(t('floorPlan.backToMap'), <MapFilled />, walk.backToMap)}
       {walk.canPlay && button(t('floorPlan.walkThere'), <PlayFilled />, walk.play, shine)}
       {walk.trip?.isDone && button(t('floorPlan.walkAgain'), <ReplayFilled />, walk.replay)}
       {walk.canDrive && button(t('floorPlan.drive'), <CartFilled />, walk.startDrive)}

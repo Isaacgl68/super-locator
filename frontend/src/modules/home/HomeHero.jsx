@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import BarCode from '../../shared/characters/BarCode.jsx';
 import Gabriel from '../../shared/characters/Gabriel.jsx';
 import { Can, Cereal, Milk, PickleJar } from '../../shared/characters/Groceries.jsx';
@@ -9,7 +9,7 @@ import { useShineStyles } from '../../shared/shineStyles.js';
 import { DISPLAY_FONT } from '../../shared/userTheme.js';
 
 const NARROW = '@media (max-width: 640px)';
-const STACKED = '@media (max-width: 960px)'; // a shelf label has its button below the text
+const STACKED = '@media (max-width: 960px)'; // the steps are under each other, a shelf label has its button below the text
 
 const useStyles = makeStyles({
   root: { flexShrink: 0, width: '100%', backgroundColor: C.yellow, color: C.ink },
@@ -21,37 +21,27 @@ const useStyles = makeStyles({
     paddingInline: '24px',
     [NARROW]: { paddingInline: '16px' },
   },
-  intro: { margin: 0, paddingTop: '12px', fontWeight: 700, fontSize: 'clamp(21px, 2.2vw, 28px)', lineHeight: 1.3, textWrap: 'balance' },
   title: {
-    margin: '8px 0 0',
+    margin: 0,
+    paddingTop: '20px',
     fontFamily: DISPLAY_FONT,
     fontWeight: 700,
-    fontSize: 'clamp(46px, 6vw, 76px)', // one line on a computer
+    fontSize: 'clamp(46px, 6vw, 76px)',
     lineHeight: 0.9,
     textWrap: 'balance',
   },
-  options: {
+  steps: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 26em))',
-    columnGap: '48px',
-    rowGap: tokens.spacingVerticalL,
-    marginBlock: '20px 0',
-    [NARROW]: { gridTemplateColumns: 'minmax(0, 1fr)' },
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    columnGap: '32px',
+    rowGap: '12px',
+    margin: '28px 0 24px',
+    padding: 0,
+    listStyleType: 'none',
+    [STACKED]: { gridTemplateColumns: 'minmax(0, 1fr)' },
   },
-  optionName: { fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '30px', lineHeight: '32px' },
-  // Large and dark enough to stand out on the yellow; its line is taller, so it doesn't cover the next one
-  emoji: { fontSize: '36px', lineHeight: '40px', verticalAlign: 'middle' },
-  optionText: { margin: 0, fontSize: '21px', lineHeight: '28px' },
-  helpers: {
-    marginBlock: '20px 0',
-    maxWidth: '26em',
-    fontFamily: DISPLAY_FONT,
-    fontWeight: 700,
-    fontSize: 'clamp(30px, 3.6vw, 42px)',
-    lineHeight: 1,
-    textWrap: 'balance',
-  },
-  helpersText: { margin: '8px 0 0', fontWeight: 700, fontSize: '21px', lineHeight: '28px' },
+  step: { display: 'flex', alignItems: 'flex-start', columnGap: '14px', fontSize: '22px', lineHeight: '29px', [NARROW]: { fontSize: '19px', lineHeight: '26px' } },
+  number: { flexShrink: 0, minWidth: '22px', fontFamily: DISPLAY_FONT, fontWeight: 700, fontSize: '52px', lineHeight: '36px', color: C.green },
   half: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: '32px', [NARROW]: { columnGap: '12px' } },
   // What stands on the shelf is cut by its board
   goods: {
@@ -109,7 +99,7 @@ const useStyles = makeStyles({
 });
 
 /**
- * Top of the home page: the question everyone asks in the supermarket, the two bad options, and on a shelf the two helpers who find a store;
+ * Top of the home page: what the app does in one sentence, the three steps, and on a shelf the two helpers who find a store;
  * under each, a shelf label with the button that starts it. A click on the figure or anywhere on the label does the same
  * (the button's own click arrives there too); the button is for the keyboard and screen readers.
  * @param {() => void} onAskBar opens the store chat
@@ -123,20 +113,16 @@ export default function HomeHero({ onAskBar, onSearch, calling }) {
   return (
     <section className={styles.root}>
       <div className={styles.inner}>
-        <p className={styles.intro}>{t('home.intro')}</p>
         <h1 className={styles.title}>{t('home.title')}</h1>
-        <dl className={styles.options}>
-          <div>
-            <dt className={styles.optionName}>{t('home.option1')}</dt>
-            <dd className={styles.optionText}>{t('home.option1Text')}</dd>
-          </div>
-          <div>
-            <dt className={styles.optionName}>{t('home.option2')}</dt>
-            <dd className={styles.optionText}><Trans i18nKey="home.option2Text" components={{ emoji: <span className={styles.emoji} /> }} /></dd>
-          </div>
-        </dl>
-        <p className={styles.helpers}>{t('home.helpers')}</p>
-        <p className={styles.helpersText}>{t('home.helpersText')}</p>
+        {/* The role: Safari doesn't announce a list without markers */}
+        <ol className={styles.steps} role="list">
+          {['home.step1', 'home.step2', 'home.step3'].map((key, i) => (
+            <li key={key} className={styles.step}>
+              <span className={styles.number} aria-hidden="true">{i + 1}</span>
+              <span>{t(key)}</span>
+            </li>
+          ))}
+        </ol>
         <div className={styles.half} aria-hidden="true">
           <div className={styles.goods} onClick={onAskBar}>
             <Milk className={mergeClasses(styles.item, styles.milk)} />

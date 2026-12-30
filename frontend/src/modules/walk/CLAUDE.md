@@ -13,8 +13,8 @@ When something is found, a dotted line shows the way from it, around the furnitu
   add such new types to `FLAT`) and where one stands for a found partition: its front, as worked out for the 3D furniture (`facing.js`).
 - Drawn by `Walk2D.jsx` (a layer given to `FloorView` as a child) and `floorPlan3d/scene/Walker.jsx` + `walkShapes.js`. The figure has its size on the floor, but at least `SMALLEST_PX` (`look.js`); it can be grabbed from a little beside it and is larger while held.
 - `RideButtons.jsx`: the round buttons on the map. When there is a way, play: `walk.play()` starts the walk with a cart through the walker's eyes, in 3D (from the 2D map
-  it opens the 3D one, without remembering that as the user's choice). While walking it is the way back: `walk.leave()`; the figure then stands where the walk has started (it only shows the way, the user is still there).
-  At the shelf (`trip.isDone`) there is a button for the same walk again: `walk.replay()`.
+  it opens the 3D one, without remembering that as the user's choice). While walking there is a button back: `walk.backToMap()`, to the map (2D or 3D) the ride was started from; the figure then stands where the walk has started (it only shows the way, the user is still there).
+  At the shelf (`trip.isDone`) it goes back by itself after `STAY_MS` (`endTrip`): to the map, with the zoom and position the user had, or to driving, where the user was when they pressed play; until then there is a button for the same walk again: `walk.replay()`.
   Always, the cart: `walk.startDrive()`, from the figure, or from where the walk along the dots has come to. The figure goes with the cart (`placeAtCart`), so the way always starts there, and back on the map it stands where the user has driven to.
   `walk.ride` = either of them.
   Also left by another floor and by the flip to 2D. Another search doesn't leave: one stays in the walker's eyes, driving, turned to the way from there. Play then walks from there.

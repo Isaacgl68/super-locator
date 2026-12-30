@@ -5,6 +5,7 @@ import Trip from './Trip.js';
 import WalkMap, { alongWay } from './walkMap.js';
 
 const SHOWN_KEY = 'super.showFigure';
+const STAY_MS = 2500; // at the shelf, to see it, before going back by itself
 const LOOK_AT = 3; // so far along the way is where the driver is turned to
 
 /** The user's last choice; shown when they never chose. */
@@ -31,6 +32,10 @@ export default class WalkStore {
   trip = null;
   /** The user drives the cart (Drive.js), seen in the same way, and the figure goes with it; null = the map, or the walk by itself. */
   drive = null;
+  /** The map ('2d' / '3d') that the ride was started from. */
+  viewBefore = null;
+  /** Where the user drove when they started the walk along the dots: { x, y, heading }; null = it was started from the map. */
+  drivenBefore = null;
   /** The cart still rolls; then it turns to the way. */
   turnsToWay = false;
   /** The user has moved it once: no need to say that it can be moved. */
@@ -42,12 +47,18 @@ export default class WalkStore {
 
   constructor(root) {
     this.root = root;
-    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref, drive: observable.ref, guide: observable.ref, turnsToWay: false }, { autoBind: true });
+    makeAutoObservable(this, { root: false, placed: false, trip: observable.ref, drive: observable.ref, guide: observable.ref, turnsToWay: false, viewBefore: false, drivenBefore: false }, { autoBind: true });
     // Something found is shown together with the way to it
     root.floorEditor.alsoInView = () => this.way ?? [];
     // Another floor: back to the map. Something else is looked for: through the walker's eyes one stays there, and sees the way from there
     reaction(() => [root.floorEditor.floorData?.id, root.floorEditor.finding], ([floor], [before]) => (floor === before ? this.showWayFromHere() : this.leave()),
       { equals: comparer.shallow });
+    // At the shelf: back by itself to what was seen before the walk, unless the user walks again or drives on from there
+    let timer = null;
+    reaction(() => (this.trip?.isDone ? this.trip : null), (trip) => {
+      clearTimeout(timer);
+      if (trip) timer = setTimeout(this.endTrip, STAY_MS);
+    });
   }
 
   get map() {
@@ -90,6 +101,8 @@ export default class WalkStore {
   play() {
     this.placeAtCart();
     if (!this.canPlay) return;
+    this.keepView();
+    this.drivenBefore = this.drive && { ...this.drive.here };
     this.trip = this.nextTrip;
     this.drive = null;
     this.openRide();
@@ -103,6 +116,7 @@ export default class WalkStore {
   /** Drive the cart oneself: from where the figure is, or from where the walk along the dots has come to. */
   startDrive() {
     if (!this.canDrive) return;
+    this.keepView();
     const { map, trip, way } = this;
     const { floorData } = this.root.floorEditor;
     const at = trip?.here ?? this.placed.get(floorData.id) ?? this.start;
@@ -145,17 +159,39 @@ export default class WalkStore {
     this.drive.face(Math.atan2(to.x - here.x, to.y - here.y));
   }
 
+  keepView() { if (!this.ride) this.viewBefore = this.root.floorPlan.view; }
+
   openRide() {
     this.moved = true;
     this.root.floorEditor.setHover(null);
     this.root.floorPlan.openIn3d();
   }
 
-  /** Back to the map. After driving the figure stands where the cart has come to; after the walk along the dots where that has started, as it only shows the way: the user is still there. */
+  /** End the ride, on the 3D map. After driving the figure stands where the cart has come to; after the walk along the dots where that has started, as it only shows the way: the user is still there. */
   leave() {
     this.placeAtCart();
     this.trip = null;
     this.drive = null;
+  }
+
+  /** The walk along the dots is over: back to driving, where the user was, or to the map. */
+  endTrip() {
+    if (!this.trip) return;
+    if (!this.drivenBefore) {
+      this.backToMap();
+      return;
+    }
+    this.drive = new Drive(this.map, this.drivenBefore, this.onDriven);
+    this.trip = null;
+    this.turnsToWay = false;
+  }
+
+  /** The ride is over: back to the map it was started from. */
+  backToMap() {
+    if (!this.ride) return;
+    this.leave();
+    this.root.floorEditor.keepsView = this.viewBefore === '2d';
+    this.root.floorPlan.setView(this.viewBefore);
   }
 
   /** Hide or show the figure and the way; remembered for the next visit. Hidden, the figure keeps its place. */

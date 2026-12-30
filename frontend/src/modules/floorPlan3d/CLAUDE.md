@@ -26,7 +26,7 @@ React Three Fiber 8 (for React 18) + `three`; no drei, no model files: all furni
 - `Walker.jsx` + `walkShapes.js`: the user's figure and the dotted way (`modules/walk`). It listens on the canvas's parent, so a press on the figure doesn't reach the map controls and the picker.
   `figureMoves.js`: it waves, takes steps (a new way) and hangs from the pointer while held. Only for a moment each, as the map draws no frames while it is still; none with reduced motion.
 - `FirstPerson.jsx`: the walk along the dots (`walk/Trip.js`): glides down to the walker's eyes, pushes the cart, looks at the shelf. Meanwhile `CameraRig` (`taken`) leaves the
-  camera alone and its controls are off; then it flies back up. `flight.js` = camera poses and the way between two; `cartShapes.js` = the cart and the hands. With reduced motion (often on, on
+  camera alone and its controls are off; then it flies back up, to the view the user had chosen by hand, if there was one and the way is still the same. `flight.js` = camera poses and the way between two; `cartShapes.js` = the cart and the hands. With reduced motion (often on, on
   iPhones) there is no flight and no bobbing, but one still walks: don't jump to the shelf. A new canvas in the middle of a walk goes on from `trip.walked`. On the walk the store is in full color, without names (when the user drives: with them) and without what shows through the furniture.
   The same when the user drives (`walk/Drive.js`, its `step` is called here on every frame); `DriveControls.jsx` = the buttons on the cart's handle (HTML over the canvas, placed by
   `handleOnScreen`) and the keys W / A / S / D and arrows, by `e.code`, so also with a Hebrew keyboard.
