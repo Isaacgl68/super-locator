@@ -130,5 +130,21 @@ export function openStorePlan(db, store) {
     }
   }
 
-  return { floors, locate, search, departments, contents }
+  /**
+   * A partition and what it holds itself; items = those on its plan item (they aren't placed on a partition).
+   * @returns {{ place: Located['places'][0], holds: Located[], items: Located[] }|null} null = no such partition in the store
+   */
+  function shelf(partitionId) {
+    const planItem = planItems.find((p) => p.partitions.some((part) => part.id === partitionId))
+    if (!planItem) return null
+    const partition = planItem.partitions.find((p) => p.id === partitionId)
+    const all = (type, ids) => ids.map((id) => locate({ type, id }))
+    return {
+      place: place(planItem, [partition]),
+      holds: [...all('category', partition.categoryIds), ...all('product', partition.productIds)],
+      items: all('item', [...items.values()].filter((i) => i.location.planItem.id === planItem.id).map((i) => i.id)),
+    }
+  }
+
+  return { floors, locate, search, departments, contents, shelf }
 }

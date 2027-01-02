@@ -13,29 +13,30 @@ const PATIENCE = { tries: 2, timeoutMs: 10_000 }
 export function createVectorSearch({ embeddings, seedDir = SEED_DIR }) {
   const vectorsByLang = new Map()
 
-  /** The `limit` documents closest to the query, best first, each with its `score` (cosine similarity). */
-  async function rank(documents, { lang, query, limit, signal }) {
+  /** For each query: the `limit` documents closest to it, best first, each with its `score` (cosine similarity). */
+  async function rank(documents, { lang, queries, limit = 5, signal }) {
     if (!vectorsByLang.has(lang)) vectorsByLang.set(lang, readVectors(embeddingsFile(seedDir, lang), embeddings))
     const vectors = vectorsByLang.get(lang)
     const missing = [...new Set(documents.map((d) => d.text))].filter((text) => !vectors.has(hashOf(text)))
-    const [[wanted], made] = await Promise.all([
-      embed([query], embeddings, { ...PATIENCE, signal, type: 'search_query' }),
+    const [wanted, made] = await Promise.all([
+      embed(queries, embeddings, { ...PATIENCE, signal, type: 'search_query' }),
       missing.length ? embed(missing, embeddings, { ...PATIENCE, signal, type: 'search_document' }) : [],
     ])
     missing.forEach((text, i) => vectors.set(hashOf(text), encodeVector(made[i])))
-    return documents
-      .map((d) => ({ ...d, score: similarity(wanted, decodeVector(vectors.get(hashOf(d.text)))) }))
+    const decoded = documents.map((d) => decodeVector(vectors.get(hashOf(d.text))))
+    return wanted.map((vector) => documents
+      .map((d, i) => ({ ...d, score: similarity(vector, decoded[i]) }))
       .sort((a, b) => b.score - a.score)
-      .slice(0, limit)
+      .slice(0, limit))
   }
 
   return {
     /**
-     * The partitions of one store (never of another) that fit a text such as "something for a headache".
-     * @param {{ db: import('node:sqlite').DatabaseSync, lang: 'en'|'he', storeId: string, query: string, limit?: number, signal?: AbortSignal }} options
+     * The partitions of one store (never of another) that fit texts such as "something for a headache": a list for each query, in one request.
+     * @param {{ db: import('node:sqlite').DatabaseSync, lang: 'en'|'he', storeId: string, queries: string[], limit?: number, signal?: AbortSignal }} options
      */
-    searchPartitions: ({ db, storeId, limit = 5, ...options }) => rank(partitionDocuments(db, options.lang, storeId), { ...options, limit }),
-    /** The stores (published or not) whose name, type, chain or address fit a text. */
-    searchStores: ({ db, limit = 5, ...options }) => rank(storeDocuments(db, options.lang), { ...options, limit }),
+    searchPartitions: ({ db, storeId, ...options }) => rank(partitionDocuments(db, options.lang, storeId), options),
+    /** The stores (published or not) whose name, type, chain or address fit: a list for each query. */
+    searchStores: ({ db, ...options }) => rank(storeDocuments(db, options.lang), options),
   }
 }

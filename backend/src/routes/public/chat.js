@@ -61,7 +61,9 @@ export default async function chatRoutes(fastify, { db, lang, ai }) {
   }, async (req, reply) => {
     const store = getStore(db, req.params.storeId)
     if (store?.provisionStatus !== 'published') throw fastify.httpErrors.notFound('This store has no published floor plan')
-    return answerChat(req, reply, (messages, options) => askItemAgent(itemRunner, itemAgent, messages, { ...options, db, store }))
+    return answerChat(req, reply, (messages, options) => askItemAgent(itemRunner, itemAgent, messages, {
+      ...options, db, store, lang, vectorSearch: fastify.vectorSearch, log: req.log,
+    }))
   })
 
   /** Check the limits and answer with what `ask(messages, { signal, maxTurns })` gives; its failures are a 502. */

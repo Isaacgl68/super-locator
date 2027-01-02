@@ -86,7 +86,7 @@ test('a search finds what fits, in its store only; new and edited texts are embe
   const db = smallDb()
   writeVectors(embeddingsFile(folder, 'en'), embeddings, new Map(partitionDocuments(db, 'en', '1').map((d) => [hashOf(d.text), encodeVector(vectorOf(d.text))])))
   const search = createVectorSearch({ embeddings, seedDir: folder })
-  const find = (query, storeId = '1') => search.searchPartitions({ db, lang: 'en', storeId, query, limit: 1 })
+  const find = async (query) => (await search.searchPartitions({ db, lang: 'en', storeId: '1', queries: [query], limit: 1 }))[0]
 
   const [milk] = await find('milk please')
   assert.equal(milk.planItem.name, 'Cold wall')
@@ -100,8 +100,12 @@ test('a search finds what fits, in its store only; new and edited texts are embe
   await find('soap')
   assert.deepEqual(requests.map((r) => [r.input_type, r.input.length]).sort(), [['search_document', 1], ['search_query', 1], ['search_query', 1]])
 
-  assert.deepEqual((await search.searchPartitions({ db, lang: 'en', storeId: '2', query: 'bread' })).map((d) => d.storeId), ['2'])
-  assert.equal((await search.searchStores({ db, lang: 'en', query: 'in Haifa' }))[0].store.id, '1')
+  requests = []
+  const both = await search.searchPartitions({ db, lang: 'en', storeId: '1', queries: ['soap', 'milk'] })
+  assert.deepEqual(both.map(([best]) => best.planItem.name), ['Soap', 'Cold wall'])
+  assert.equal(requests.length, 1)
+  assert.deepEqual((await search.searchPartitions({ db, lang: 'en', storeId: '2', queries: ['bread'] }))[0].map((d) => d.storeId), ['2'])
+  assert.equal((await search.searchStores({ db, lang: 'en', queries: ['in Haifa'] }))[0][0].store.id, '1')
   db.close()
 })
 
