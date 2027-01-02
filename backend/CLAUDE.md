@@ -8,7 +8,7 @@ Fastify 5 + SQLite via built-in `node:sqlite` (Node >= 22.13). ESM, no build ste
 - `npm start`
 - `npm test`: `node:test` files in `test/`, each runs the whole app against an in-memory DB:
   `api.test.js` (API contract), `migrations.test.js` (each migration on old-shaped data), `static.test.js`
-  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI), `speech.test.js` (text to speech against a fake Gemini and OpenRouter), `vectorSearch.test.js` (search by meaning against a fake OpenRouter). Tests in a file share one app and run in order.
+  (frontend serving), `chat.test.js` (AI chat against a fake OpenRouter / OpenAI), `speech.test.js` (text to speech against a fake Gemini and OpenRouter), `vectorSearch.test.js` (search by meaning against a fake OpenRouter), `shelfSearch.test.js` (the store chat using it). Tests in a file share one app and run in order.
 - `npm run seed`: load demo data into an empty DB; `-- --reset` wipes all rows first (loses edits);
   `-- --chains` adds only retail sectors + chains from `seed/<lang>/chains.json` (existing ids skipped, other data kept);
   `-- --stores` does that and also adds the demo stores from `seed/<lang>/stores.json`; `-- --categories` adds sectors + chains,
@@ -43,7 +43,7 @@ SQLite constraint errors (incl. trigger `RAISE(ABORT)`) into HTTP 409.
 
 ## Vector search (`src/vectorSearch/`)
 Search by meaning ("something for a headache"). `fastify.vectorSearch` = `{ searchPartitions, searchStores }`, or null when `USE_VECTOR_DB` isn't true or there is
-no key: code that uses it must work without it. No route or agent uses it yet.
+no key: code that uses it must work without it. Both functions take `queries` (one request for all) and give a list for each. The chat about a store uses it, see Routes.
 - No vector database (Chroma was tried: 200 MB, 20 seconds to make, no build for Alpine): the vectors are in `seed/<lang>/embeddings.json` (1.9 MB each), read by the
   first search, and compared in JS. `searchPartitions` reads one store's partitions (about 115) from SQLite, so it can't find those of another store.
 - `documents.js` = the texts (a partition's floor, unit, categories, products and the items on the unit; a store's name, type, chain, address), always from the current
@@ -82,7 +82,15 @@ fields rather than rejecting them; patch bodies need at least one field).
   Its own agent, `src/ai/itemAgent/`, with the tools `search_items` (several texts at once), `list_departments`, `list_category` and
   `answer_user`. They read `src/db/storePlan.js`, opened for each request: where things are on all the store's floors, with the same rules as the
   frontend's `floorEditor/model/locate.js` (change both). A finding that isn't in the store goes back to the model as an error.
-  The prompt keeps it to this store and general shopping questions.
+  The prompt keeps it to this store and general shopping questions. It also says what the button under a reply does in the user app (marks the place and draws the way to it):
+  without that the agent told users that it has no route.
+  With the vector search (`itemAgent/shelfSearch.js`): before the run, the user's last message is searched (a follow-up also together with the message before it: "how do I get there?" alone gave replies without a button) and the 5 best shelves go at the end of the prompt, with
+  their categories, products and items (`shelf()` in `storePlan.js`), so that one model call can answer; `search_items` adds 3 shelves (`shelvesByMeaning`) for a text that
+  no name has (several things in a message, follow-ups). It never fails the chat: after 2 seconds or an error it goes on without it. Off = nothing of it in the prompt or the tools.
+  The rules for looking things up differ with and without these shelves (`instructions.js`): with "look up everything with the tools" beside them the model searched
+  again half of the time. Don't call them "closest": the model told users a checkout was close to them.
+  Measured with `deepseek/deepseek-v4.1-flash-1214` (January 2027, 47 questions in each language, without → with): right answers 91 and 91 of 94 (86 → 91 before the prompt said what the button does), model calls 2.3 → 1.2, input
+  tokens 6,600 → 4,500, but slower: 2.2 → 3.0 s on average (0.4 s for the search, and more thinking). It is better at places without products: "where do I pay".
 - Both chats (`src/routes/public/chat.js`):
   Limits: 10 messages, 300 characters per user message, earlier replies shortened to 4000, 8 model calls per reply (`MAX_TURNS`).
   No token limit on replies; only the prompt keeps them short (1–3 sentences).
